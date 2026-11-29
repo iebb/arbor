@@ -443,7 +443,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
                 // 3. Light mode: Folder Options (Settings) window opened inside main window
                 let settings = SettingsWindowController()
                 snap("settings-\(suffix).png", after: 0.9, overlay: { settings.window }, setup: {
-                    window.setContentSize(NSSize(width: 1220, height: 820))
+                    window.setContentSize(NSSize(width: 1220, height: 864))
                     browser.setGroupBy(.none)
                     browser.setSidePane(.none)
                     browser.presenter?.select([heroPhoto], scroll: false)

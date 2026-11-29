@@ -228,11 +228,11 @@ final class TileView: NSView {
             addSubview(bar)
             addSubview(detail)
             constraints += [
-                titleLabel.topAnchor.constraint(equalTo: topAnchor, constant: 11),
+                titleLabel.topAnchor.constraint(equalTo: topAnchor, constant: 10),
                 bar.leadingAnchor.constraint(equalTo: titleLabel.leadingAnchor),
                 bar.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
-                bar.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 6),
-                bar.heightAnchor.constraint(equalToConstant: 10),
+                bar.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 5),
+                bar.heightAnchor.constraint(equalToConstant: 12),
                 detail.leadingAnchor.constraint(equalTo: titleLabel.leadingAnchor),
                 detail.topAnchor.constraint(equalTo: bar.bottomAnchor, constant: 4),
                 detail.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -8),
@@ -285,20 +285,20 @@ final class CapacityBar: NSView {
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     override func draw(_ dirtyRect: NSRect) {
-        let r: CGFloat = 3
+        let r: CGFloat = 1.5
         let track = NSBezierPath(roundedRect: bounds, xRadius: r, yRadius: r)
         NSColor.quaternaryLabelColor.setFill()
         track.fill()
-        let fillWidth = max(fraction > 0 ? 4 : 0, bounds.width * fraction)
+        let fillWidth = max(fraction > 0 ? 2 : 0, bounds.width * fraction)
         let fillRect = NSRect(x: 0, y: 0, width: min(bounds.width, fillWidth), height: bounds.height)
         NSGraphicsContext.saveGraphicsState()
         track.addClip()
         (fraction > 0.9 ? NSColor.systemRed : NSColor.controlAccentColor).setFill()
-        NSBezierPath(roundedRect: fillRect, xRadius: r, yRadius: r).fill()
+        fillRect.fill()
         NSGraphicsContext.restoreGraphicsState()
-        NSColor.separatorColor.withAlphaComponent(0.45).setStroke()
+        NSColor.separatorColor.withAlphaComponent(0.55).setStroke()
         let border = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: r, yRadius: r)
-        border.lineWidth = 0.75
+        border.lineWidth = 1
         border.stroke()
     }
 }

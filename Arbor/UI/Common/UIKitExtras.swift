@@ -106,12 +106,12 @@ final class HoverButton: NSButton {
     }
 }
 
-/// Shared visual geometry tokens so every control, selection highlight, card, and thumbnail uses crisp, unified corners.
+/// Shared visual geometry tokens so every control, selection highlight, card, and thumbnail uses crisp, minimal corners.
 enum ArborMetrics {
-    static let selectionCornerRadius: CGFloat = 5
-    static let controlCornerRadius: CGFloat = 6
-    static let cardCornerRadius: CGFloat = 6
-    static let thumbnailCornerRadius: CGFloat = 4
+    static let selectionCornerRadius: CGFloat = 4
+    static let controlCornerRadius: CGFloat = 5
+    static let cardCornerRadius: CGFloat = 5
+    static let thumbnailCornerRadius: CGFloat = 3
     static let barHeight: CGFloat = 28
 }
 
@@ -216,7 +216,7 @@ final class ArborTabControl: NSView {
         private func updateAppearance() {
             effectiveAppearance.performAsCurrentDrawingAppearance {
                 let isDark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-                layer?.cornerRadius = 4.5
+                layer?.cornerRadius = 3.5
                 layer?.cornerCurve = .continuous
                 if isSelectedSegment {
                     layer?.backgroundColor = (isDark ? NSColor(white: 0.28, alpha: 1) : NSColor.white).cgColor

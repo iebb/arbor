@@ -11,8 +11,9 @@ dialog, and marketing surface stays sharp, aligned, and cohesive.
 
 1. **Crisp, structured geometry — not puffy pills.**
    Windows File Explorer feels fast and legible because edges are disciplined and tight. Controls,
-   cards, address bars, and search fields use subtle continuous rounding (`4–6pt` in the app,
-   `4–6px` on the website). Never use full-capsule (`height / 2`) pill radii on inputs, search
+   cards, address bars, and search fields use minimal continuous rounding (`3–5pt` in the app,
+   `4–6px` on the website), and drive capacity bars use straight vertical fill cuts with a minimal
+   `1.5pt` outer corner radius. Never use full-capsule (`height / 2`) pill radii on inputs, search
    bars, or capacity tracks.
 2. **Native AppKit craft.**
    Use real AppKit controls (`NSTableView`, `NSOutlineView`, `NSCollectionView`, `NSGridView`,
@@ -38,12 +39,12 @@ Defined in `Arbor/UI/Common/UIKitExtras.swift`:
 
 | Token | Value | Usage |
 | --- | --- | --- |
-| `ArborMetrics.controlCornerRadius` | `6 pt` | Address bar (`AddressBoxView`), search box (`SearchBoxView`), `ArborTabControl` outer track, `AdvancedSettingsList` |
-| `ArborMetrics.cardCornerRadius` | `6 pt` | `BorderedCardView` containers in Folder Options, Properties, and Add to Archive |
-| `ArborMetrics.selectionCornerRadius` | `5 pt` | Selection highlights in Details rows, Icon Grid tiles, Navigation Pane rows, and This Mac tiles |
-| `ArborMetrics.thumbnailCornerRadius` | `4 pt` | Photo/media thumbnails in Icon Grid and Details Pane |
-| Active tab segment radius | `4.5 pt` | Selected tab inside `ArborTabControl` |
-| `CapacityBar` radius | `3 pt` | Used-space drive bars (`10 pt` tall) on This Mac |
+| `ArborMetrics.controlCornerRadius` | `5 pt` | Address bar (`AddressBoxView`), search box (`SearchBoxView`), `ArborTabControl` outer track, `AdvancedSettingsList` |
+| `ArborMetrics.cardCornerRadius` | `5 pt` | `BorderedCardView` containers in Folder Options, Properties, and Add to Archive |
+| `ArborMetrics.selectionCornerRadius` | `4 pt` | Selection highlights in Details rows, Icon Grid tiles, Navigation Pane rows, and This Mac tiles |
+| `ArborMetrics.thumbnailCornerRadius` | `3 pt` | Photo/media thumbnails in Icon Grid and Details Pane |
+| Active tab segment radius | `3.5 pt` | Selected tab inside `ArborTabControl` |
+| `CapacityBar` radius | `1.5 pt` | Used-space drive bars (`12 pt` tall) on This Mac, with straight vertical fill edges clipped to the track |
 | `ArborMetrics.barHeight` | `28 pt` | Height of `AddressBoxView`, `SearchBoxView`, and standard toolbar `HoverButton`s |
 
 ### Chrome Bar Heights & Margins
@@ -145,7 +146,7 @@ System SF Pro (`NSFont.systemFont`) with tabular/monospaced faces where alignmen
 ## 5. AppKit Component Patterns & Guardrails
 
 ### Address Bar & Search Box (`Arbor/UI/AddressBar/AddressBarView.swift`)
-- `AddressBoxView` and `SearchBoxView` MUST remain visual twins: identical `28 pt` height, `6 pt`
+- `AddressBoxView` and `SearchBoxView` MUST remain visual twins: identical `28 pt` height, `5 pt`
   continuous corners, `1 pt` idle border, `1.5 pt` accent focus border, and `textBackgroundColor`.
 - Do NOT revert `SearchBoxView` to `NSSearchField`; macOS 26 Tahoe forces a full-capsule bezel on
   `NSSearchField` regardless of layer corner radius.
@@ -242,6 +243,6 @@ build/DerivedData/Build/Products/Debug/Arbor.app/Contents/MacOS/Arbor --audit-ui
 Inspect every captured PNG (`main-light/dark`, `thismac-light`, `compress-light/dark`,
 `settings-general/view/search`, `props-general/details/perms`) to confirm:
 - Zero clipped text, overlapping rows, or misaligned controls.
-- Identical `6pt` rounding and borders on Address Bar and Search Box.
+- Identical `5pt` rounding and borders on Address Bar and Search Box, and straight-edged drive capacity bars (`1.5pt` outer corners).
 - Crisp visible `1pt` card borders in both Light and Dark Mode.
 - Clean zero-warning builds across `make test` and the `Arbor App Store` Release scheme.
