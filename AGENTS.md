@@ -1,8 +1,9 @@
 # Arbor — notes for agents and contributors
 
 Arbor is a native macOS (Swift + AppKit, no SwiftUI) file manager that recreates the Windows File
-Explorer experience. `README.md` is the user-facing feature list; this file is the working context:
-how the code is laid out, how to build/test/release, decisions already made, and what's unfinished.
+Explorer experience. `README.md` is the user-facing feature list, `DESIGN.md` is the visual and
+AppKit layout design system, and this file is the working context: how the code is laid out, how
+to build/test/release, decisions already made, and what's unfinished.
 
 ## Ground rules from the maintainer
 
