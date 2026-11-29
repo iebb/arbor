@@ -41,6 +41,38 @@ final class WindowBackgroundView: NSView {
     }
 }
 
+/// A bordered card container whose subtle border and surface adapt cleanly to Light and Dark Mode.
+final class BorderedCardView: NSView {
+    var cornerRadius: CGFloat = ArborMetrics.cardCornerRadius { didSet { needsDisplay = true } }
+    var showsSurfaceFill: Bool = true { didSet { needsDisplay = true } }
+
+    override var wantsUpdateLayer: Bool { true }
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        translatesAutoresizingMaskIntoConstraints = false
+        wantsLayer = true
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func updateLayer() {
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            let isDark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            layer?.cornerRadius = cornerRadius
+            layer?.cornerCurve = .continuous
+            layer?.masksToBounds = true
+            if showsSurfaceFill {
+                layer?.backgroundColor = (isDark ? NSColor(white: 1, alpha: 0.035) : NSColor(white: 0, alpha: 0.02)).cgColor
+            } else {
+                layer?.backgroundColor = NSColor.clear.cgColor
+            }
+            layer?.borderColor = (isDark ? NSColor(white: 1, alpha: 0.13) : NSColor(white: 0, alpha: 0.13)).cgColor
+            layer?.borderWidth = 1
+        }
+    }
+}
+
 /// A label that lets clicks fall through to whatever is underneath.
 final class PassthroughLabel: NSTextField {
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
@@ -48,11 +80,11 @@ final class PassthroughLabel: NSTextField {
 
 /// A flat toolbar button that highlights on hover, like Explorer's command bar.
 final class HoverButton: NSButton {
-    convenience init(symbol: String, title: String? = nil, toolTip: String, target: AnyObject?, action: Selector?) {
+    convenience init(symbol: String, title: String? = nil, toolTip: String, height: CGFloat = 28, target: AnyObject?, action: Selector?) {
         self.init(frame: .zero)
-        self.image = NSImage.symbol(symbol, size: 14)
+        self.image = symbol.isEmpty ? nil : NSImage.symbol(symbol, size: 14)
         self.title = title ?? ""
-        self.imagePosition = title == nil ? .imageOnly : .imageLeading
+        self.imagePosition = title == nil ? .imageOnly : (symbol.isEmpty ? .noImage : .imageLeading)
         self.imageHugsTitle = true
         self.bezelStyle = .recessed
         self.showsBorderOnlyWhileMouseInside = true
@@ -63,9 +95,9 @@ final class HoverButton: NSButton {
         self.font = .systemFont(ofSize: 12.5)
         self.translatesAutoresizingMaskIntoConstraints = false
         if title == nil {
-            widthAnchor.constraint(greaterThanOrEqualToConstant: 30).isActive = true
+            widthAnchor.constraint(greaterThanOrEqualToConstant: height < 24 ? 26 : 30).isActive = true
         }
-        heightAnchor.constraint(equalToConstant: 28).isActive = true
+        heightAnchor.constraint(equalToConstant: height).isActive = true
     }
 
     func popUp(_ menu: NSMenu) {
@@ -74,10 +106,12 @@ final class HoverButton: NSButton {
     }
 }
 
-/// Shared visual geometry tokens so every control, selection pill, and thumbnail uses a unified corner radius.
+/// Shared visual geometry tokens so every control, selection highlight, card, and thumbnail uses crisp, unified corners.
 enum ArborMetrics {
-    static let selectionCornerRadius: CGFloat = 6
-    static let thumbnailCornerRadius: CGFloat = 6
+    static let selectionCornerRadius: CGFloat = 5
+    static let controlCornerRadius: CGFloat = 6
+    static let cardCornerRadius: CGFloat = 6
+    static let thumbnailCornerRadius: CGFloat = 4
     static let barHeight: CGFloat = 28
 }
 
@@ -132,11 +166,11 @@ final class ArborTabControl: NSView {
     override func updateLayer() {
         effectiveAppearance.performAsCurrentDrawingAppearance {
             let isDark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            layer?.cornerRadius = 8
+            layer?.cornerRadius = ArborMetrics.controlCornerRadius
             layer?.cornerCurve = .continuous
             layer?.backgroundColor = (isDark ? NSColor(white: 1, alpha: 0.08) : NSColor(white: 0, alpha: 0.06)).cgColor
-            layer?.borderColor = (isDark ? NSColor(white: 1, alpha: 0.12) : NSColor(white: 0, alpha: 0.08)).cgColor
-            layer?.borderWidth = 0.75
+            layer?.borderColor = (isDark ? NSColor(white: 1, alpha: 0.13) : NSColor(white: 0, alpha: 0.10)).cgColor
+            layer?.borderWidth = 1
         }
     }
 
@@ -182,7 +216,7 @@ final class ArborTabControl: NSView {
         private func updateAppearance() {
             effectiveAppearance.performAsCurrentDrawingAppearance {
                 let isDark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-                layer?.cornerRadius = 6
+                layer?.cornerRadius = 4.5
                 layer?.cornerCurve = .continuous
                 if isSelectedSegment {
                     layer?.backgroundColor = (isDark ? NSColor(white: 0.28, alpha: 1) : NSColor.white).cgColor

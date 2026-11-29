@@ -134,6 +134,8 @@ enum ConnectToServerDialog {
         alert.addButton(withTitle: String(localized: "Cancel"))
 
         let field = NSComboBox(frame: NSRect(x: 0, y: 0, width: 320, height: 26))
+        field.translatesAutoresizingMaskIntoConstraints = false
+        field.widthAnchor.constraint(equalToConstant: 320).isActive = true
         field.addItems(withObjectValues: NetworkLocations.recentServers)
         field.stringValue = prefill ?? NetworkLocations.recentServers.first ?? "smb://"
         field.completes = true
@@ -145,7 +147,7 @@ enum ConnectToServerDialog {
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 8
-        stack.frame = NSRect(x: 0, y: 0, width: 320, height: 84)
+        stack.frame = NSRect(origin: .zero, size: NSSize(width: 320, height: max(84, stack.fittingSize.height)))
         alert.accessoryView = stack
         alert.window.initialFirstResponder = field
 

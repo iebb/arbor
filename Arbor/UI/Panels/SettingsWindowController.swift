@@ -104,23 +104,15 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             self?.tabView.selectTabViewItem(at: index)
         }
 
-        let card = NSBox()
-        card.boxType = .custom
-        card.cornerRadius = 10
-        card.borderWidth = 0.75
-        card.borderColor = .separatorColor.withAlphaComponent(0.45)
-        card.fillColor = .clear
-        card.contentViewMargins = .zero
-        card.translatesAutoresizingMaskIntoConstraints = false
-        card.contentView?.addSubview(tabView)
-        if let cardContent = card.contentView {
-            NSLayoutConstraint.activate([
-                tabView.topAnchor.constraint(equalTo: cardContent.topAnchor),
-                tabView.leadingAnchor.constraint(equalTo: cardContent.leadingAnchor),
-                tabView.trailingAnchor.constraint(equalTo: cardContent.trailingAnchor),
-                tabView.bottomAnchor.constraint(equalTo: cardContent.bottomAnchor),
-            ])
-        }
+        let card = BorderedCardView()
+        card.showsSurfaceFill = false
+        card.addSubview(tabView)
+        NSLayoutConstraint.activate([
+            tabView.topAnchor.constraint(equalTo: card.topAnchor),
+            tabView.leadingAnchor.constraint(equalTo: card.leadingAnchor),
+            tabView.trailingAnchor.constraint(equalTo: card.trailingAnchor),
+            tabView.bottomAnchor.constraint(equalTo: card.bottomAnchor),
+        ])
 
         let ok = NSButton(title: String(localized: "OK"), target: self, action: #selector(okPressed))
         ok.keyEquivalent = "\r"
@@ -140,79 +132,105 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         content.addSubview(card)
         content.addSubview(buttons)
         NSLayoutConstraint.activate([
-            tabControl.topAnchor.constraint(equalTo: content.topAnchor, constant: 12),
+            tabControl.topAnchor.constraint(equalTo: content.topAnchor, constant: 14),
             tabControl.centerXAnchor.constraint(equalTo: content.centerXAnchor),
             card.topAnchor.constraint(equalTo: tabControl.bottomAnchor, constant: 10),
-            card.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 14),
-            card.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -14),
+            card.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 16),
+            card.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -16),
             buttons.topAnchor.constraint(equalTo: card.bottomAnchor, constant: 12),
-            buttons.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -18),
-            buttons.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -16),
-            content.widthAnchor.constraint(equalToConstant: 480),
-            content.heightAnchor.constraint(equalToConstant: 740),
+            buttons.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -16),
+            buttons.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -14),
+            content.widthAnchor.constraint(equalToConstant: 512),
+            content.heightAnchor.constraint(equalToConstant: 792),
         ])
         window?.contentView = content
     }
 
     /// A tab page: rows top to bottom, with "Restore Defaults" at the bottom right.
-    private func page(_ rows: [NSView], restore: Selector) -> NSView {
+    private func page(_ rows: [NSView], restore: Selector, stretchLast: Bool = false) -> NSView {
         let stack = NSStackView(views: rows)
         stack.orientation = .vertical
         stack.alignment = .leading
-        stack.spacing = 12
+        stack.spacing = 9
         stack.translatesAutoresizingMaskIntoConstraints = false
         let restoreButton = NSButton(title: String(localized: "Restore Defaults"), target: self, action: restore)
         restoreButton.translatesAutoresizingMaskIntoConstraints = false
         let view = NSView()
         view.addSubview(stack)
         view.addSubview(restoreButton)
-        NSLayoutConstraint.activate([
-            stack.topAnchor.constraint(equalTo: view.topAnchor, constant: 14),
+        var constraints = [
+            stack.topAnchor.constraint(equalTo: view.topAnchor, constant: 12),
             stack.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 14),
             stack.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -14),
-            restoreButton.topAnchor.constraint(greaterThanOrEqualTo: stack.bottomAnchor, constant: 12),
             restoreButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -14),
-            restoreButton.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -14),
-        ])
+            restoreButton.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -12),
+        ]
+        if stretchLast {
+            constraints.append(restoreButton.topAnchor.constraint(equalTo: stack.bottomAnchor, constant: 10))
+        } else {
+            constraints.append(restoreButton.topAnchor.constraint(greaterThanOrEqualTo: stack.bottomAnchor, constant: 10))
+        }
+        NSLayoutConstraint.activate(constraints)
         for row in rows { row.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true }
         return view
     }
 
-    /// A titled group box with a large icon on the left, like the boxes in Explorer's dialog.
+    /// A titled crisp card with an accent icon on the left, matching Explorer's Folder Options groups.
     private func group(_ title: String, symbol: String?, _ rows: [NSView]) -> NSView {
-        let box = NSBox()
-        box.title = title
-        box.titleFont = .systemFont(ofSize: 12)
-        box.translatesAutoresizingMaskIntoConstraints = false
+        let heading = NSTextField.label(title, size: 12, weight: .semibold, color: .labelColor)
+        heading.setContentCompressionResistancePriority(.required, for: .vertical)
+        let card = BorderedCardView()
         let inner = NSStackView(views: rows)
         inner.orientation = .vertical
         inner.alignment = .leading
-        inner.spacing = 7
+        inner.spacing = 6
         inner.translatesAutoresizingMaskIntoConstraints = false
         inner.setClippingResistancePriority(.required, for: .vertical)
-        inner.setHuggingPriority(.defaultLow, for: .vertical)
-        let container = box.contentView ?? NSView()
-        container.addSubview(inner)
-        var leading = inner.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 10)
+        inner.setHuggingPriority(.required, for: .vertical)
+        for row in rows {
+            row.setContentCompressionResistancePriority(.required, for: .vertical)
+        }
+        card.addSubview(inner)
+
+        var leading = inner.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 12)
         if let symbol {
-            let icon = NSImageView(image: NSImage.symbol(symbol, size: 26) ?? NSImage())
+            let icon = NSImageView(image: NSImage.symbol(symbol, size: 22) ?? NSImage())
             icon.contentTintColor = .controlAccentColor
+            icon.imageScaling = .scaleProportionallyDown
             icon.translatesAutoresizingMaskIntoConstraints = false
-            container.addSubview(icon)
+            card.addSubview(icon)
             NSLayoutConstraint.activate([
-                icon.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 10),
-                icon.topAnchor.constraint(equalTo: container.topAnchor, constant: 8),
-                icon.widthAnchor.constraint(equalToConstant: 34),
+                icon.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 12),
+                icon.topAnchor.constraint(equalTo: card.topAnchor, constant: 9),
+                icon.widthAnchor.constraint(equalToConstant: 28),
+                icon.heightAnchor.constraint(equalToConstant: 28),
             ])
             leading = inner.leadingAnchor.constraint(equalTo: icon.trailingAnchor, constant: 10)
         }
         NSLayoutConstraint.activate([
             leading,
-            inner.topAnchor.constraint(equalTo: container.topAnchor, constant: 8),
-            inner.trailingAnchor.constraint(lessThanOrEqualTo: container.trailingAnchor, constant: -10),
-            inner.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -10),
+            inner.topAnchor.constraint(equalTo: card.topAnchor, constant: 9),
+            inner.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -12),
+            inner.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -9),
         ])
-        return box
+        for row in rows where row is NSTextField {
+            row.widthAnchor.constraint(lessThanOrEqualTo: inner.widthAnchor).isActive = true
+        }
+
+        let wrapper = NSView()
+        wrapper.translatesAutoresizingMaskIntoConstraints = false
+        wrapper.addSubview(heading)
+        wrapper.addSubview(card)
+        NSLayoutConstraint.activate([
+            heading.topAnchor.constraint(equalTo: wrapper.topAnchor),
+            heading.leadingAnchor.constraint(equalTo: wrapper.leadingAnchor, constant: 2),
+            heading.trailingAnchor.constraint(lessThanOrEqualTo: wrapper.trailingAnchor),
+            card.topAnchor.constraint(equalTo: heading.bottomAnchor, constant: 4),
+            card.leadingAnchor.constraint(equalTo: wrapper.leadingAnchor),
+            card.trailingAnchor.constraint(equalTo: wrapper.trailingAnchor),
+            card.bottomAnchor.constraint(equalTo: wrapper.bottomAnchor),
+        ])
+        return wrapper
     }
 
     private func check(_ title: String, _ option: FolderOption, inverted: Bool = false, enabledWhen: (() -> Bool)? = nil, confirm: ((Bool) -> Bool)? = nil) -> NSButton {
@@ -259,12 +277,12 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         return wrapper
     }
 
-    private func note(_ text: String, width: CGFloat = 330) -> NSTextField {
+    private func note(_ text: String, width: CGFloat = 378) -> NSTextField {
         let label = NSTextField(wrappingLabelWithString: text)
-        label.font = .systemFont(ofSize: 12)
+        label.font = .systemFont(ofSize: 11.5)
+        label.textColor = .secondaryLabelColor
         label.preferredMaxLayoutWidth = width
         label.translatesAutoresizingMaskIntoConstraints = false
-        label.widthAnchor.constraint(equalToConstant: width).isActive = true
         label.maximumNumberOfLines = 0
         label.setContentCompressionResistancePriority(.required, for: .vertical)
         label.setContentHuggingPriority(.required, for: .vertical)
@@ -280,18 +298,60 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         for language in AppLanguage.allCases { languagePopup.addItem(withTitle: language.title) }
         languagePopup.target = self
         languagePopup.action = #selector(languageChanged)
-        let startRow = NSStackView(views: [
-            NSTextField.label(String(localized: "Open Arbor to:")), startPopup,
-            NSTextField.label(String(localized: "Language:")), languagePopup,
+
+        startPopup.widthAnchor.constraint(equalToConstant: 210).isActive = true
+        languagePopup.widthAnchor.constraint(equalToConstant: 210).isActive = true
+
+        let openToLabel = NSTextField.label(String(localized: "Open Arbor to:"), size: 12, color: .secondaryLabelColor)
+        openToLabel.alignment = .right
+        let langLabel = NSTextField.label(String(localized: "Language:"), size: 12, color: .secondaryLabelColor)
+        langLabel.alignment = .right
+
+        let startGrid = NSGridView(views: [
+            [openToLabel, startPopup],
+            [langLabel, languagePopup],
         ])
-        startRow.spacing = 8
+        startGrid.column(at: 0).xPlacement = .trailing
+        startGrid.column(at: 0).width = 112
+        startGrid.column(at: 1).xPlacement = .fill
+        startGrid.yPlacement = .center
+        startGrid.rowSpacing = 8
+        startGrid.columnSpacing = 10
+        startGrid.row(at: 0).height = 24
+        startGrid.row(at: 1).height = 24
+        startGrid.setContentHuggingPriority(.required, for: .vertical)
+        startGrid.setContentCompressionResistancePriority(.required, for: .vertical)
+        startGrid.translatesAutoresizingMaskIntoConstraints = false
+
+        let startIcon = NSImageView(image: NSImage.symbol("house", size: 22) ?? NSImage())
+        startIcon.contentTintColor = .controlAccentColor
+        startIcon.imageScaling = .scaleProportionallyDown
+        startIcon.translatesAutoresizingMaskIntoConstraints = false
+
+        let startCard = BorderedCardView()
+        startCard.addSubview(startIcon)
+        startCard.addSubview(startGrid)
+        NSLayoutConstraint.activate([
+            startIcon.leadingAnchor.constraint(equalTo: startCard.leadingAnchor, constant: 12),
+            startIcon.topAnchor.constraint(equalTo: startCard.topAnchor, constant: 9),
+            startIcon.widthAnchor.constraint(equalToConstant: 28),
+            startIcon.heightAnchor.constraint(equalToConstant: 28),
+
+            startGrid.topAnchor.constraint(equalTo: startCard.topAnchor, constant: 9),
+            startGrid.leadingAnchor.constraint(equalTo: startIcon.trailingAnchor, constant: 10),
+            startGrid.trailingAnchor.constraint(lessThanOrEqualTo: startCard.trailingAnchor, constant: -12),
+            startGrid.bottomAnchor.constraint(equalTo: startCard.bottomAnchor, constant: -9),
+        ])
 
         for choice in HotKeyChoice.allCases { hotKeyPopup.addItem(withTitle: choice.title) }
         hotKeyPopup.target = self
         hotKeyPopup.action = #selector(hotKeyChanged)
+        hotKeyPopup.widthAnchor.constraint(greaterThanOrEqualToConstant: 112).isActive = true
         loginBox.target = self
         loginBox.action = #selector(loginChanged)
-        let hotKeyRow = NSStackView(views: [NSTextField.label(String(localized: "Open a window from any app:")), hotKeyPopup])
+        loginBox.font = .systemFont(ofSize: 12)
+        let hotKeyRow = NSStackView(views: [NSTextField.label(String(localized: "Open a window from any app:"), size: 12), hotKeyPopup])
+        hotKeyRow.alignment = .centerY
         hotKeyRow.spacing = 8
         let launch = group(String(localized: "Open from anywhere"), symbol: "keyboard", [
             hotKeyRow,
@@ -313,7 +373,8 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         ])
 
         let clearButton = NSButton(title: String(localized: "Clear"), target: self, action: #selector(clearHistory))
-        let clearRow = NSStackView(views: [NSTextField.label(String(localized: "Clear Arbor history")), clearButton])
+        let clearRow = NSStackView(views: [NSTextField.label(String(localized: "Clear Arbor history"), size: 12), clearButton])
+        clearRow.alignment = .centerY
         clearRow.spacing = 12
         let privacy = group(String(localized: "Privacy"), symbol: "hand.raised", [
             check(String(localized: "Show recently used files (in Go › Recent Files)"), .showRecentFiles),
@@ -324,10 +385,15 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         let makeDefault = NSButton(title: String(localized: "Use Arbor to Open Folders"), target: self, action: #selector(makeDefault))
         let restoreFinder = NSButton(title: String(localized: "Restore Finder"), target: self, action: #selector(restoreFinder))
         let defaultButtons = NSStackView(views: [makeDefault, restoreFinder])
+        defaultButtons.alignment = .centerY
+        defaultButtons.spacing = 8
+        defaultStatus.maximumNumberOfLines = 2
+        defaultStatus.lineBreakMode = .byWordWrapping
+        defaultStatus.preferredMaxLayoutWidth = 378
         let viewer = group(String(localized: "Default folder viewer"), symbol: "folder", [defaultButtons, defaultStatus])
 
         // The sandboxed store build can't change which app opens folders.
-        let groups = Edition.canSetDefaultFolderViewer ? [startRow, launch, browse, click, privacy, viewer] : [startRow, launch, browse, click, privacy]
+        let groups = Edition.canSetDefaultFolderViewer ? [startCard, launch, browse, click, privacy, viewer] : [startCard, launch, browse, click, privacy]
         return page(groups, restore: #selector(restoreGeneral))
     }
 
@@ -336,9 +402,12 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     private func viewTab() -> NSView {
         let applyFolders = NSButton(title: String(localized: "Apply to Folders"), target: self, action: #selector(applyToFolders))
         let resetFolders = NSButton(title: String(localized: "Reset Folders"), target: self, action: #selector(resetFolders))
+        let folderButtons = NSStackView(views: [applyFolders, resetFolders])
+        folderButtons.alignment = .centerY
+        folderButtons.spacing = 8
         let folderViews = group(String(localized: "Folder views"), symbol: "folder", [
             note(String(localized: "You can apply this view (such as Details or Icons) to all folders.")),
-            NSStackView(views: [applyFolders, resetFolders]),
+            folderButtons,
         ])
 
         let list = AdvancedSettingsList()
@@ -368,11 +437,11 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         list.add(header: String(localized: "Navigation pane"), symbol: "sidebar.left", level: 0)
         list.add(check(String(localized: "Expand to open folder"), .expandToOpenFolder), level: 1)
         list.add(check(String(localized: "Show This Mac"), .showThisMac), level: 1)
-        list.heightAnchor.constraint(equalToConstant: 420).isActive = true
+        list.setContentHuggingPriority(.defaultLow, for: .vertical)
 
-        let advancedLabel = NSTextField.label(String(localized: "Advanced settings:"))
+        let advancedLabel = NSTextField.label(String(localized: "Advanced settings:"), size: 12, weight: .semibold, color: .labelColor)
         advancedLabel.setContentCompressionResistancePriority(.required, for: .vertical)
-        return page([folderViews, advancedLabel, list], restore: #selector(restoreView))
+        return page([folderViews, advancedLabel, list], restore: #selector(restoreView), stretchLast: true)
     }
 
     // MARK: Search
@@ -567,18 +636,21 @@ final class ClosureButton: NSButton {
 final class AdvancedSettingsList: NSScrollView {
     private let stack = NSStackView()
 
+    override var wantsUpdateLayer: Bool { true }
+
     init() {
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
-        borderType = .bezelBorder
+        wantsLayer = true
+        borderType = .noBorder
         hasVerticalScroller = true
         autohidesScrollers = false
         drawsBackground = true
         backgroundColor = .textBackgroundColor
         stack.orientation = .vertical
         stack.alignment = .leading
-        stack.spacing = 3
-        stack.edgeInsets = NSEdgeInsets(top: 6, left: 6, bottom: 6, right: 6)
+        stack.spacing = 4
+        stack.edgeInsets = NSEdgeInsets(top: 8, left: 10, bottom: 8, right: 10)
         stack.translatesAutoresizingMaskIntoConstraints = false
         let document = FlippedView()
         document.translatesAutoresizingMaskIntoConstraints = false
@@ -597,12 +669,29 @@ final class AdvancedSettingsList: NSScrollView {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
+    override func updateLayer() {
+        super.updateLayer()
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            let isDark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            layer?.cornerRadius = ArborMetrics.controlCornerRadius
+            layer?.cornerCurve = .continuous
+            layer?.masksToBounds = true
+            layer?.borderColor = (isDark ? NSColor(white: 1, alpha: 0.14) : NSColor(white: 0, alpha: 0.15)).cgColor
+            layer?.borderWidth = 1
+        }
+    }
+
     func add(header title: String, symbol: String, level: Int) {
         let icon = NSImageView(image: NSImage.symbol(symbol, size: 12) ?? NSImage())
         icon.contentTintColor = .systemYellow
-        let label = NSTextField.label(title, size: 12)
+        icon.imageScaling = .scaleProportionallyDown
+        icon.translatesAutoresizingMaskIntoConstraints = false
+        icon.widthAnchor.constraint(equalToConstant: 14).isActive = true
+        icon.heightAnchor.constraint(equalToConstant: 14).isActive = true
+        let label = NSTextField.label(title, size: 12, weight: .medium)
         let row = NSStackView(views: [icon, label])
-        row.spacing = 5
+        row.alignment = .centerY
+        row.spacing = 6
         add(row, level: level)
     }
 

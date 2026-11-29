@@ -53,6 +53,12 @@ final class PropertiesWindowController: NSWindowController, NSWindowDelegate {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
+    func selectTab(at index: Int) {
+        guard index >= 0, index < tabView.numberOfTabViewItems else { return }
+        tabControl?.select(index: index, notify: false)
+        tabView.selectTabViewItem(at: index)
+    }
+
     private var single: URL? { urls.count == 1 ? urls[0] : nil }
 
     private func build() {
@@ -98,30 +104,22 @@ final class PropertiesWindowController: NSWindowController, NSWindowDelegate {
         }
         tabControl = control
 
-        let card = NSBox()
-        card.boxType = .custom
-        card.cornerRadius = 10
-        card.borderWidth = 0.75
-        card.borderColor = .separatorColor.withAlphaComponent(0.45)
-        card.fillColor = .clear
-        card.contentViewMargins = .zero
-        card.translatesAutoresizingMaskIntoConstraints = false
-        card.contentView?.addSubview(tabView)
-        if let cardContent = card.contentView {
-            NSLayoutConstraint.activate([
-                tabView.topAnchor.constraint(equalTo: cardContent.topAnchor),
-                tabView.leadingAnchor.constraint(equalTo: cardContent.leadingAnchor),
-                tabView.trailingAnchor.constraint(equalTo: cardContent.trailingAnchor),
-                tabView.bottomAnchor.constraint(equalTo: cardContent.bottomAnchor),
-            ])
-        }
+        let card = BorderedCardView()
+        card.showsSurfaceFill = false
+        card.addSubview(tabView)
+        NSLayoutConstraint.activate([
+            tabView.topAnchor.constraint(equalTo: card.topAnchor),
+            tabView.leadingAnchor.constraint(equalTo: card.leadingAnchor),
+            tabView.trailingAnchor.constraint(equalTo: card.trailingAnchor),
+            tabView.bottomAnchor.constraint(equalTo: card.bottomAnchor),
+        ])
 
         let ok = NSButton(title: String(localized: "OK"), target: self, action: #selector(okPressed))
         ok.keyEquivalent = "\r"
         let cancel = NSButton(title: String(localized: "Cancel"), target: self, action: #selector(closeWindow))
         cancel.keyEquivalent = "\u{1b}"
-        ok.widthAnchor.constraint(greaterThanOrEqualToConstant: 78).isActive = true
-        cancel.widthAnchor.constraint(greaterThanOrEqualToConstant: 78).isActive = true
+        ok.widthAnchor.constraint(greaterThanOrEqualToConstant: 80).isActive = true
+        cancel.widthAnchor.constraint(greaterThanOrEqualToConstant: 80).isActive = true
         let buttons = NSStackView(views: [cancel, ok])
         buttons.spacing = 8
         buttons.translatesAutoresizingMaskIntoConstraints = false
@@ -131,16 +129,16 @@ final class PropertiesWindowController: NSWindowController, NSWindowDelegate {
         content.addSubview(card)
         content.addSubview(buttons)
         NSLayoutConstraint.activate([
-            control.topAnchor.constraint(equalTo: content.topAnchor, constant: 12),
+            control.topAnchor.constraint(equalTo: content.topAnchor, constant: 14),
             control.centerXAnchor.constraint(equalTo: content.centerXAnchor),
-            card.topAnchor.constraint(equalTo: control.bottomAnchor, constant: 8),
-            card.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 14),
-            card.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -14),
-            card.heightAnchor.constraint(greaterThanOrEqualToConstant: 340),
-            buttons.topAnchor.constraint(equalTo: card.bottomAnchor, constant: 10),
+            card.topAnchor.constraint(equalTo: control.bottomAnchor, constant: 10),
+            card.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 16),
+            card.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -16),
+            card.heightAnchor.constraint(greaterThanOrEqualToConstant: 312),
+            buttons.topAnchor.constraint(equalTo: card.bottomAnchor, constant: 12),
             buttons.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -16),
             buttons.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -14),
-            content.widthAnchor.constraint(equalToConstant: 460),
+            content.widthAnchor.constraint(equalToConstant: 468),
         ])
         window.contentView = content
     }
@@ -195,7 +193,9 @@ final class PropertiesWindowController: NSWindowController, NSWindowDelegate {
             }
             let grid = NSGridView(views: rows)
             grid.column(at: 0).xPlacement = .trailing
-            grid.column(at: 0).width = 100
+            grid.column(at: 0).width = 104
+            grid.column(at: 1).xPlacement = .fill
+            grid.yPlacement = .center
             grid.rowSpacing = 6
             grid.columnSpacing = 10
             grid.setContentHuggingPriority(.required, for: .vertical)
@@ -207,6 +207,7 @@ final class PropertiesWindowController: NSWindowController, NSWindowDelegate {
             let value = NSTextField.label(text)
             value.isSelectable = true
             value.lineBreakMode = .byTruncatingMiddle
+            value.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
             return value
         }
 
@@ -253,6 +254,7 @@ final class PropertiesWindowController: NSWindowController, NSWindowDelegate {
         hidden.allowsMixedState = true
         let attributes = NSStackView(views: [locked, hidden])
         attributes.orientation = .horizontal
+        attributes.alignment = .centerY
         attributes.spacing = 16
         var attrPairs: [(String, NSView)] = [(String(localized: "Attributes"), attributes)]
         if single != nil, let item = items.first, !item.tags.isEmpty {
@@ -281,9 +283,9 @@ final class PropertiesWindowController: NSWindowController, NSWindowDelegate {
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 10
-        stack.edgeInsets = NSEdgeInsets(top: 14, left: 18, bottom: 14, right: 18)
+        stack.edgeInsets = NSEdgeInsets(top: 16, left: 18, bottom: 16, right: 18)
         stack.translatesAutoresizingMaskIntoConstraints = false
-        for section in sections where section === header || section is NSBox {
+        for section in sections {
             section.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -36).isActive = true
         }
 
@@ -372,10 +374,14 @@ final class PropertiesWindowController: NSWindowController, NSWindowDelegate {
         if !rows.isEmpty {
             let grid = NSGridView(views: rows)
             grid.column(at: 0).xPlacement = .trailing
-            grid.column(at: 0).width = 110
+            grid.column(at: 0).width = 108
+            grid.column(at: 1).xPlacement = .fill
+            grid.yPlacement = .center
             grid.rowSpacing = 6
             grid.columnSpacing = 10
+            grid.translatesAutoresizingMaskIntoConstraints = false
             stack.addArrangedSubview(grid)
+            grid.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -36).isActive = true
         }
 
         if !item.isFolder {
@@ -390,26 +396,43 @@ final class PropertiesWindowController: NSWindowController, NSWindowDelegate {
             sha256Field.font = .monospacedSystemFont(ofSize: 10.5, weight: .regular)
             sha256Field.isSelectable = true
             sha256Field.lineBreakMode = .byTruncatingMiddle
+            sha256Field.setContentHuggingPriority(.defaultLow, for: .horizontal)
+            sha256Field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
             md5Field.font = .monospacedSystemFont(ofSize: 10.5, weight: .regular)
             md5Field.isSelectable = true
             md5Field.lineBreakMode = .byTruncatingMiddle
+            md5Field.setContentHuggingPriority(.defaultLow, for: .horizontal)
+            md5Field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
             copyShaButton.controlSize = .small
             copyShaButton.bezelStyle = .rounded
             copyShaButton.target = self
             copyShaButton.action = #selector(copySha256)
             copyShaButton.isEnabled = false
+            copyShaButton.widthAnchor.constraint(greaterThanOrEqualToConstant: 56).isActive = true
 
             copyMd5Button.controlSize = .small
             copyMd5Button.bezelStyle = .rounded
             copyMd5Button.target = self
             copyMd5Button.action = #selector(copyMd5)
             copyMd5Button.isEnabled = false
+            copyMd5Button.widthAnchor.constraint(greaterThanOrEqualToConstant: 56).isActive = true
 
-            let shaRow = NSStackView(views: [NSTextField.label("SHA-256:", size: 11, color: .secondaryLabelColor), sha256Field, copyShaButton])
-            shaRow.spacing = 6
-            let md5Row = NSStackView(views: [NSTextField.label("MD5:", size: 11, color: .secondaryLabelColor), md5Field, copyMd5Button])
-            md5Row.spacing = 6
+            let shaLabel = NSTextField.label("SHA-256:", size: 11, color: .secondaryLabelColor)
+            shaLabel.alignment = .right
+            shaLabel.widthAnchor.constraint(equalToConstant: 58).isActive = true
+            let md5Label = NSTextField.label("MD5:", size: 11, color: .secondaryLabelColor)
+            md5Label.alignment = .right
+            md5Label.widthAnchor.constraint(equalToConstant: 58).isActive = true
+
+            let shaRow = NSStackView(views: [shaLabel, sha256Field, copyShaButton])
+            shaRow.distribution = .fill
+            shaRow.alignment = .centerY
+            shaRow.spacing = 8
+            let md5Row = NSStackView(views: [md5Label, md5Field, copyMd5Button])
+            md5Row.distribution = .fill
+            md5Row.alignment = .centerY
+            md5Row.spacing = 8
             stack.addArrangedSubview(shaRow)
             stack.addArrangedSubview(md5Row)
             shaRow.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -36).isActive = true
@@ -500,6 +523,7 @@ final class PropertiesWindowController: NSWindowController, NSWindowDelegate {
             label.alignment = .right
             func box(_ bit: Int) -> NSButton {
                 let b = NSButton(checkboxWithTitle: "", target: self, action: #selector(permissionChanged))
+                b.imagePosition = .imageOnly
                 b.state = (mode & bit) != 0 ? .on : .off
                 permCheckboxes.append((bit, b))
                 return b
@@ -509,9 +533,14 @@ final class PropertiesWindowController: NSWindowController, NSWindowDelegate {
 
         let grid = NSGridView(views: rows)
         grid.column(at: 0).xPlacement = .trailing
-        grid.column(at: 0).width = 90
-        grid.rowSpacing = 8
-        grid.columnSpacing = 18
+        grid.column(at: 0).width = 96
+        for col in 1...3 {
+            grid.column(at: col).xPlacement = .center
+            grid.column(at: col).width = 68
+        }
+        grid.yPlacement = .center
+        grid.rowSpacing = 10
+        grid.columnSpacing = 12
 
         octalLabel.font = .monospacedSystemFont(ofSize: 12, weight: .medium)
         updateOctalLabel(mode: mode)

@@ -781,7 +781,7 @@ final class IconItemView: NSView {
                     )
                 } else {
                     tagDotsView.frame = NSRect(
-                        x: titleField.frame.maxX - tagDotsSize.width,
+                        x: titleField.frame.maxX + 4,
                         y: titleField.frame.midY - tagDotsSize.height / 2,
                         width: tagDotsSize.width,
                         height: tagDotsSize.height
@@ -791,6 +791,7 @@ final class IconItemView: NSView {
             toolTipSource.install(on: self)
         }
         let b = bounds
+        let dotsReserve: CGFloat = (!tagDotsView.isHidden && style != .grid) ? (tagDotsSize.width + 6) : 0
         switch style {
         case .grid:
             let icon = min(iconSize, b.width - 8)
@@ -798,12 +799,13 @@ final class IconItemView: NSView {
             titleField.frame = NSRect(x: 4, y: 2, width: b.width - 8, height: max(0, b.height - icon - 12))
         case .row:
             imageView.frame = NSRect(x: 4 + boxColumn, y: (b.height - iconSize) / 2, width: iconSize, height: iconSize)
-            titleField.frame = NSRect(x: iconSize + 10 + boxColumn, y: (b.height - 17) / 2, width: b.width - iconSize - 14 - boxColumn, height: 17)
+            let fullWidth = max(20, b.width - iconSize - 14 - boxColumn)
+            titleField.frame = NSRect(x: iconSize + 10 + boxColumn, y: (b.height - 17) / 2, width: max(20, fullWidth - dotsReserve), height: 17)
         case .tile:
             imageView.frame = NSRect(x: 6 + boxColumn, y: (b.height - iconSize) / 2, width: iconSize, height: iconSize)
             let x = iconSize + 14 + boxColumn
-            let width = b.width - x - 6
-            titleField.frame = NSRect(x: x, y: b.height / 2 + 6, width: width, height: 17)
+            let width = max(20, b.width - x - 6)
+            titleField.frame = NSRect(x: x, y: b.height / 2 + 6, width: max(20, width - dotsReserve), height: 17)
             detailField.frame = NSRect(x: x, y: b.height / 2 - 10, width: width, height: 15)
             secondDetailField.frame = NSRect(x: x, y: b.height / 2 - 25, width: width, height: 15)
         case .content:
@@ -811,8 +813,8 @@ final class IconItemView: NSView {
             imageView.frame = NSRect(x: 8 + boxColumn, y: (b.height - iconSize) / 2, width: iconSize, height: iconSize)
             let x = iconSize + 18 + boxColumn
             let right: CGFloat = min(240, b.width * 0.4)
-            let width = b.width - x - right - 12
-            titleField.frame = NSRect(x: x, y: b.height / 2 + 2, width: width, height: 17)
+            let width = max(20, b.width - x - right - 12)
+            titleField.frame = NSRect(x: x, y: b.height / 2 + 2, width: max(20, width - dotsReserve), height: 17)
             detailField.frame = NSRect(x: x, y: b.height / 2 - 16, width: width, height: 15)
             dateField.frame = NSRect(x: b.width - right, y: b.height / 2 + 2, width: right - 8, height: 15)
             secondDetailField.frame = NSRect(x: b.width - right, y: b.height / 2 - 16, width: right - 8, height: 15)

@@ -54,6 +54,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
         didFinishLaunching = true
         #if DEBUG
+        if let idx = CommandLine.arguments.firstIndex(of: "--audit-ui"),
+           CommandLine.arguments.count > idx + 1 {
+            let outDir = URL(fileURLWithPath: CommandLine.arguments[idx + 1], isDirectory: true)
+            captureAuditUI(outDir: outDir)
+            return
+        }
         if let idx = CommandLine.arguments.firstIndex(of: "--capture-screenshots"),
            CommandLine.arguments.count > idx + 2 {
             let outDir = URL(fileURLWithPath: CommandLine.arguments[idx + 1], isDirectory: true)
@@ -291,6 +297,101 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     #if DEBUG
+    /// Captures standalone high-res audit screenshots of every window, dialog, and tab in Light & Dark Mode.
+    private func captureAuditUI(outDir: URL) {
+        try? FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
+        let sampleFolder = URL(fileURLWithPath: FileManager.default.currentDirectoryPath, isDirectory: true)
+        let sampleFile = sampleFolder.appendingPathComponent("README.md")
+        let controller = openWindow(.folder(sampleFolder))
+        guard let mainWin = controller.window else { NSApp.terminate(nil); return }
+        mainWin.setFrameAutosaveName("")
+        mainWin.setContentSize(NSSize(width: 1180, height: 700))
+        let browser = controller.browser
+
+        let compress = CompressWindowController.preview(for: [sampleFolder])
+        let settings = SettingsWindowController()
+        let props = PropertiesWindowController.show(for: [sampleFile])
+
+        func saveStandalone(_ window: NSWindow?, name: String, appearance: NSAppearance.Name) {
+            guard let window, let contentView = window.contentView else { return }
+            NSApp.appearance = NSAppearance(named: appearance)
+            window.appearance = NSAppearance(named: appearance)
+            window.layoutIfNeeded()
+            window.displayIfNeeded()
+            let titleHeight: CGFloat = 28
+            let contentSize = contentView.bounds.size
+            let winSize = NSSize(width: contentSize.width, height: contentSize.height + titleHeight)
+            let pad: CGFloat = 20
+            let canvasSize = NSSize(width: winSize.width + pad * 2, height: winSize.height + pad * 2)
+            let scale: CGFloat = 2
+            guard let outRep = NSBitmapImageRep(
+                bitmapDataPlanes: nil,
+                pixelsWide: Int(canvasSize.width * scale),
+                pixelsHigh: Int(canvasSize.height * scale),
+                bitsPerSample: 8,
+                samplesPerPixel: 4,
+                hasAlpha: true,
+                isPlanar: false,
+                colorSpaceName: .deviceRGB,
+                bytesPerRow: 0,
+                bitsPerPixel: 0
+            ) else { return }
+            outRep.size = canvasSize
+            window.effectiveAppearance.performAsCurrentDrawingAppearance {
+                NSGraphicsContext.saveGraphicsState()
+                guard let ctx = NSGraphicsContext(bitmapImageRep: outRep) else { return }
+                NSGraphicsContext.current = ctx
+                let isDark = appearance == .darkAqua
+                drawFramedWindow(window, in: NSRect(x: pad, y: pad, width: winSize.width, height: winSize.height), isDark: isDark, shadowRadius: 16)
+                NSGraphicsContext.restoreGraphicsState()
+            }
+            if let png = outRep.representation(using: .png, properties: [:]) {
+                try? png.write(to: outDir.appendingPathComponent(name))
+            }
+        }
+
+        browser.setSidePane(.details)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+            browser.presenter?.select([sampleFile], scroll: false)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                saveStandalone(mainWin, name: "main-light.png", appearance: .aqua)
+                saveStandalone(mainWin, name: "main-dark.png", appearance: .darkAqua)
+
+                browser.setSidePane(.none)
+                browser.navigate(to: .thisMac)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                    saveStandalone(mainWin, name: "thismac-light.png", appearance: .aqua)
+
+                    saveStandalone(compress.window, name: "compress-dark.png", appearance: .darkAqua)
+                    saveStandalone(compress.window, name: "compress-light.png", appearance: .aqua)
+                    compress.window?.orderOut(nil)
+
+                    settings.present()
+                    settings.selectTab(at: 0)
+                    saveStandalone(settings.window, name: "settings-general-light.png", appearance: .aqua)
+                    saveStandalone(settings.window, name: "settings-general-dark.png", appearance: .darkAqua)
+                    settings.selectTab(at: 1)
+                    saveStandalone(settings.window, name: "settings-view-light.png", appearance: .aqua)
+                    settings.selectTab(at: 2)
+                    saveStandalone(settings.window, name: "settings-search-light.png", appearance: .aqua)
+                    settings.window?.orderOut(nil)
+
+                    props.selectTab(at: 0)
+                    saveStandalone(props.window, name: "props-general-light.png", appearance: .aqua)
+                    saveStandalone(props.window, name: "props-general-dark.png", appearance: .darkAqua)
+                    props.selectTab(at: 1)
+                    saveStandalone(props.window, name: "props-details-light.png", appearance: .aqua)
+                    props.selectTab(at: 2)
+                    saveStandalone(props.window, name: "props-perms-light.png", appearance: .aqua)
+                    props.window?.orderOut(nil)
+
+                    NSApp.appearance = nil
+                    NSApp.terminate(nil)
+                }
+            }
+        }
+    }
+
     /// Renders clean 2x Retina marketing screenshots of all windows (with personal info redacted).
     private func captureScreenshots(outDir: URL, demoDir: URL, suffix: String) {
         DemoRedactor.enabled = true

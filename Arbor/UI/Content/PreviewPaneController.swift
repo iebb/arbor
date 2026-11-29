@@ -12,7 +12,7 @@ final class PreviewPaneController: NSViewController {
     private let iconView = NSImageView()
 
     override func loadView() {
-        let root = NSView(frame: NSRect(x: 0, y: 0, width: 300, height: 500))
+        let root = WindowBackgroundView(frame: NSRect(x: 0, y: 0, width: 300, height: 500))
         let preview = QLPreviewView(frame: .zero, style: .normal)
         preview?.translatesAutoresizingMaskIntoConstraints = false
         preview?.autostarts = true

@@ -12,18 +12,16 @@ final class InWindowMenuBarView: NSView {
         stack.spacing = 2
         stack.translatesAutoresizingMaskIntoConstraints = false
         for (index, entry) in entries.enumerated() {
-            let button = HoverButton(symbol: "", title: entry.title, toolTip: entry.title, target: self, action: #selector(menuButtonClicked(_:)))
-            button.image = nil
-            button.imagePosition = .noImage
+            let button = HoverButton(symbol: "", title: entry.title, toolTip: entry.title, height: 22, target: self, action: #selector(menuButtonClicked(_:)))
             button.font = .systemFont(ofSize: 12.5)
             button.tag = index
             stack.addArrangedSubview(button)
         }
         addSubview(stack)
         NSLayoutConstraint.activate([
-            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
             stack.centerYAnchor.constraint(equalTo: centerYAnchor),
-            stack.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -8),
+            stack.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -10),
         ])
     }
 
@@ -103,7 +101,7 @@ final class CommandBarView: NSView {
         addSubview(left)
         addSubview(right)
         NSLayoutConstraint.activate([
-            left.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
+            left.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
             left.centerYAnchor.constraint(equalTo: centerYAnchor),
             right.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
             right.centerYAnchor.constraint(equalTo: centerYAnchor),
@@ -162,8 +160,8 @@ final class StatusBarView: NSView {
     var onViewModeSelected: ((ViewMode) -> Void)?
     private let label = NSTextField.label("", size: 11.5, color: .secondaryLabelColor)
     private let spinner = NSProgressIndicator()
-    private lazy var detailsButton = HoverButton(symbol: "list.bullet.rectangle", toolTip: String(localized: "Details (⌃⇧6)"), target: self, action: #selector(detailsPressed))
-    private lazy var iconsButton = HoverButton(symbol: "square.grid.2x2", toolTip: String(localized: "Large icons (⌃⇧2)"), target: self, action: #selector(iconsPressed))
+    private lazy var detailsButton = HoverButton(symbol: "list.bullet.rectangle", toolTip: String(localized: "Details (⌃⇧6)"), height: 20, target: self, action: #selector(detailsPressed))
+    private lazy var iconsButton = HoverButton(symbol: "square.grid.2x2", toolTip: String(localized: "Large icons (⌃⇧2)"), height: 20, target: self, action: #selector(iconsPressed))
 
     var viewMode: ViewMode = .details {
         didSet {
@@ -188,7 +186,7 @@ final class StatusBarView: NSView {
             label.centerYAnchor.constraint(equalTo: centerYAnchor),
             spinner.leadingAnchor.constraint(equalTo: label.trailingAnchor, constant: 8),
             spinner.centerYAnchor.constraint(equalTo: centerYAnchor),
-            iconsButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
+            iconsButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
             iconsButton.centerYAnchor.constraint(equalTo: centerYAnchor),
             detailsButton.trailingAnchor.constraint(equalTo: iconsButton.leadingAnchor, constant: -2),
             detailsButton.centerYAnchor.constraint(equalTo: centerYAnchor),

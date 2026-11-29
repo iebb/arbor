@@ -916,7 +916,7 @@ final class NameCellView: NSTableCellView {
         field.backgroundColor = editing ? .textBackgroundColor : .clear
         field.isBordered = editing
         field.lineBreakMode = editing ? .byClipping : .byTruncatingTail
-        if editing { tagDotsView.isHidden = true }
+        tagDotsView.isHidden = editing || tagDotsView.image == nil
     }
 }
 

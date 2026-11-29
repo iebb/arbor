@@ -75,7 +75,7 @@ enum Breadcrumbs {
 }
 
 /// Explorer's address row: ← → ↑ ⟳, a breadcrumb address box you can click to type in, and a search box.
-final class AddressBarView: NSView, NSTextFieldDelegate, NSSearchFieldDelegate {
+final class AddressBarView: NSView, NSTextFieldDelegate {
     weak var delegate: AddressBarDelegate?
 
     let backButton = HoverButton(symbol: "arrow.left", toolTip: String(localized: "Back (⌥←)"), target: nil, action: nil)
@@ -85,11 +85,13 @@ final class AddressBarView: NSView, NSTextFieldDelegate, NSSearchFieldDelegate {
     let addressBox = AddressBoxView()
     let breadcrumbs = BreadcrumbView()
     let pathField = NSTextField()
-    let searchField = NSSearchField()
+    let searchBox = SearchBoxView()
+    var searchField: NSTextField { searchBox.textField }
 
     private var location: Location = .thisMac
     private var cancelRequested = false
     private var lastTypedLength = 0
+    private var searchDebounce: DispatchWorkItem?
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -127,20 +129,19 @@ final class AddressBarView: NSView, NSTextFieldDelegate, NSSearchFieldDelegate {
         addressBox.addSubview(breadcrumbs)
         addressBox.addSubview(pathField)
 
-        searchField.translatesAutoresizingMaskIntoConstraints = false
-        searchField.placeholderString = String(localized: "Search")
-        searchField.sendsSearchStringImmediately = false
-        searchField.sendsWholeSearchString = false
-        searchField.target = self
-        searchField.action = #selector(searchChanged)
-        searchField.delegate = self
-        searchField.controlSize = .regular
-        searchField.font = .systemFont(ofSize: 12.5)
+        searchBox.translatesAutoresizingMaskIntoConstraints = false
+        searchBox.placeholderString = String(localized: "Search")
+        searchBox.textField.delegate = self
+        searchBox.onClear = { [weak self] in
+            guard let self else { return }
+            self.searchDebounce?.cancel()
+            self.delegate?.addressBarSearch("")
+        }
 
-        [backButton, forwardButton, upButton, refreshButton, addressBox, searchField].forEach(addSubview)
+        [backButton, forwardButton, upButton, refreshButton, addressBox, searchBox].forEach(addSubview)
 
         NSLayoutConstraint.activate([
-            backButton.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
+            backButton.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
             backButton.centerYAnchor.constraint(equalTo: centerYAnchor),
             forwardButton.leadingAnchor.constraint(equalTo: backButton.trailingAnchor, constant: 2),
             forwardButton.centerYAnchor.constraint(equalTo: centerYAnchor),
@@ -153,21 +154,21 @@ final class AddressBarView: NSView, NSTextFieldDelegate, NSSearchFieldDelegate {
             addressBox.centerYAnchor.constraint(equalTo: centerYAnchor),
             addressBox.heightAnchor.constraint(equalToConstant: ArborMetrics.barHeight),
 
-            breadcrumbs.leadingAnchor.constraint(equalTo: addressBox.leadingAnchor, constant: 6),
-            breadcrumbs.trailingAnchor.constraint(equalTo: addressBox.trailingAnchor, constant: -6),
+            breadcrumbs.leadingAnchor.constraint(equalTo: addressBox.leadingAnchor, constant: 4),
+            breadcrumbs.trailingAnchor.constraint(equalTo: addressBox.trailingAnchor, constant: -4),
             breadcrumbs.topAnchor.constraint(equalTo: addressBox.topAnchor),
             breadcrumbs.bottomAnchor.constraint(equalTo: addressBox.bottomAnchor),
 
-            pathField.leadingAnchor.constraint(equalTo: addressBox.leadingAnchor, constant: 12),
-            pathField.trailingAnchor.constraint(equalTo: addressBox.trailingAnchor, constant: -12),
+            pathField.leadingAnchor.constraint(equalTo: addressBox.leadingAnchor, constant: 10),
+            pathField.trailingAnchor.constraint(equalTo: addressBox.trailingAnchor, constant: -10),
             pathField.centerYAnchor.constraint(equalTo: addressBox.centerYAnchor),
 
-            searchField.leadingAnchor.constraint(equalTo: addressBox.trailingAnchor, constant: 8),
-            searchField.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
-            searchField.centerYAnchor.constraint(equalTo: centerYAnchor),
-            searchField.heightAnchor.constraint(equalToConstant: ArborMetrics.barHeight),
-            searchField.widthAnchor.constraint(equalTo: widthAnchor, multiplier: 0.22),
-            searchField.widthAnchor.constraint(greaterThanOrEqualToConstant: 160),
+            searchBox.leadingAnchor.constraint(equalTo: addressBox.trailingAnchor, constant: 8),
+            searchBox.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
+            searchBox.centerYAnchor.constraint(equalTo: centerYAnchor),
+            searchBox.heightAnchor.constraint(equalToConstant: ArborMetrics.barHeight),
+            searchBox.widthAnchor.constraint(equalTo: widthAnchor, multiplier: 0.22),
+            searchBox.widthAnchor.constraint(greaterThanOrEqualToConstant: 168),
         ])
     }
 
@@ -180,16 +181,17 @@ final class AddressBarView: NSView, NSTextFieldDelegate, NSSearchFieldDelegate {
         forwardButton.menu = delegate?.addressBarHistoryMenu(back: false)
         breadcrumbs.set(Breadcrumbs.segments(for: location), icon: Breadcrumbs.icon(for: location))
         let scope = location.scopeURL.map { Location.displayName(of: $0) } ?? String(localized: "This Mac")
-        searchField.placeholderString = String(localized: "Search \(scope)")
+        searchBox.placeholderString = String(localized: "Search \(scope)")
         if case .search(_, let query) = location {
-            if searchField.stringValue != query { searchField.stringValue = query }
+            if searchField.stringValue != query { searchBox.stringValue = query }
         } else {
-            searchField.stringValue = ""
+            searchDebounce?.cancel()
+            searchBox.stringValue = ""
             if let editor = searchField.currentEditor(), window?.firstResponder === editor {
                 window?.makeFirstResponder(nil)
             }
         }
-        searchField.isEnabled = location.scopeURL != nil
+        searchBox.isEnabled = location.scopeURL != nil
         if isEditingPath { endEditing() }
     }
 
@@ -219,10 +221,37 @@ final class AddressBarView: NSView, NSTextFieldDelegate, NSSearchFieldDelegate {
             window?.makeFirstResponder(nil)
             return true
         }
+        if control === searchField {
+            if selector == #selector(NSResponder.insertNewline(_:)) {
+                searchDebounce?.cancel()
+                delegate?.addressBarSearch(searchField.stringValue)
+                return true
+            }
+            if selector == #selector(NSResponder.cancelOperation(_:)) {
+                searchDebounce?.cancel()
+                if !searchField.stringValue.isEmpty {
+                    searchBox.stringValue = ""
+                    delegate?.addressBarSearch("")
+                }
+                window?.makeFirstResponder(nil)
+                delegate?.addressBarDidFinishEditing()
+                return true
+            }
+        }
         return false
     }
 
+    func controlTextDidBeginEditing(_ notification: Notification) {
+        if (notification.object as? NSTextField) === searchField {
+            searchBox.isFocused = true
+        }
+    }
+
     func controlTextDidEndEditing(_ notification: Notification) {
+        if (notification.object as? NSTextField) === searchField {
+            searchBox.isFocused = false
+            return
+        }
         guard (notification.object as? NSTextField) === pathField else { return }
         let movement = notification.userInfo?["NSTextMovement"] as? Int ?? 0
         let cancelled = cancelRequested
@@ -243,8 +272,13 @@ final class AddressBarView: NSView, NSTextFieldDelegate, NSSearchFieldDelegate {
         if cancelled { delegate?.addressBarDidFinishEditing() }
     }
 
-    /// Inline autocomplete of folder names as you type a path.
+    /// Inline autocomplete of folder names as you type a path, and debounced search as you type in search.
     func controlTextDidChange(_ notification: Notification) {
+        if (notification.object as? NSTextField) === searchField {
+            searchBox.updateClearVisibility()
+            scheduleSearch()
+            return
+        }
         guard (notification.object as? NSTextField) === pathField,
               let editor = pathField.currentEditor() as? NSTextView else { return }
         let text = editor.string
@@ -278,16 +312,24 @@ final class AddressBarView: NSView, NSTextFieldDelegate, NSSearchFieldDelegate {
     @objc private func up() { delegate?.addressBarGoUp() }
     @objc private func refresh() { delegate?.addressBarRefresh() }
 
-    @objc private func searchChanged() {
-        delegate?.addressBarSearch(searchField.stringValue)
+    private func scheduleSearch() {
+        searchDebounce?.cancel()
+        let query = searchField.stringValue
+        let work = DispatchWorkItem { [weak self] in
+            self?.delegate?.addressBarSearch(query)
+        }
+        searchDebounce = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.22, execute: work)
     }
 
     func focusSearch() {
+        guard searchBox.isEnabled else { return }
+        searchBox.isFocused = true
         window?.makeFirstResponder(searchField)
     }
 }
 
-/// The rounded address box. Clicking empty space in it switches to typing.
+/// The crisp address box. Clicking empty space in it switches to typing.
 final class AddressBoxView: NSView {
     var onClick: (() -> Void)?
     var isEditing = false { didSet { needsDisplay = true } }
@@ -297,31 +339,140 @@ final class AddressBoxView: NSView {
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
         wantsLayer = true
-        layer?.cornerRadius = ArborMetrics.barHeight / 2
+        layer?.cornerRadius = ArborMetrics.controlCornerRadius
         layer?.cornerCurve = .continuous
         layer?.borderWidth = 1
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    override func layout() {
-        super.layout()
-        layer?.cornerRadius = bounds.height / 2
-    }
-
     override func updateLayer() {
         effectiveAppearance.performAsCurrentDrawingAppearance {
-            layer?.cornerRadius = bounds.height / 2
+            let isDark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            layer?.cornerRadius = ArborMetrics.controlCornerRadius
             layer?.cornerCurve = .continuous
             layer?.masksToBounds = true
             layer?.backgroundColor = NSColor.textBackgroundColor.cgColor
-            layer?.borderColor = (isEditing ? NSColor.controlAccentColor : NSColor.separatorColor.withAlphaComponent(0.45)).cgColor
-            layer?.borderWidth = isEditing ? 2 : 1
+            let idleBorder = isDark ? NSColor(white: 1, alpha: 0.14) : NSColor(white: 0, alpha: 0.16)
+            layer?.borderColor = (isEditing ? NSColor.controlAccentColor : idleBorder).cgColor
+            layer?.borderWidth = isEditing ? 1.5 : 1
         }
     }
 
     override func mouseDown(with event: NSEvent) {
         onClick?()
+    }
+}
+
+/// Crisp search box styled identically to AddressBoxView (avoids macOS 26 capsule pill NSSearchField).
+final class SearchBoxView: NSView {
+    let textField = NSTextField()
+    var onClear: (() -> Void)?
+
+    private let iconView = NSImageView()
+    private let clearButton = NSButton()
+
+    var isFocused = false { didSet { needsDisplay = true } }
+
+    var isEnabled: Bool = true {
+        didSet {
+            textField.isEnabled = isEnabled
+            alphaValue = isEnabled ? 1.0 : 0.55
+            updateClearVisibility()
+        }
+    }
+
+    var placeholderString: String? {
+        get { textField.placeholderString }
+        set { textField.placeholderString = newValue }
+    }
+
+    var stringValue: String {
+        get { textField.stringValue }
+        set {
+            textField.stringValue = newValue
+            updateClearVisibility()
+        }
+    }
+
+    override var wantsUpdateLayer: Bool { true }
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        wantsLayer = true
+
+        iconView.image = NSImage.symbol("magnifyingglass", size: 12, weight: .medium)
+        iconView.contentTintColor = .secondaryLabelColor
+        iconView.imageScaling = .scaleProportionallyDown
+        iconView.translatesAutoresizingMaskIntoConstraints = false
+
+        textField.translatesAutoresizingMaskIntoConstraints = false
+        textField.isBordered = false
+        textField.drawsBackground = false
+        textField.focusRingType = .none
+        textField.font = .systemFont(ofSize: 12.5)
+        textField.usesSingleLineMode = true
+        textField.cell?.isScrollable = true
+        textField.cell?.wraps = false
+        textField.lineBreakMode = .byClipping
+        textField.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        textField.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+
+        clearButton.image = NSImage.symbol("xmark.circle.fill", size: 12)
+        clearButton.contentTintColor = .tertiaryLabelColor
+        clearButton.isBordered = false
+        clearButton.setButtonType(.momentaryChange)
+        clearButton.target = self
+        clearButton.action = #selector(clearClicked)
+        clearButton.isHidden = true
+        clearButton.translatesAutoresizingMaskIntoConstraints = false
+
+        [iconView, textField, clearButton].forEach(addSubview)
+        NSLayoutConstraint.activate([
+            iconView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
+            iconView.centerYAnchor.constraint(equalTo: centerYAnchor),
+            iconView.widthAnchor.constraint(equalToConstant: 14),
+            iconView.heightAnchor.constraint(equalToConstant: 14),
+
+            textField.leadingAnchor.constraint(equalTo: iconView.trailingAnchor, constant: 6),
+            textField.trailingAnchor.constraint(equalTo: clearButton.leadingAnchor, constant: -4),
+            textField.centerYAnchor.constraint(equalTo: centerYAnchor),
+
+            clearButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -6),
+            clearButton.centerYAnchor.constraint(equalTo: centerYAnchor),
+            clearButton.widthAnchor.constraint(equalToConstant: 16),
+            clearButton.heightAnchor.constraint(equalToConstant: 16),
+        ])
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    func updateClearVisibility() {
+        clearButton.isHidden = !isEnabled || textField.stringValue.isEmpty
+    }
+
+    override func updateLayer() {
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            let isDark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            layer?.cornerRadius = ArborMetrics.controlCornerRadius
+            layer?.cornerCurve = .continuous
+            layer?.masksToBounds = true
+            layer?.backgroundColor = NSColor.textBackgroundColor.cgColor
+            let idleBorder = isDark ? NSColor(white: 1, alpha: 0.14) : NSColor(white: 0, alpha: 0.16)
+            layer?.borderColor = (isFocused ? NSColor.controlAccentColor : idleBorder).cgColor
+            layer?.borderWidth = isFocused ? 1.5 : 1
+        }
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        guard isEnabled else { return }
+        isFocused = true
+        window?.makeFirstResponder(textField)
+    }
+
+    @objc private func clearClicked() {
+        stringValue = ""
+        onClear?()
     }
 }
 

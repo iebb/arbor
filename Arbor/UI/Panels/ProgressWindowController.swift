@@ -33,19 +33,22 @@ final class ProgressWindowController: NSWindowController {
         cancel.translatesAutoresizingMaskIntoConstraints = false
         cancel.keyEquivalent = "\u{1b}"
         cancel.isHidden = progress == nil
+        cancel.widthAnchor.constraint(greaterThanOrEqualToConstant: 78).isActive = true
 
-        let content = NSView()
+        let content = WindowBackgroundView()
         [titleLabel, detailLabel, bar, cancel].forEach(content.addSubview)
         NSLayoutConstraint.activate([
+            content.widthAnchor.constraint(equalToConstant: 440),
             titleLabel.topAnchor.constraint(equalTo: content.topAnchor, constant: 18),
             titleLabel.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 20),
             titleLabel.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -20),
             bar.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 12),
             bar.leadingAnchor.constraint(equalTo: titleLabel.leadingAnchor),
             bar.trailingAnchor.constraint(equalTo: titleLabel.trailingAnchor),
-            detailLabel.topAnchor.constraint(equalTo: bar.bottomAnchor, constant: 8),
+            detailLabel.topAnchor.constraint(equalTo: bar.bottomAnchor, constant: 10),
             detailLabel.leadingAnchor.constraint(equalTo: titleLabel.leadingAnchor),
             detailLabel.trailingAnchor.constraint(equalTo: cancel.leadingAnchor, constant: -12),
+            detailLabel.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -18),
             cancel.centerYAnchor.constraint(equalTo: detailLabel.centerYAnchor),
             cancel.trailingAnchor.constraint(equalTo: titleLabel.trailingAnchor),
         ])

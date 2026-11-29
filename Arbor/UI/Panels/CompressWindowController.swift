@@ -56,11 +56,19 @@ final class CompressWindowController: NSWindowController {
         return controller.result
     }
 
+    #if DEBUG
+    static func preview(for sources: [URL], defaultFormat: ArchiveFormat = .sevenZip) -> CompressWindowController {
+        let controller = CompressWindowController(sources: sources, defaultFormat: defaultFormat)
+        controller.showWindow(nil)
+        return controller
+    }
+    #endif
+
     private init(sources: [URL], defaultFormat: ArchiveFormat) {
         self.sources = sources
         self.destinationFolder = sources[0].parentFolder
         let panel = NSPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 620, height: 420),
+            contentRect: NSRect(x: 0, y: 0, width: 668, height: 396),
             styleMask: [.titled, .closable],
             backing: .buffered,
             defer: false
@@ -69,6 +77,7 @@ final class CompressWindowController: NSWindowController {
         panel.isReleasedWhenClosed = false
         super.init(window: panel)
         build(defaultFormat: defaultFormat)
+        panel.layoutIfNeeded()
         panel.center()
     }
 
@@ -88,20 +97,28 @@ final class CompressWindowController: NSWindowController {
 
         archiveField.stringValue = initialName
         archiveField.font = .systemFont(ofSize: 13)
+        archiveField.bezelStyle = .roundedBezel
+        archiveField.usesSingleLineMode = true
+        archiveField.cell?.isScrollable = true
+        archiveField.cell?.wraps = false
+        archiveField.translatesAutoresizingMaskIntoConstraints = false
+        archiveField.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        archiveField.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+
         browseButton.bezelStyle = .rounded
         browseButton.target = self
         browseButton.action = #selector(browseDestination)
+        browseButton.translatesAutoresizingMaskIntoConstraints = false
         browseButton.widthAnchor.constraint(equalToConstant: 34).isActive = true
 
-        let archiveHeader = NSTextField.label(String(localized: "Archive:"), size: 12, weight: .medium, color: .secondaryLabelColor)
+        let archiveHeader = NSTextField.label(String(localized: "Archive:"), size: 12, weight: .semibold, color: .labelColor)
         let archiveRow = NSStackView(views: [archiveField, browseButton])
-        archiveRow.spacing = 6
-        let archiveSection = NSStackView(views: [archiveHeader, archiveRow])
-        archiveSection.orientation = .vertical
-        archiveSection.alignment = .leading
-        archiveSection.spacing = 4
+        archiveRow.orientation = .horizontal
+        archiveRow.alignment = .centerY
+        archiveRow.spacing = 8
+        archiveRow.translatesAutoresizingMaskIntoConstraints = false
 
-        // Format / Level / Method / Dictionary / Split (Left column)
+        // Left column: Format / Level / Method / Dictionary / Split + Engine note
         for fmt in ArchiveFormat.allCases { formatPopup.addItem(withTitle: fmt.shortName) }
         if let idx = ArchiveFormat.allCases.firstIndex(of: defaultFormat) { formatPopup.selectItem(at: idx) }
         formatPopup.target = self
@@ -122,45 +139,99 @@ final class CompressWindowController: NSWindowController {
         for s in Self.splitChoices { splitCombo.addItem(withObjectValue: s.title) }
         splitCombo.selectItem(at: 0)
 
-        func row(_ caption: String, _ control: NSView) -> [NSView] {
+        let controlWidth: CGFloat = 152
+        for control in [formatPopup, levelPopup, methodPopup, dictPopup, splitCombo] as [NSControl] {
+            control.controlSize = .regular
+            control.translatesAutoresizingMaskIntoConstraints = false
+            control.widthAnchor.constraint(equalToConstant: controlWidth).isActive = true
+        }
+
+        func gridRow(_ caption: String, _ control: NSView) -> [NSView] {
             let lbl = NSTextField.label(caption, size: 12, color: .secondaryLabelColor)
             lbl.alignment = .right
             return [lbl, control]
         }
 
         let leftGrid = NSGridView(views: [
-            row(String(localized: "Archive format:"), formatPopup),
-            row(String(localized: "Compression level:"), levelPopup),
-            row(String(localized: "Compression method:"), methodPopup),
-            row(String(localized: "Dictionary size:"), dictPopup),
-            row(String(localized: "Split to volumes:"), splitCombo),
+            gridRow(String(localized: "Archive format:"), formatPopup),
+            gridRow(String(localized: "Compression level:"), levelPopup),
+            gridRow(String(localized: "Compression method:"), methodPopup),
+            gridRow(String(localized: "Dictionary size:"), dictPopup),
+            gridRow(String(localized: "Split to volumes:"), splitCombo),
         ])
+        leftGrid.translatesAutoresizingMaskIntoConstraints = false
         leftGrid.column(at: 0).xPlacement = .trailing
-        leftGrid.column(at: 0).width = 128
-        leftGrid.column(at: 1).width = 166
-        leftGrid.rowSpacing = 10
+        leftGrid.column(at: 0).width = 132
+        leftGrid.column(at: 1).xPlacement = .fill
+        leftGrid.column(at: 1).width = controlWidth
+        leftGrid.yPlacement = .center
+        leftGrid.rowSpacing = 9
         leftGrid.columnSpacing = 10
+        for rowIndex in 0..<leftGrid.numberOfRows {
+            leftGrid.row(at: rowIndex).height = 24
+        }
+        leftGrid.setContentHuggingPriority(.required, for: .vertical)
 
-        // Options Box (Right top)
+        let engineSep = NSBox()
+        engineSep.boxType = .separator
+        engineSep.translatesAutoresizingMaskIntoConstraints = false
+
+        engineNote.maximumNumberOfLines = 2
+        engineNote.lineBreakMode = .byWordWrapping
+        engineNote.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+
+        let leftCard = BorderedCardView()
+        [leftGrid, engineSep, engineNote].forEach(leftCard.addSubview)
+        NSLayoutConstraint.activate([
+            leftGrid.topAnchor.constraint(equalTo: leftCard.topAnchor, constant: 14),
+            leftGrid.leadingAnchor.constraint(equalTo: leftCard.leadingAnchor, constant: 12),
+            leftGrid.trailingAnchor.constraint(equalTo: leftCard.trailingAnchor, constant: -12),
+
+            engineSep.topAnchor.constraint(greaterThanOrEqualTo: leftGrid.bottomAnchor, constant: 14),
+            engineSep.leadingAnchor.constraint(equalTo: leftCard.leadingAnchor, constant: 12),
+            engineSep.trailingAnchor.constraint(equalTo: leftCard.trailingAnchor, constant: -12),
+
+            engineNote.topAnchor.constraint(equalTo: engineSep.bottomAnchor, constant: 10),
+            engineNote.leadingAnchor.constraint(equalTo: leftCard.leadingAnchor, constant: 12),
+            engineNote.trailingAnchor.constraint(equalTo: leftCard.trailingAnchor, constant: -12),
+            engineNote.bottomAnchor.constraint(equalTo: leftCard.bottomAnchor, constant: -12),
+        ])
+        let leftSection = makeSection(title: String(localized: "Compress"), card: leftCard)
+
+        // Right top: Options card
+        for check in [solidCheck, metadataCheck, deleteCheck, showPasswordCheck, encryptNamesCheck] {
+            check.font = .systemFont(ofSize: 12.5)
+            check.translatesAutoresizingMaskIntoConstraints = false
+        }
         solidCheck.state = .on
         metadataCheck.state = .on
         deleteCheck.state = .off
-        let optionsBox = makeBox(title: String(localized: "Options"), views: [solidCheck, metadataCheck, deleteCheck])
 
-        // Encryption Box (Right bottom)
+        let optionsCard = BorderedCardView()
+        let optionsViews: [NSView] = [solidCheck, metadataCheck, deleteCheck]
+        layoutVertically(optionsViews, in: optionsCard, insetX: 12, insetTop: 11, insetBottom: 11, spacing: 8)
+        let optionsSection = makeSection(title: String(localized: "Options"), card: optionsCard)
+
+        // Right bottom: Encryption card
         passwordPlain.isHidden = true
         confirmPlain.isHidden = true
+        for field in [passwordSecure, passwordPlain, confirmSecure, confirmPlain] as [NSTextField] {
+            field.font = .systemFont(ofSize: 12.5)
+            field.bezelStyle = .roundedBezel
+            field.usesSingleLineMode = true
+            field.cell?.isScrollable = true
+            field.translatesAutoresizingMaskIntoConstraints = false
+        }
+
         let pwStack = NSView()
         pwStack.translatesAutoresizingMaskIntoConstraints = false
         let cfStack = NSView()
         cfStack.translatesAutoresizingMaskIntoConstraints = false
         for (container, sec, plain) in [(pwStack, passwordSecure, passwordPlain), (cfStack, confirmSecure, confirmPlain)] {
-            sec.translatesAutoresizingMaskIntoConstraints = false
-            plain.translatesAutoresizingMaskIntoConstraints = false
             container.addSubview(sec)
             container.addSubview(plain)
             NSLayoutConstraint.activate([
-                container.heightAnchor.constraint(equalToConstant: 22),
+                container.heightAnchor.constraint(equalToConstant: 24),
                 sec.leadingAnchor.constraint(equalTo: container.leadingAnchor),
                 sec.trailingAnchor.constraint(equalTo: container.trailingAnchor),
                 sec.topAnchor.constraint(equalTo: container.topAnchor),
@@ -174,27 +245,40 @@ final class CompressWindowController: NSWindowController {
         showPasswordCheck.target = self
         showPasswordCheck.action = #selector(toggleShowPassword)
 
-        let encBox = makeBox(title: String(localized: "Encryption"), views: [
-            NSTextField.label(String(localized: "Enter password:"), size: 11.5, color: .secondaryLabelColor),
-            pwStack,
-            NSTextField.label(String(localized: "Reenter password:"), size: 11.5, color: .secondaryLabelColor),
-            cfStack,
-            showPasswordCheck,
-            encryptNamesCheck,
-            engineNote,
+        let enterPwLabel = NSTextField.label(String(localized: "Enter password:"), size: 11.5, color: .secondaryLabelColor)
+        let confirmPwLabel = NSTextField.label(String(localized: "Reenter password:"), size: 11.5, color: .secondaryLabelColor)
+        let encCard = BorderedCardView()
+        layoutVertically(
+            [enterPwLabel, pwStack, confirmPwLabel, cfStack, showPasswordCheck, encryptNamesCheck],
+            in: encCard,
+            insetX: 12,
+            insetTop: 11,
+            insetBottom: 12,
+            spacing: 7,
+            extraGapAfter: [1: 3, 3: 4],
+            fullWidthIndices: [1, 3]
+        )
+        let encSection = makeSection(title: String(localized: "Encryption"), card: encCard)
+
+        // Columns container: left and right share exact top & bottom edges.
+        let columns = NSView()
+        columns.translatesAutoresizingMaskIntoConstraints = false
+        [leftSection, optionsSection, encSection].forEach(columns.addSubview)
+        NSLayoutConstraint.activate([
+            leftSection.topAnchor.constraint(equalTo: columns.topAnchor),
+            leftSection.leadingAnchor.constraint(equalTo: columns.leadingAnchor),
+            leftSection.widthAnchor.constraint(equalToConstant: 318),
+            leftSection.bottomAnchor.constraint(equalTo: columns.bottomAnchor),
+
+            optionsSection.topAnchor.constraint(equalTo: columns.topAnchor),
+            optionsSection.leadingAnchor.constraint(equalTo: leftSection.trailingAnchor, constant: 16),
+            optionsSection.trailingAnchor.constraint(equalTo: columns.trailingAnchor),
+
+            encSection.topAnchor.constraint(equalTo: optionsSection.bottomAnchor, constant: 12),
+            encSection.leadingAnchor.constraint(equalTo: optionsSection.leadingAnchor),
+            encSection.trailingAnchor.constraint(equalTo: columns.trailingAnchor),
+            encSection.bottomAnchor.constraint(equalTo: columns.bottomAnchor),
         ])
-
-        let rightCol = NSStackView(views: [optionsBox, encBox])
-        rightCol.orientation = .vertical
-        rightCol.alignment = .leading
-        rightCol.spacing = 12
-        optionsBox.widthAnchor.constraint(equalTo: rightCol.widthAnchor).isActive = true
-        encBox.widthAnchor.constraint(equalTo: rightCol.widthAnchor).isActive = true
-
-        let columns = NSStackView(views: [leftGrid, rightCol])
-        columns.orientation = .horizontal
-        columns.alignment = .top
-        columns.spacing = 18
 
         // Footer
         let summary = NSTextField.label(String(localized: "Compressing \(Format.items(sources.count))"), size: 12, color: .secondaryLabelColor)
@@ -202,64 +286,93 @@ final class CompressWindowController: NSWindowController {
         cancel.keyEquivalent = "\u{1b}"
         let ok = NSButton(title: String(localized: "OK"), target: self, action: #selector(okPressed))
         ok.keyEquivalent = "\r"
-        cancel.widthAnchor.constraint(greaterThanOrEqualToConstant: 80).isActive = true
-        ok.widthAnchor.constraint(greaterThanOrEqualToConstant: 80).isActive = true
-
-        let spacer = NSView()
-        spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        let footer = NSStackView(views: [summary, spacer, cancel, ok])
-        footer.orientation = .horizontal
-        footer.alignment = .centerY
-        footer.spacing = 8
-
-        let rootStack = NSStackView(views: [archiveSection, columns, footer])
-        rootStack.orientation = .vertical
-        rootStack.alignment = .leading
-        rootStack.spacing = 16
-        rootStack.edgeInsets = NSEdgeInsets(top: 18, left: 20, bottom: 16, right: 20)
-        rootStack.translatesAutoresizingMaskIntoConstraints = false
+        cancel.translatesAutoresizingMaskIntoConstraints = false
+        ok.translatesAutoresizingMaskIntoConstraints = false
+        cancel.widthAnchor.constraint(greaterThanOrEqualToConstant: 82).isActive = true
+        ok.widthAnchor.constraint(greaterThanOrEqualToConstant: 82).isActive = true
 
         let content = WindowBackgroundView()
-        content.addSubview(rootStack)
+        [archiveHeader, archiveRow, columns, summary, cancel, ok].forEach(content.addSubview)
         NSLayoutConstraint.activate([
-            rootStack.leadingAnchor.constraint(equalTo: content.leadingAnchor),
-            rootStack.trailingAnchor.constraint(equalTo: content.trailingAnchor),
-            rootStack.topAnchor.constraint(equalTo: content.topAnchor),
-            rootStack.bottomAnchor.constraint(equalTo: content.bottomAnchor),
-            archiveSection.widthAnchor.constraint(equalTo: rootStack.widthAnchor, constant: -40),
-            archiveRow.widthAnchor.constraint(equalTo: archiveSection.widthAnchor),
-            columns.widthAnchor.constraint(equalTo: rootStack.widthAnchor, constant: -40),
-            rightCol.widthAnchor.constraint(equalToConstant: 264),
-            footer.widthAnchor.constraint(equalTo: rootStack.widthAnchor, constant: -40),
-            content.widthAnchor.constraint(equalToConstant: 626),
+            content.widthAnchor.constraint(equalToConstant: 668),
+
+            archiveHeader.topAnchor.constraint(equalTo: content.topAnchor, constant: 16),
+            archiveHeader.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 20),
+
+            archiveRow.topAnchor.constraint(equalTo: archiveHeader.bottomAnchor, constant: 6),
+            archiveRow.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 20),
+            archiveRow.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -20),
+
+            columns.topAnchor.constraint(equalTo: archiveRow.bottomAnchor, constant: 16),
+            columns.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 20),
+            columns.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -20),
+
+            summary.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 20),
+            summary.centerYAnchor.constraint(equalTo: ok.centerYAnchor),
+            summary.trailingAnchor.constraint(lessThanOrEqualTo: cancel.leadingAnchor, constant: -12),
+
+            ok.topAnchor.constraint(equalTo: columns.bottomAnchor, constant: 16),
+            ok.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -20),
+            ok.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -16),
+
+            cancel.centerYAnchor.constraint(equalTo: ok.centerYAnchor),
+            cancel.trailingAnchor.constraint(equalTo: ok.leadingAnchor, constant: -8),
         ])
         window.contentView = content
         populateMethods()
         refreshControls()
     }
 
-    private func makeBox(title: String, views: [NSView]) -> NSBox {
-        let box = NSBox()
-        box.title = title
-        box.titleFont = .systemFont(ofSize: 12, weight: .medium)
-        let stack = NSStackView(views: views)
-        stack.orientation = .vertical
-        stack.alignment = .leading
-        stack.spacing = 6
-        stack.edgeInsets = NSEdgeInsets(top: 6, left: 10, bottom: 8, right: 10)
-        stack.translatesAutoresizingMaskIntoConstraints = false
-        let container = box.contentView ?? NSView()
-        container.addSubview(stack)
+    private func makeSection(title: String, card: BorderedCardView) -> NSView {
+        let heading = NSTextField.label(title, size: 12, weight: .semibold, color: .labelColor)
+        let container = NSView()
+        container.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(heading)
+        container.addSubview(card)
         NSLayoutConstraint.activate([
-            stack.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-            stack.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-            stack.topAnchor.constraint(equalTo: container.topAnchor),
-            stack.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+            heading.topAnchor.constraint(equalTo: container.topAnchor),
+            heading.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 2),
+            heading.trailingAnchor.constraint(lessThanOrEqualTo: container.trailingAnchor),
+
+            card.topAnchor.constraint(equalTo: heading.bottomAnchor, constant: 6),
+            card.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            card.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            card.bottomAnchor.constraint(equalTo: container.bottomAnchor),
         ])
-        for v in views where !(v is NSButton) && !(v is NSTextField && (v as! NSTextField).isEditable == false) {
-            v.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -20).isActive = true
+        return container
+    }
+
+    private func layoutVertically(
+        _ views: [NSView],
+        in container: NSView,
+        insetX: CGFloat,
+        insetTop: CGFloat,
+        insetBottom: CGFloat,
+        spacing: CGFloat,
+        extraGapAfter: [Int: CGFloat] = [:],
+        fullWidthIndices: Set<Int> = []
+    ) {
+        var previous: NSView?
+        for (index, subview) in views.enumerated() {
+            subview.translatesAutoresizingMaskIntoConstraints = false
+            container.addSubview(subview)
+            subview.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: insetX).isActive = true
+            if fullWidthIndices.contains(index) {
+                subview.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -insetX).isActive = true
+            } else {
+                subview.trailingAnchor.constraint(lessThanOrEqualTo: container.trailingAnchor, constant: -insetX).isActive = true
+            }
+            if let prev = previous {
+                let gap = spacing + (extraGapAfter[index - 1] ?? 0)
+                subview.topAnchor.constraint(equalTo: prev.bottomAnchor, constant: gap).isActive = true
+            } else {
+                subview.topAnchor.constraint(equalTo: container.topAnchor, constant: insetTop).isActive = true
+            }
+            previous = subview
         }
-        return box
+        if let last = previous {
+            last.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -insetBottom).isActive = true
+        }
     }
 
     private var selectedFormat: ArchiveFormat {

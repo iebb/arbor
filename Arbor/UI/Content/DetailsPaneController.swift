@@ -10,6 +10,8 @@ final class DetailsPaneController: NSViewController {
     private let scrollView = NSScrollView()
     private let stack = NSStackView()
     private let imageView = NSImageView()
+    private var imageWidthConstraint: NSLayoutConstraint!
+    private var imageHeightConstraint: NSLayoutConstraint!
     private let titleLabel = NSTextField(wrappingLabelWithString: "")
     private let subtitleLabel = NSTextField.label("", size: 12, color: .secondaryLabelColor)
     private let propertiesStack = NSStackView()
@@ -25,9 +27,11 @@ final class DetailsPaneController: NSViewController {
 
         imageView.imageScaling = .scaleProportionallyUpOrDown
         imageView.translatesAutoresizingMaskIntoConstraints = false
+        imageWidthConstraint = imageView.widthAnchor.constraint(equalToConstant: 128)
+        imageHeightConstraint = imageView.heightAnchor.constraint(equalToConstant: 128)
         NSLayoutConstraint.activate([
-            imageView.widthAnchor.constraint(equalToConstant: 128),
-            imageView.heightAnchor.constraint(equalToConstant: 128),
+            imageWidthConstraint,
+            imageHeightConstraint,
         ])
 
         titleLabel.font = .systemFont(ofSize: 14, weight: .semibold)
@@ -135,9 +139,12 @@ final class DetailsPaneController: NSViewController {
             titleLabel.stringValue = item.name
             subtitleLabel.stringValue = item.kind
             propertiesButton.isHidden = true
-            imageView.image = item.isFolder
-                ? NSWorkspace.shared.icon(for: .folder)
-                : NSWorkspace.shared.icon(for: item.contentType ?? .data)
+            applyPreviewImage(
+                item.isFolder
+                    ? NSWorkspace.shared.icon(for: .folder)
+                    : NSWorkspace.shared.icon(for: item.contentType ?? .data),
+                isThumbnail: false
+            )
             addRow(String(localized: "Type"), value: item.kind)
             if let size = item.size {
                 addRow(String(localized: "Size"), value: Format.bytesWithExact(size))
@@ -191,7 +198,7 @@ final class DetailsPaneController: NSViewController {
     private func showMultiple(_ items: [FileItem]) {
         let folders = items.filter(\.isFolder).count
         let files = items.count - folders
-        imageView.image = NSImage(named: NSImage.multipleDocumentsName) ?? NSImage.symbol("doc.on.doc", size: 64)
+        applyPreviewImage(NSImage(named: NSImage.multipleDocumentsName) ?? NSImage.symbol("doc.on.doc", size: 64), isThumbnail: false)
         titleLabel.stringValue = String(localized: "\(items.count) items selected")
         subtitleLabel.stringValue = String(localized: "\(files) Files, \(folders) Folders")
         propertiesButton.isHidden = false
@@ -207,12 +214,12 @@ final class DetailsPaneController: NSViewController {
     private func showLocation(_ location: Location, itemCount: Int) {
         switch location {
         case .thisMac:
-            imageView.image = NSImage(named: NSImage.computerName)
+            applyPreviewImage(NSImage(named: NSImage.computerName), isThumbnail: false)
             titleLabel.stringValue = String(localized: "This Mac")
             subtitleLabel.stringValue = Format.items(itemCount)
             propertiesButton.isHidden = true
         case .folder(let url):
-            imageView.image = IconCache.icon(for: url)
+            applyPreviewImage(IconCache.icon(for: url), isThumbnail: false)
             titleLabel.stringValue = Location.displayName(of: url)
             subtitleLabel.stringValue = Format.items(itemCount)
             propertiesButton.isHidden = false
@@ -227,14 +234,14 @@ final class DetailsPaneController: NSViewController {
             }
             addRow(String(localized: "Location"), value: url.path)
         case .search(let root, let query):
-            imageView.image = NSImage.symbol("magnifyingglass", size: 64)
+            applyPreviewImage(NSImage.symbol("magnifyingglass", size: 64), isThumbnail: false)
             titleLabel.stringValue = String(localized: "Search Results")
             subtitleLabel.stringValue = Format.items(itemCount)
             propertiesButton.isHidden = true
             addRow(String(localized: "Query"), value: query)
             addRow(String(localized: "Location"), value: root.path)
         case .archive(let url, let innerPath):
-            imageView.image = IconCache.icon(for: url)
+            applyPreviewImage(IconCache.icon(for: url), isThumbnail: false)
             titleLabel.stringValue = innerPath.isEmpty ? url.lastPathComponent : (innerPath as NSString).lastPathComponent
             subtitleLabel.stringValue = Format.items(itemCount)
             propertiesButton.isHidden = false
@@ -265,26 +272,37 @@ final class DetailsPaneController: NSViewController {
         return body
     }
 
-    private func setPreviewImage(for item: FileItem) {
+    private func applyPreviewImage(_ image: NSImage?, isThumbnail: Bool) {
         imageView.wantsLayer = true
-        imageView.layer?.cornerRadius = 0
-        imageView.layer?.masksToBounds = false
-        imageView.image = IconCache.icon(for: item.url)
-        guard !Preferences.shared[.alwaysShowIcons], ThumbnailProvider.wantsThumbnail(item) else { return }
-        let url = item.url
-        if let cached = ThumbnailProvider.shared.cachedThumbnail(for: url, size: 128) {
-            imageView.image = cached
+        imageView.image = image
+        if isThumbnail, let size = image?.size, size.width > 0, size.height > 0 {
+            let maxWidth: CGFloat = 176
+            let maxHeight: CGFloat = 124
+            let scale = min(maxWidth / size.width, maxHeight / size.height, 1)
+            imageWidthConstraint.constant = max(48, (size.width * scale).rounded())
+            imageHeightConstraint.constant = max(48, (size.height * scale).rounded())
             imageView.layer?.cornerRadius = ArborMetrics.thumbnailCornerRadius
             imageView.layer?.cornerCurve = .continuous
             imageView.layer?.masksToBounds = true
         } else {
+            imageWidthConstraint.constant = 96
+            imageHeightConstraint.constant = 96
+            imageView.layer?.cornerRadius = 0
+            imageView.layer?.masksToBounds = false
+        }
+    }
+
+    private func setPreviewImage(for item: FileItem) {
+        applyPreviewImage(IconCache.icon(for: item.url), isThumbnail: false)
+        guard !Preferences.shared[.alwaysShowIcons], ThumbnailProvider.wantsThumbnail(item) else { return }
+        let url = item.url
+        if let cached = ThumbnailProvider.shared.cachedThumbnail(for: url, size: 176) {
+            applyPreviewImage(cached, isThumbnail: true)
+        } else {
             let scale = view.window?.backingScaleFactor ?? 2
-            ThumbnailProvider.shared.requestThumbnail(for: url, size: 128, scale: scale) { [weak self] image in
-                guard let self, self.shownKey.hasPrefix(url.pathKey + "|") else { return }
-                self.imageView.image = image
-                self.imageView.layer?.cornerRadius = ArborMetrics.thumbnailCornerRadius
-                self.imageView.layer?.cornerCurve = .continuous
-                self.imageView.layer?.masksToBounds = true
+            ThumbnailProvider.shared.requestThumbnail(for: url, size: 176, scale: scale) { [weak self] image in
+                guard let self, self.shownKey.hasPrefix(url.pathKey + "#") else { return }
+                self.applyPreviewImage(image, isThumbnail: true)
             }
         }
     }

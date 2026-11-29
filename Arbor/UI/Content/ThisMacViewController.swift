@@ -231,10 +231,10 @@ final class TileView: NSView {
                 titleLabel.topAnchor.constraint(equalTo: topAnchor, constant: 11),
                 bar.leadingAnchor.constraint(equalTo: titleLabel.leadingAnchor),
                 bar.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
-                bar.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 5),
-                bar.heightAnchor.constraint(equalToConstant: 12),
+                bar.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 6),
+                bar.heightAnchor.constraint(equalToConstant: 10),
                 detail.leadingAnchor.constraint(equalTo: titleLabel.leadingAnchor),
-                detail.topAnchor.constraint(equalTo: bar.bottomAnchor, constant: 3),
+                detail.topAnchor.constraint(equalTo: bar.bottomAnchor, constant: 4),
                 detail.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -8),
             ]
         } else {
@@ -285,7 +285,7 @@ final class CapacityBar: NSView {
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     override func draw(_ dirtyRect: NSRect) {
-        let r = bounds.height / 2
+        let r: CGFloat = 3
         let track = NSBezierPath(roundedRect: bounds, xRadius: r, yRadius: r)
         NSColor.quaternaryLabelColor.setFill()
         track.fill()
