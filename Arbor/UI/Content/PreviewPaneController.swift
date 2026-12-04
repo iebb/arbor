@@ -61,19 +61,19 @@ final class PreviewPaneController: NSViewController {
 
     override func viewDidAppear() {
         super.viewDidAppear()
-        // Close the preview when its window closes (covers app quit) while the window is still valid.
+        // QLPreviewView must be deactivated before its window or the app tears down; at quit
+        // macOS deallocates windows without posting willClose, so deinit would be too late.
         if let window = view.window {
-            NotificationCenter.default.addObserver(self, selector: #selector(windowWillClose(_:)), name: NSWindow.willCloseNotification, object: window)
+            NotificationCenter.default.addObserver(self, selector: #selector(closePreview), name: NSWindow.willCloseNotification, object: window)
         }
+        NotificationCenter.default.addObserver(self, selector: #selector(closePreview), name: NSApplication.willTerminateNotification, object: nil)
     }
 
-    @objc private func windowWillClose(_ notification: Notification) {
-        NotificationCenter.default.removeObserver(self, name: NSWindow.willCloseNotification, object: notification.object)
+    @objc private func closePreview() {
         closePreviewView()
     }
 
-    /// QLPreviewView asserts if deactivate runs twice (window auto-close + deinit) or not at all
-    /// (view removed while its window stays open); close it exactly once ourselves.
+    /// QLPreviewView asserts if deactivate runs twice or after teardown begins; close it exactly once.
     private func closePreviewView() {
         guard !didClosePreview, let previewView else { return }
         didClosePreview = true
