@@ -64,6 +64,20 @@ packaging/        homebrew/arbor.rb (cask template)
 - **File changes are data.** Every `FileOp` yields a `FileChange` with an inverse → app-wide undo/redo.
   `TransferPlanner` is pure (questions go through closures) so merge/conflict logic is unit-tested.
   Folder merge asks only for the top folder; nested folders merge silently, as in Explorer.
+- **Data safety rules** (each has a regression test in `ArborTests/DataSafetyTests.swift`):
+  - Nothing is ever deleted or overwritten without the user choosing it. Archive creation refuses an
+    existing name (`ArchiveService.checkDestination`); the service asks and *trashes* the old item.
+  - Extraction always goes into a fresh hidden `.arbor-extract-…` staging folder; Extract Here and
+    single-entry extraction then move items into place via `transfer(…, stagingFolder:)`, which gives
+    conflict prompts and records them as `.created` so Undo trashes them.
+  - Before replacing or trashing based on a path, compare files with `refersToSameFile(as:)` /
+    `isWithin(_:)`, not `isSameItem` (letter case and symlinked folders).
+  - `pathKey` (standardizing) drops a leading `/private` only while the path exists — never use it to
+    compare a path that has just been moved with one that still exists.
+  - Pass file names to zip/tar/7z through `ArchiveService.fileArguments`; archive entry names through
+    `unzipPattern` or after `--`.
+  - Multi-step renames use `applyAllOrNothing` (rolls back on failure). Independent batches (Delete,
+    Undo) use `continueOnError` so one bad item doesn't lose the rest.
 - **Explorer keys** are handled by an app-level key monitor only when no text field is editing.
 - **Settings** are `FolderOption` cases (raw value = UserDefaults key). Folder Options edits a draft
   and applies on OK/Apply. Option changes post `.arborPreferencesChanged`.

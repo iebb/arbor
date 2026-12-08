@@ -59,9 +59,13 @@ final class TrashService {
         guard !urls.isEmpty else { return }
         var knownByParent: [String: (folder: URL, items: [URL])] = [:]
         var unknown: [URL] = []
+        // The Trash renames an item when the name is taken there ("report 10.32.15.docx"); Put Back
+        // restores the name it had before it was deleted.
+        var originalNames: [String: String] = [:]
 
         for url in urls {
             if let orig = originalURL(for: url) {
+                originalNames[url.pathKey] = orig.lastPathComponent
                 let parent = orig.parentFolder
                 var entry = knownByParent[parent.pathKey] ?? (parent, [])
                 entry.items.append(url)
@@ -96,8 +100,10 @@ final class TrashService {
             if !FileManager.default.fileExists(atPath: folder.path) {
                 try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             }
-            FileOperationService.shared.transfer(group.items, to: folder, move: true, window: window) { [weak self] _ in
-                self?.forget(group.items)
+            FileOperationService.shared.transfer(group.items, to: folder, move: true, destinationNames: originalNames, window: window) { [weak self] _ in
+                // Forget only what actually left the Trash; skipped, cancelled or failed items keep
+                // their original location so Put Back still works for them later.
+                self?.forget(group.items.filter { !FileManager.default.fileExists(atPath: $0.path) })
                 NotificationCenter.default.post(name: .arborTrashChanged, object: nil)
                 remaining -= 1
                 if remaining == 0 { completion?() }

@@ -497,3 +497,9 @@
 "Trash" = "ถังขยะ";
 "Work, Important, Red" = "งาน, สำคัญ, แดง";
 "Yellow" = "เหลือง";
+"“%@” already exists." = "มี “%@” อยู่แล้ว";
+"The archive can't be saved as “%@”, because that's one of the items being compressed." = "ไม่สามารถบันทึกไฟล์บีบอัดเป็น “%@” ได้ เนื่องจากเป็นหนึ่งในรายการที่กำลังบีบอัด";
+"Moving %@ to the Trash" = "กำลังย้าย %@ ไปที่ถังขยะ";
+"%lld items couldn't be changed." = "ไม่สามารถเปลี่ยนแปลง %lld รายการ";
+"“%@” already exists. Do you want to replace it?" = "มี “%@” อยู่แล้ว คุณต้องการแทนที่หรือไม่";
+"The existing item will be moved to the Trash." = "รายการที่มีอยู่จะถูกย้ายไปที่ถังขยะ";

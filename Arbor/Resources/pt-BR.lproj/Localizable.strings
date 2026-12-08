@@ -497,3 +497,9 @@
 "Trash" = "Lixeira";
 "Work, Important, Red" = "Trabalho, Importante, Vermelho";
 "Yellow" = "Amarelo";
+"“%@” already exists." = "“%@” já existe.";
+"The archive can't be saved as “%@”, because that's one of the items being compressed." = "Não é possível salvar o arquivo compactado como “%@”, pois esse é um dos itens a compactar.";
+"Moving %@ to the Trash" = "Movendo %@ para o Lixo";
+"%lld items couldn't be changed." = "Não foi possível alterar %lld itens.";
+"“%@” already exists. Do you want to replace it?" = "“%@” já existe. Deseja substituí-lo?";
+"The existing item will be moved to the Trash." = "O item existente será movido para o Lixo.";

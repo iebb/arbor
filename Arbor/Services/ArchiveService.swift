@@ -143,6 +143,24 @@ struct ArchiveCompressionOptions {
     }
 }
 
+/// Why an archive operation refused to run.
+enum ArchiveError: LocalizedError {
+    /// Something already has the archive's name. Callers ask the user and move it to the Trash first;
+    /// the archive service itself never deletes anything.
+    case destinationExists(URL)
+    /// The archive's name is one of the items being compressed (or inside one of them).
+    case destinationIsSource(URL)
+
+    var errorDescription: String? {
+        switch self {
+        case .destinationExists(let url):
+            return String(localized: "“\(url.lastPathComponent)” already exists.")
+        case .destinationIsSource(let url):
+            return String(localized: "The archive can't be saved as “\(url.lastPathComponent)”, because that's one of the items being compressed.")
+        }
+    }
+}
+
 /// Built-in zipper, unzipper, and virtual folder reader for `.zip`, `.7z`, and `.tar*` archives.
 /// Uses native macOS `/usr/bin/tar` (libarchive 7zip + tar), `/usr/bin/ditto`, `/usr/bin/zip`, and
 /// automatically upgrades to installed `7zz`/`7z` when available for AES-256 encryption, split volumes, and tuning.
@@ -193,6 +211,40 @@ enum ArchiveService {
         return (URL(fileURLWithPath: archivePath), innerPath, isDir)
     }
 
+    // MARK: Safe arguments
+
+    /// File names as zip/tar/7z arguments. A leading "./" keeps a name such as "-m" (zip's
+    /// delete-originals switch) from being read as an option; all three tools store it as "-m".
+    static func fileArguments(_ names: [String]) -> [String] {
+        names.map { $0.hasPrefix("-") ? "./" + $0 : $0 }
+    }
+
+    /// An archive entry name as an unzip pattern that matches only that entry: unzip treats
+    /// `*`, `?` and `[` as wildcards and a leading `-` as an option, so each is bracketed.
+    static func unzipPattern(_ path: String) -> String {
+        var result = ""
+        for (index, char) in path.enumerated() {
+            switch char {
+            case "[": result += "[[]"
+            case "*": result += "[*]"
+            case "?": result += "[?]"
+            case "-" where index == 0: result += "[-]"
+            default: result.append(char)
+            }
+        }
+        return result
+    }
+
+    /// Refuses names that would overwrite an existing item or one of the sources.
+    static func checkDestination(_ destination: URL, sources: [URL]) throws {
+        if sources.contains(where: { destination.refersToSameFile(as: $0) || destination.isWithin($0) }) {
+            throw ArchiveError.destinationIsSource(destination)
+        }
+        if FileManager.default.fileExists(atPath: destination.path) {
+            throw ArchiveError.destinationExists(destination)
+        }
+    }
+
     // MARK: Compress (Quick & Advanced)
 
     /// Quick one-click compression into `format` using sensible defaults.
@@ -226,11 +278,11 @@ enum ArchiveService {
         let parent = first.parentFolder
         let destination = options.destinationURL
         let fm = FileManager.default
+        // Never delete what's already there: the caller asks the user and trashes it (undoably) first.
+        // zip would also silently *add to* an existing archive instead of replacing it.
+        try checkDestination(destination, sources: sources)
         try fm.createDirectory(at: options.destinationFolder, withIntermediateDirectories: true)
-        if fm.fileExists(atPath: destination.path) {
-            try fm.removeItem(at: destination)
-        }
-        let names = sources.map(\.lastPathComponent)
+        let names = fileArguments(sources.map(\.lastPathComponent))
         let sevenZip = sevenZipExecutablePath()
 
         switch options.format {
@@ -292,7 +344,7 @@ enum ArchiveService {
                 try run(bin, args, cwd: parent)
             } else {
                 let zipLevel = options.method == .copy ? 0 : options.level.rawValue
-                var args = ["-q", "-r", "-\(zipLevel)"]
+                var args = ["-q", "-r", "-y", "-\(zipLevel)"]
                 if !options.password.isEmpty { args += ["-P", options.password] }
                 if !options.splitVolumeSize.isEmpty { args += ["-s", options.splitVolumeSize] }
                 args.append(destination.path)
@@ -337,23 +389,81 @@ enum ArchiveService {
 
     // MARK: Extract
 
-    /// Extracts an entire archive into `destinationFolder` (creating a subfolder if `createSubfolder` is true).
-    static func extract(_ archive: URL, to destinationFolder: URL? = nil, createSubfolder: Bool = true, password: String? = nil) throws -> URL {
+    /// Extracts the whole archive into a new hidden staging folder inside `baseDir` and returns it.
+    ///
+    /// Extraction only ever writes inside that new folder, so it can't overwrite the user's files
+    /// (the tools themselves are run with overwrite flags). It's on the same volume as `baseDir`, so the
+    /// caller can then move the results into place with the usual conflict prompts and Undo. On failure
+    /// the staging folder is removed.
+    static func extractToStaging(_ archive: URL, in baseDir: URL, password: String? = nil) throws -> URL {
+        guard let format = ArchiveFormat.detect(for: archive) else { throw CocoaError(.fileReadCorruptFile) }
+        let staging = try makeStagingFolder(in: baseDir)
+        do {
+            try extractAll(format: format, archive: archive, into: staging, password: password)
+            return staging
+        } catch {
+            try? FileManager.default.removeItem(at: staging)
+            throw error
+        }
+    }
+
+    /// Extract All: extracts into a new folder named after the archive ("Photos", "Photos (2)"…).
+    static func extractToNewFolder(_ archive: URL, in baseDir: URL, password: String? = nil) throws -> URL {
+        let fm = FileManager.default
+        let staging = try extractToStaging(archive, in: baseDir, password: password)
+        let base = ArchiveFormat.strippedBaseName(for: archive)
+        let folderName = NameGenerator.uniqueName(base: base.isEmpty ? "Archive" : base, ext: nil) {
+            fm.fileExists(atPath: baseDir.appendingPathComponent($0).path)
+        }
+        let target = baseDir.appendingPathComponent(folderName, isDirectory: true)
+        do {
+            try fm.moveItem(at: staging, to: target)
+        } catch {
+            try? fm.removeItem(at: staging)
+            throw error
+        }
+        return target.normalizedFolder
+    }
+
+    /// Extracts one entry into a new staging folder inside `baseDir`. Returns the staging folder and
+    /// the extracted item inside it; the caller moves the item into place and removes the folder.
+    static func extractEntryToStaging(archive: URL, innerPath: String, in baseDir: URL) throws -> (staging: URL, item: URL) {
+        guard let format = ArchiveFormat.detect(for: archive) else { throw CocoaError(.fileReadCorruptFile) }
+        let staging = try makeStagingFolder(in: baseDir)
+        do {
+            try extractEntry(format: format, archive: archive, innerPath: innerPath, into: staging)
+            let item = staging.appendingPathComponent(innerPath)
+            guard FileManager.default.fileExists(atPath: item.path) else { throw CocoaError(.fileNoSuchFile) }
+            return (staging, item)
+        } catch {
+            try? FileManager.default.removeItem(at: staging)
+            throw error
+        }
+    }
+
+    /// Extracts a single entry to a private temporary folder, for opening it or showing Quick Look.
+    static func extractSingleEntry(archive: URL, innerPath: String) throws -> URL {
         guard let format = ArchiveFormat.detect(for: archive) else { throw CocoaError(.fileReadCorruptFile) }
         let fm = FileManager.default
-        let baseDir = destinationFolder ?? archive.parentFolder
-        let target: URL
-        if createSubfolder {
-            let base = ArchiveFormat.strippedBaseName(for: archive)
-            let folderName = NameGenerator.uniqueName(base: base.isEmpty ? "Archive" : base, ext: nil) {
-                fm.fileExists(atPath: baseDir.appendingPathComponent($0).path)
-            }
-            target = baseDir.appendingPathComponent(folderName, isDirectory: true)
-            try fm.createDirectory(at: target, withIntermediateDirectories: true)
-        } else {
-            target = baseDir
-        }
+        let workDir = fm.temporaryDirectory.appendingPathComponent("ArborArchivePreview/\(abs(archive.pathKey.hashValue))", isDirectory: true)
+        try fm.createDirectory(at: workDir, withIntermediateDirectories: true)
+        try extractEntry(format: format, archive: archive, innerPath: innerPath, into: workDir)
+        return workDir.appendingPathComponent(innerPath)
+    }
 
+    static let stagingPrefix = ".arbor-extract-"
+
+    /// Creates the staging folder and returns its canonical path (symlinks such as /tmp → /private/tmp
+    /// resolved), so the items listed inside it share its exact path prefix.
+    private static func makeStagingFolder(in baseDir: URL) throws -> URL {
+        let staging = baseDir.appendingPathComponent(stagingPrefix + UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
+        guard let resolved = realpath(staging.path, nil) else { return staging }
+        defer { free(resolved) }
+        return URL(fileURLWithPath: String(cString: resolved), isDirectory: true)
+    }
+
+    private static func extractAll(format: ArchiveFormat, archive: URL, into target: URL, password: String?) throws {
         switch format {
         case .zip:
             if let password, !password.isEmpty {
@@ -369,7 +479,7 @@ enum ArchiveService {
                 } else {
                     args.append("-p")
                 }
-                args.append(archive.path)
+                args += ["--", archive.path]
                 try run(bin, args)
             } else {
                 try run("/usr/bin/tar", ["-xf", archive.path, "-C", target.path])
@@ -377,30 +487,23 @@ enum ArchiveService {
         case .tar, .tarGz, .tarBz2, .tarXz:
             try run("/usr/bin/tar", ["-xf", archive.path, "-C", target.path])
         }
-        return target
     }
 
-    /// Extracts a single file entry from an archive to a temporary directory (for opening / Quick Look)
-    /// or to a user-chosen destination folder.
-    static func extractSingleEntry(archive: URL, innerPath: String, to destinationFolder: URL? = nil) throws -> URL {
-        guard let format = ArchiveFormat.detect(for: archive) else { throw CocoaError(.fileReadCorruptFile) }
-        let fm = FileManager.default
-        let workDir = destinationFolder ?? fm.temporaryDirectory.appendingPathComponent("ArborArchivePreview/\(abs(archive.pathKey.hashValue))", isDirectory: true)
-        try fm.createDirectory(at: workDir, withIntermediateDirectories: true)
-
+    /// Entry names come from the archive, so they're passed so that no tool reads one as an option
+    /// or a wildcard (an entry named "-o/elsewhere" must not change where 7z extracts to).
+    private static func extractEntry(format: ArchiveFormat, archive: URL, innerPath: String, into target: URL) throws {
         switch format {
         case .zip:
-            try run("/usr/bin/unzip", ["-qq", "-o", archive.path, innerPath, "-d", workDir.path])
+            try run("/usr/bin/unzip", ["-qq", "-o", archive.path, unzipPattern(innerPath), "-d", target.path])
         case .sevenZip:
             if let bin = sevenZipExecutablePath() {
-                try run(bin, ["x", "-y", "-p", "-o\(workDir.path)", archive.path, innerPath])
+                try run(bin, ["x", "-y", "-p", "-o\(target.path)", "--", archive.path, innerPath])
             } else {
-                try run("/usr/bin/tar", ["-xf", archive.path, "-C", workDir.path, innerPath])
+                try run("/usr/bin/tar", ["-xf", archive.path, "-C", target.path, "--", innerPath])
             }
         case .tar, .tarGz, .tarBz2, .tarXz:
-            try run("/usr/bin/tar", ["-xf", archive.path, "-C", workDir.path, innerPath])
+            try run("/usr/bin/tar", ["-xf", archive.path, "-C", target.path, "--", innerPath])
         }
-        return workDir.appendingPathComponent(innerPath)
     }
 
     // MARK: Browse as virtual folder

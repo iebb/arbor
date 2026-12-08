@@ -497,3 +497,9 @@
 "Trash" = "垃圾桶";
 "Work, Important, Red" = "工作, 重要, 紅色";
 "Yellow" = "黃色";
+"“%@” already exists." = "「%@」已存在。";
+"The archive can't be saved as “%@”, because that's one of the items being compressed." = "無法將壓縮檔儲存為「%@」，因為它是要壓縮的項目之一。";
+"Moving %@ to the Trash" = "正在將 %@移到垃圾桶";
+"%lld items couldn't be changed." = "%lld 個項目無法更改。";
+"“%@” already exists. Do you want to replace it?" = "「%@」已存在。要取代它嗎？";
+"The existing item will be moved to the Trash." = "現有項目將被移到垃圾桶。";

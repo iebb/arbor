@@ -499,3 +499,9 @@
 "Trash" = "废纸篓";
 "Work, Important, Red" = "工作, 重要, 红色";
 "Yellow" = "黄色";
+"“%@” already exists." = "“%@”已存在。";
+"The archive can't be saved as “%@”, because that's one of the items being compressed." = "无法将压缩包存储为“%@”，因为它是要压缩的项目之一。";
+"Moving %@ to the Trash" = "正在将 %@移到废纸篓";
+"%lld items couldn't be changed." = "%lld 个项目无法更改。";
+"“%@” already exists. Do you want to replace it?" = "“%@”已存在。要替换它吗？";
+"The existing item will be moved to the Trash." = "现有项目将被移到废纸篓。";

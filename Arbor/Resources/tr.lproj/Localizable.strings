@@ -497,3 +497,9 @@
 "Trash" = "Çöp Sepeti";
 "Work, Important, Red" = "İş, Önemli, Kırmızı";
 "Yellow" = "Sarı";
+"“%@” already exists." = "“%@” zaten var.";
+"The archive can't be saved as “%@”, because that's one of the items being compressed." = "Arşiv “%@” olarak kaydedilemez, çünkü bu sıkıştırılan öğelerden biri.";
+"Moving %@ to the Trash" = "%@ Çöp Sepeti’ne taşınıyor";
+"%lld items couldn't be changed." = "%lld öğe değiştirilemedi.";
+"“%@” already exists. Do you want to replace it?" = "“%@” zaten var. Değiştirmek istiyor musunuz?";
+"The existing item will be moved to the Trash." = "Mevcut öğe Çöp Sepeti’ne taşınacak.";

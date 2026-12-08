@@ -497,3 +497,9 @@
 "Trash" = "Кошик";
 "Work, Important, Red" = "Робота, Важливе, Червоний";
 "Yellow" = "Жовтий";
+"“%@” already exists." = "«%@» вже існує.";
+"The archive can't be saved as “%@”, because that's one of the items being compressed." = "Не можна зберегти архів як «%@», бо це один з об’єктів, що стискаються.";
+"Moving %@ to the Trash" = "Переміщення %@ до Смітника";
+"%lld items couldn't be changed." = "Не вдалося змінити об’єкти: %lld.";
+"“%@” already exists. Do you want to replace it?" = "«%@» вже існує. Замінити?";
+"The existing item will be moved to the Trash." = "Наявний об’єкт буде переміщено до Смітника.";

@@ -497,3 +497,9 @@
 "Trash" = "Papelera";
 "Work, Important, Red" = "Trabajo, Importante, Rojo";
 "Yellow" = "Amarillo";
+"“%@” already exists." = "“%@” ya existe.";
+"The archive can't be saved as “%@”, because that's one of the items being compressed." = "No se puede guardar el archivo comprimido como “%@” porque es uno de los ítems que se van a comprimir.";
+"Moving %@ to the Trash" = "Moviendo %@ a la papelera";
+"%lld items couldn't be changed." = "No se han podido cambiar %lld ítems.";
+"“%@” already exists. Do you want to replace it?" = "“%@” ya existe. ¿Quieres reemplazarlo?";
+"The existing item will be moved to the Trash." = "El ítem existente se moverá a la papelera.";

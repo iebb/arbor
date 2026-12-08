@@ -497,3 +497,9 @@
 "Trash" = "Prullenmand";
 "Work, Important, Red" = "Werk, Belangrijk, Rood";
 "Yellow" = "Geel";
+"“%@” already exists." = "‘%@’ bestaat al.";
+"The archive can't be saved as “%@”, because that's one of the items being compressed." = "Het archief kan niet worden bewaard als ‘%@’, omdat dat een van de te comprimeren onderdelen is.";
+"Moving %@ to the Trash" = "%@ verplaatsen naar de prullenmand";
+"%lld items couldn't be changed." = "%lld onderdelen kunnen niet worden gewijzigd.";
+"“%@” already exists. Do you want to replace it?" = "‘%@’ bestaat al. Wil je het vervangen?";
+"The existing item will be moved to the Trash." = "Het bestaande onderdeel wordt naar de prullenmand verplaatst.";

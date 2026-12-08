@@ -497,3 +497,9 @@
 "Trash" = "Corbeille";
 "Work, Important, Red" = "Travail, Important, Rouge";
 "Yellow" = "Jaune";
+"“%@” already exists." = "« %@ » existe déjà.";
+"The archive can't be saved as “%@”, because that's one of the items being compressed." = "L’archive ne peut pas être enregistrée sous « %@ », car c’est l’un des éléments à compresser.";
+"Moving %@ to the Trash" = "Déplacement de %@ vers la corbeille";
+"%lld items couldn't be changed." = "Impossible de modifier %lld éléments.";
+"“%@” already exists. Do you want to replace it?" = "« %@ » existe déjà. Voulez-vous le remplacer ?";
+"The existing item will be moved to the Trash." = "L’élément existant sera placé dans la corbeille.";

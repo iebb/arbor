@@ -497,3 +497,9 @@
 "Trash" = "휴지통";
 "Work, Important, Red" = "업무, 중요, 빨간색";
 "Yellow" = "노란색";
+"“%@” already exists." = "“%@” 항목이 이미 있습니다.";
+"The archive can't be saved as “%@”, because that's one of the items being compressed." = "“%@”은(는) 압축할 항목 중 하나이므로 그 이름으로 압축 파일을 저장할 수 없습니다.";
+"Moving %@ to the Trash" = "%@을(를) 휴지통으로 이동하는 중";
+"%lld items couldn't be changed." = "%lld개 항목을 변경할 수 없습니다.";
+"“%@” already exists. Do you want to replace it?" = "“%@” 항목이 이미 있습니다. 대치하시겠습니까?";
+"The existing item will be moved to the Trash." = "기존 항목은 휴지통으로 이동됩니다.";

@@ -497,3 +497,9 @@
 "Trash" = "Корзина";
 "Work, Important, Red" = "Работа, Важное, Красный";
 "Yellow" = "Желтый";
+"“%@” already exists." = "«%@» уже существует.";
+"The archive can't be saved as “%@”, because that's one of the items being compressed." = "Нельзя сохранить архив как «%@», так как это один из сжимаемых объектов.";
+"Moving %@ to the Trash" = "Перемещение %@ в Корзину";
+"%lld items couldn't be changed." = "Не удалось изменить объекты: %lld.";
+"“%@” already exists. Do you want to replace it?" = "«%@» уже существует. Заменить?";
+"The existing item will be moved to the Trash." = "Существующий объект будет перемещен в Корзину.";

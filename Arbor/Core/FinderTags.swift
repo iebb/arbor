@@ -143,51 +143,67 @@ enum FinderTags {
         guard !urls.isEmpty else { return }
         let current = urls.map { ($0, tags(for: $0)) }
         let allHave = current.allSatisfy { _, list in list.contains { $0.name.caseInsensitiveCompare(tag.name) == .orderedSame } }
-        var failed: Error?
-        for (url, list) in current {
+        let updates = current.map { url, list -> (url: URL, tags: [FinderTag]) in
             var updated = list
             if allHave {
                 updated.removeAll { $0.name.caseInsensitiveCompare(tag.name) == .orderedSame }
             } else if !updated.contains(where: { $0.name.caseInsensitiveCompare(tag.name) == .orderedSame }) {
                 updated.append(tag)
             }
-            do {
-                try setTags(updated, for: url)
-            } catch {
-                if failed == nil { failed = error }
-            }
+            return (url, updated)
         }
-        notifyChanged(urls)
-        if let failed { FileOperationService.shared.present(failed, window: window) }
+        apply(updates, actionName: String(localized: "Edit Tags"), window: window)
     }
 
     @MainActor
     static func clearTags(on urls: [URL], window: NSWindow?) {
-        guard !urls.isEmpty else { return }
-        var failed: Error?
-        for url in urls {
-            do {
-                try setTags([], for: url)
-            } catch {
-                if failed == nil { failed = error }
-            }
-        }
-        notifyChanged(urls)
-        if let failed { FileOperationService.shared.present(failed, window: window) }
+        apply(urls.map { ($0, []) }, actionName: String(localized: "Edit Tags"), window: window)
     }
 
+    /// The tags every list has (compared by name, ignoring case), in the first list's order.
+    static func commonTags(_ lists: [[FinderTag]]) -> [FinderTag] {
+        guard let first = lists.first else { return [] }
+        return first.filter { tag in
+            lists.dropFirst().allSatisfy { list in list.contains { $0.name.caseInsensitiveCompare(tag.name) == .orderedSame } }
+        }
+    }
+
+    /// One item's tags after the Edit Tags dialog, which showed `common` (the tags all selected items
+    /// share) and came back as `edited`. Only the difference is applied: tags taken out of the common
+    /// set are removed, new ones are added, and the item's other tags and colours are kept.
+    static func updatedTags(current: [FinderTag], common: [FinderTag], edited: [FinderTag]) -> [FinderTag] {
+        let keptNames = Set(edited.map { $0.name.lowercased() })
+        let removed = Set(common.map { $0.name.lowercased() }).subtracting(keptNames)
+        var result = current.filter { !removed.contains($0.name.lowercased()) }
+        for tag in edited where !result.contains(where: { $0.name.caseInsensitiveCompare(tag.name) == .orderedSame }) {
+            result.append(tag)
+        }
+        return result
+    }
+
+    /// Writes new tag lists and registers Undo, which puts every item's previous tags back.
     @MainActor
-    static func applyTags(_ tags: [FinderTag], to urls: [URL], window: NSWindow?) {
-        guard !urls.isEmpty else { return }
+    static func apply(_ updates: [(url: URL, tags: [FinderTag])], actionName: String, window: NSWindow?) {
+        guard !updates.isEmpty else { return }
+        var previous: [(url: URL, tags: [FinderTag])] = []
         var failed: Error?
-        for url in urls {
+        for update in updates {
+            let before = tags(for: update.url)
             do {
-                try setTags(tags, for: url)
+                try setTags(update.tags, for: update.url)
+                previous.append((update.url, before))
             } catch {
                 if failed == nil { failed = error }
             }
         }
-        notifyChanged(urls)
+        if !previous.isEmpty {
+            let undoManager = FileOperationService.shared.undoManager
+            undoManager.registerUndo(withTarget: FileOperationService.shared) { _ in
+                apply(previous, actionName: actionName, window: window)
+            }
+            undoManager.setActionName(actionName)
+        }
+        notifyChanged(updates.map(\.url))
         if let failed { FileOperationService.shared.present(failed, window: window) }
     }
 

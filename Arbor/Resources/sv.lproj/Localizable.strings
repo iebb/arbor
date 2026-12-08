@@ -497,3 +497,9 @@
 "Trash" = "Papperskorgen";
 "Work, Important, Red" = "Arbete, Viktigt, Röd";
 "Yellow" = "Gul";
+"“%@” already exists." = "”%@” finns redan.";
+"The archive can't be saved as “%@”, because that's one of the items being compressed." = "Arkivet kan inte sparas som ”%@” eftersom det är ett av objekten som komprimeras.";
+"Moving %@ to the Trash" = "Flyttar %@ till papperskorgen";
+"%lld items couldn't be changed." = "%lld objekt kunde inte ändras.";
+"“%@” already exists. Do you want to replace it?" = "”%@” finns redan. Vill du ersätta det?";
+"The existing item will be moved to the Trash." = "Det befintliga objektet flyttas till papperskorgen.";

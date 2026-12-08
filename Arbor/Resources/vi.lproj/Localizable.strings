@@ -497,3 +497,9 @@
 "Trash" = "Thùng rác";
 "Work, Important, Red" = "Công việc, Quan trọng, Đỏ";
 "Yellow" = "Vàng";
+"“%@” already exists." = "“%@” đã tồn tại.";
+"The archive can't be saved as “%@”, because that's one of the items being compressed." = "Không thể lưu tệp nén dưới tên “%@” vì đó là một trong các mục đang được nén.";
+"Moving %@ to the Trash" = "Đang di chuyển %@ vào Thùng rác";
+"%lld items couldn't be changed." = "Không thể thay đổi %lld mục.";
+"“%@” already exists. Do you want to replace it?" = "“%@” đã tồn tại. Bạn có muốn thay thế không?";
+"The existing item will be moved to the Trash." = "Mục hiện có sẽ được di chuyển vào Thùng rác.";

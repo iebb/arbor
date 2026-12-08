@@ -781,7 +781,10 @@ extension BrowserViewController: NSMenuItemValidation {
     @objc func editFinderTags(_ sender: NSMenuItem) {
         let urls = targetURLs(sender)
         guard hasRealFiles(urls) else { return }
-        let existing = urls.count == 1 ? FinderTags.tags(for: urls[0]) : []
+        // With several items selected, start from the tags they all share and apply only the changes,
+        // so tags that only some of them have are never wiped.
+        let currentLists = urls.map { FinderTags.tags(for: $0) }
+        let existing = FinderTags.commonTags(currentLists)
         let alert = NSAlert()
         alert.messageText = String(localized: "Edit Tags")
         alert.informativeText = String(localized: "Enter tag names separated by commas (e.g. Work, Red, Finance):")
@@ -803,7 +806,10 @@ extension BrowserViewController: NSMenuItemValidation {
                 }
                 return FinderTag(name: name)
             }
-        FinderTags.applyTags(parsed, to: urls, window: view.window)
+        let updates = zip(urls, currentLists).map { url, current in
+            (url: url, tags: FinderTags.updatedTags(current: current, common: existing, edited: parsed))
+        }
+        FinderTags.apply(updates, actionName: String(localized: "Edit Tags"), window: view.window)
     }
 
     @objc func clearFinderTags(_ sender: NSMenuItem) {

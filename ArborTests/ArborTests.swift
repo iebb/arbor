@@ -567,10 +567,14 @@ final class ArchiveAndTemplateTests: XCTestCase {
             XCTAssertTrue(sampleItems.contains { $0.name == "readme.txt" && !$0.isFolder })
             XCTAssertTrue(sampleItems.contains { $0.name == "Sub" && $0.isFolder })
 
-            let singleOut = try ArchiveService.extractSingleEntry(archive: archive, innerPath: "Sample/Sub/inner.txt", to: sandbox.appendingPathComponent("single-\(format.rawValue)", isDirectory: true))
+            let singleDir = sandbox.appendingPathComponent("single-\(format.rawValue)", isDirectory: true)
+            try FileManager.default.createDirectory(at: singleDir, withIntermediateDirectories: true)
+            let singleOut = try ArchiveService.extractEntryToStaging(archive: archive, innerPath: "Sample/Sub/inner.txt", in: singleDir).item
             XCTAssertEqual(try String(contentsOf: singleOut, encoding: .utf8), "nested data")
 
-            let extracted = try ArchiveService.extract(archive, to: sandbox.appendingPathComponent("out-\(format.rawValue)", isDirectory: true), createSubfolder: true)
+            let outDir = sandbox.appendingPathComponent("out-\(format.rawValue)", isDirectory: true)
+            try FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
+            let extracted = try ArchiveService.extractToNewFolder(archive, in: outDir)
             XCTAssertTrue(FileManager.default.fileExists(atPath: extracted.appendingPathComponent("Sample/readme.txt").path))
         }
 
@@ -587,7 +591,9 @@ final class ArchiveAndTemplateTests: XCTestCase {
         let custom7z = try ArchiveService.compress([srcDir], options: advOptions)
         XCTAssertEqual(custom7z.lastPathComponent, "CustomUltra.7z")
         XCTAssertTrue(FileManager.default.fileExists(atPath: custom7z.path))
-        let advOut = try ArchiveService.extract(custom7z, to: sandbox.appendingPathComponent("out-ultra", isDirectory: true), createSubfolder: true)
+        let ultraDir = sandbox.appendingPathComponent("out-ultra", isDirectory: true)
+        try FileManager.default.createDirectory(at: ultraDir, withIntermediateDirectories: true)
+        let advOut = try ArchiveService.extractToNewFolder(custom7z, in: ultraDir)
         XCTAssertEqual(try String(contentsOf: advOut.appendingPathComponent("Sample/readme.txt"), encoding: .utf8), "hello world")
     }
 

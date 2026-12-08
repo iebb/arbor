@@ -287,11 +287,11 @@ enum DragDrop {
     static func operation(for info: NSDraggingInfo, destination: URL) -> NSDragOperation {
         let urls = fileURLs(from: info)
         guard !urls.isEmpty else { return [] }
-        for url in urls where url.isSameItem(as: destination) || destination.isDescendant(of: url) {
+        for url in urls where url.refersToSameFile(as: destination) || destination.isWithin(url) {
             return []
         }
         let mask = info.draggingSourceOperationMask
-        let allInPlace = urls.allSatisfy { $0.parentFolder.isSameItem(as: destination) }
+        let allInPlace = urls.allSatisfy { $0.parentFolder.refersToSameFile(as: destination) }
         if mask == .copy { return .copy }
         if allInPlace { return [] }
         if mask == .generic { return .move }

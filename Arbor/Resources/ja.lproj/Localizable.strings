@@ -499,3 +499,9 @@
 "Trash" = "ゴミ箱";
 "Work, Important, Red" = "仕事, 重要, レッド";
 "Yellow" = "イエロー";
+"“%@” already exists." = "“%@” は既に存在します。";
+"The archive can't be saved as “%@”, because that's one of the items being compressed." = "“%@” は圧縮する項目の 1 つなので、その名前ではアーカイブを保存できません。";
+"Moving %@ to the Trash" = "%@をゴミ箱に移動しています";
+"%lld items couldn't be changed." = "%lld 個の項目を変更できませんでした。";
+"“%@” already exists. Do you want to replace it?" = "“%@” は既に存在します。置き換えますか?";
+"The existing item will be moved to the Trash." = "既存の項目はゴミ箱に移動されます。";

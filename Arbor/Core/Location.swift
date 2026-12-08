@@ -132,6 +132,33 @@ extension URL {
 
     func isSameItem(as other: URL) -> Bool { pathKey == other.pathKey }
 
+    /// True when both URLs name the same file on disk, even if the paths differ in letter case
+    /// (case-insensitive volumes) or go through a symlinked folder. Falls back to comparing paths
+    /// when either item doesn't exist. Use this before anything that could replace or trash a file.
+    func refersToSameFile(as other: URL) -> Bool {
+        if isSameItem(as: other) { return true }
+        guard isFileURL, other.isFileURL,
+              let a = (try? resourceValues(forKeys: [.fileResourceIdentifierKey]))?.fileResourceIdentifier,
+              let b = (try? other.resourceValues(forKeys: [.fileResourceIdentifierKey]))?.fileResourceIdentifier else { return false }
+        return (a as AnyObject).isEqual(b)
+    }
+
+    /// True when `self` is strictly inside `ancestor` on disk (see `refersToSameFile`).
+    func isWithin(_ ancestor: URL) -> Bool {
+        if isDescendant(of: ancestor) { return true }
+        guard isFileURL, ancestor.isFileURL,
+              let target = (try? ancestor.resourceValues(forKeys: [.fileResourceIdentifierKey]))?.fileResourceIdentifier else { return false }
+        var current = parentFolder
+        while true {
+            if let id = (try? current.resourceValues(forKeys: [.fileResourceIdentifierKey]))?.fileResourceIdentifier,
+               (id as AnyObject).isEqual(target) {
+                return true
+            }
+            if current.pathKey == "/" { return false }
+            current = current.parentFolder
+        }
+    }
+
     var isTrashFolder: Bool { pathKey == FileManager.default.userTrashURL.pathKey }
 
     var isVolumeRoot: Bool {

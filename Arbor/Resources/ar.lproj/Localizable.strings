@@ -497,3 +497,9 @@
 "Trash" = "سلة المهملات";
 "Work, Important, Red" = "عمل، مهم، أحمر";
 "Yellow" = "أصفر";
+"“%@” already exists." = "‏”%@“ موجود بالفعل.";
+"The archive can't be saved as “%@”, because that's one of the items being compressed." = "لا يمكن حفظ الأرشيف باسم ”%@“ لأنه أحد العناصر التي يتم ضغطها.";
+"Moving %@ to the Trash" = "جارٍ نقل %@ إلى سلة المهملات";
+"%lld items couldn't be changed." = "تعذر تغيير %lld من العناصر.";
+"“%@” already exists. Do you want to replace it?" = "‏”%@“ موجود بالفعل. هل تريد استبداله؟";
+"The existing item will be moved to the Trash." = "سيتم نقل العنصر الموجود إلى سلة المهملات.";

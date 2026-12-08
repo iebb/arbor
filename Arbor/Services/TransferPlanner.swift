@@ -26,6 +26,13 @@ struct TransferPlanner {
     var askAboutFile: (Conflict) -> (FileChoice, applyToAll: Bool)
     var askAboutFolder: (Conflict) -> (FolderChoice, applyToAll: Bool)
     var fileManager = FileManager.default
+    /// Names to give top-level items at the destination, keyed by source `pathKey` (Put Back restores
+    /// the original name of an item the Trash renamed). Unlisted items keep their own name.
+    var destinationNames: [String: String] = [:]
+
+    private func targetName(for source: URL, topLevel: Bool) -> String {
+        (topLevel ? destinationNames[source.pathKey] : nil) ?? source.lastPathComponent
+    }
 
     private struct State {
         var fileChoice: FileChoice?
@@ -35,12 +42,14 @@ struct TransferPlanner {
     }
 
     func plan(sources: [URL], into folder: URL, move: Bool) -> Result<[FileOp], Failure> {
-        for source in sources where source.isSameItem(as: folder) || folder.isDescendant(of: source) {
+        // Compare files, not path strings: "~/documents" and "~/Documents" are the same folder on a
+        // case-insensitive volume, and treating them as different would let Replace trash the source.
+        for source in sources where source.refersToSameFile(as: folder) || folder.isWithin(source) {
             return .failure(.intoItself(name: source.lastPathComponent))
         }
         var state = State()
-        for source in sources where !source.parentFolder.isSameItem(as: folder) {
-            let destination = folder.appendingPathComponent(source.lastPathComponent)
+        for source in sources where !source.parentFolder.refersToSameFile(as: folder) {
+            let destination = folder.appendingPathComponent(targetName(for: source, topLevel: true))
             guard exists(destination) else { continue }
             if isMergeableFolder(source) && isMergeableFolder(destination) {
                 state.folderConflictsLeft += 1
@@ -68,29 +77,34 @@ struct TransferPlanner {
 
         for source in sources {
             let isFolder = isFolderLike(source)
+            let name = targetName(for: source, topLevel: !insideMerge)
 
-            if source.parentFolder.isSameItem(as: folder) {
+            if source.parentFolder.refersToSameFile(as: folder) {
                 guard !move else { continue }  // Moving onto itself does nothing.
-                let name = NameGenerator.copyName(for: source.lastPathComponent, isFolder: isFolder, exists: taken)
-                plannedNames.insert(name.lowercased())
-                ops.append(.copy(source, folder.appendingPathComponent(name)))
+                let copyName = NameGenerator.copyName(for: source.lastPathComponent, isFolder: isFolder, exists: taken)
+                plannedNames.insert(copyName.lowercased())
+                ops.append(.copy(source, folder.appendingPathComponent(copyName)))
                 continue
             }
 
-            let destination = folder.appendingPathComponent(source.lastPathComponent)
+            let destination = folder.appendingPathComponent(name)
             let transfer: (URL) -> FileOp = { move ? .move(source, $0) : .copy(source, $0) }
 
-            guard exists(destination) || plannedNames.contains(source.lastPathComponent.lowercased()) else {
-                plannedNames.insert(source.lastPathComponent.lowercased())
+            guard exists(destination) || plannedNames.contains(name.lowercased()) else {
+                plannedNames.insert(name.lowercased())
                 ops.append(transfer(destination))
                 continue
             }
 
+            // The "clashing" item is the source itself (e.g. reached through a differently cased path):
+            // replacing it would trash the only copy, so there is nothing to do.
+            if exists(destination), destination.refersToSameFile(as: source) { continue }
+
             func keepBoth() {
-                let (base, ext) = NameGenerator.split(source.lastPathComponent, isFolder: isFolder)
-                let name = NameGenerator.uniqueName(base: base, ext: ext, exists: taken)
-                plannedNames.insert(name.lowercased())
-                ops.append(transfer(folder.appendingPathComponent(name)))
+                let (base, ext) = NameGenerator.split(name, isFolder: isFolder)
+                let unique = NameGenerator.uniqueName(base: base, ext: ext, exists: taken)
+                plannedNames.insert(unique.lowercased())
+                ops.append(transfer(folder.appendingPathComponent(unique)))
             }
 
             if isMergeableFolder(source) && isMergeableFolder(destination) {
@@ -100,7 +114,7 @@ struct TransferPlanner {
                 } else if let remembered = state.folderChoice {
                     choice = remembered
                 } else {
-                    let answer = askAboutFolder(Conflict(name: source.lastPathComponent, destinationFolder: folder, remaining: max(state.folderConflictsLeft, 1)))
+                    let answer = askAboutFolder(Conflict(name: name, destinationFolder: folder, remaining: max(state.folderConflictsLeft, 1)))
                     choice = answer.0
                     if answer.applyToAll { state.folderChoice = choice }
                 }
@@ -132,7 +146,7 @@ struct TransferPlanner {
             if let remembered = state.fileChoice {
                 choice = remembered
             } else {
-                let answer = askAboutFile(Conflict(name: source.lastPathComponent, destinationFolder: folder, remaining: max(state.fileConflictsLeft, 1)))
+                let answer = askAboutFile(Conflict(name: name, destinationFolder: folder, remaining: max(state.fileConflictsLeft, 1)))
                 choice = answer.0
                 if answer.applyToAll { state.fileChoice = choice }
             }
