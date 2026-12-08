@@ -16,10 +16,14 @@ final class FileOperationService {
 
     // MARK: - Running operations
 
-    /// Runs `ops` in the background, showing progress if it takes a while, then registers Undo.
+    /// Runs `ops` in the background, showing Explorer's progress dialog if it takes a while, then
+    /// registers Undo. The work is measured first ("Calculating…"), so the dialog can show items
+    /// remaining, speed and time left; Pause and Cancel take effect mid-file.
     ///
     /// - `continueOnError`: keep going after a failed step (used where steps are independent, such as
     ///   deleting several items); otherwise the batch stops at the first failure.
+    /// - `progressHighlights`: parts of `progressTitle` to show as links (the from/to folder names).
+    /// - `registersUndo`: false when this run *is* an Undo or Redo (see `registerReversal`).
     /// - `hooks.mapChanges`: rewrites what was done before Undo is registered (Extract Here records items
     ///   moved out of its staging folder as newly created, so Undo trashes them instead of moving them back).
     /// - `hooks.failures`: every step that failed, with its error, before `completion` runs.
@@ -27,9 +31,11 @@ final class FileOperationService {
         _ ops: [FileOp],
         actionName: String,
         progressTitle: String,
+        progressHighlights: [String] = [],
         window: NSWindow?,
         presentErrors: Bool = true,
         continueOnError: Bool = false,
+        registersUndo: Bool = true,
         hooks: RunHooks = RunHooks(),
         completion: (([FileChange], Error?) -> Void)? = nil
     ) {
@@ -38,30 +44,38 @@ final class FileOperationService {
             return
         }
         let progress = OperationProgress(total: ops.count)
-        let progressWindow = ProgressWindowController(title: progressTitle, progress: progress)
+        let progressWindow = ProgressWindowController(title: progressTitle, highlights: progressHighlights, progress: progress)
         progressWindow.scheduleShow(after: 0.6, over: window)
 
         Task.detached(priority: .userInitiated) {
-            let engine = FileOpEngine(fileManager: FileManager())
+            let sizes = OperationProgress.measure(ops) { progress.isCancelled }
+            progress.setTotals(items: sizes.reduce(0) { $0 + $1.items }, bytes: sizes.reduce(0) { $0 + $1.bytes })
+            let engine = FileOpEngine(fileManager: FileManager(), progress: progress)
             var changes: [FileChange] = []
             var failed: [(op: FileOp, error: Error)] = []
+            var itemsBefore = 0
+            var bytesBefore: Int64 = 0
             for (index, op) in ops.enumerated() {
-                if progress.isCancelled { break }
-                progress.update(completed: index, currentName: op.itemName)
+                if !progress.waitWhilePaused() { break }
+                progress.setCurrentName(op.itemName)
                 do {
                     if let change = try engine.apply(op) { changes.append(change) }
+                } catch let error as CocoaError where error.code == .userCancelled {
+                    break
                 } catch {
                     failed.append((op, error))
                     if !continueOnError { break }
                 }
+                itemsBefore += sizes[index].items
+                bytesBefore += sizes[index].bytes
+                progress.settle(itemsDone: itemsBefore, bytesDone: bytesBefore)
             }
-            progress.update(completed: ops.count, currentName: "")
             let finalChanges = changes
             let finalFailures = failed
             await MainActor.run {
                 progressWindow.finish()
                 let service = FileOperationService.shared
-                service.didApply(hooks.mapChanges?(finalChanges) ?? finalChanges, actionName: actionName)
+                service.didApply(hooks.mapChanges?(finalChanges) ?? finalChanges, actionName: actionName, registersUndo: registersUndo)
                 hooks.failures?(finalFailures)
                 let firstError = finalFailures.first?.error
                 if let firstError, presentErrors { service.present(firstError, window: window) }
@@ -105,7 +119,7 @@ final class FileOperationService {
         return changes
     }
 
-    private func didApply(_ changes: [FileChange], actionName: String) {
+    private func didApply(_ changes: [FileChange], actionName: String, registersUndo: Bool = true) {
         guard !changes.isEmpty else { return }
         var touchedTrash = false
         for change in changes {
@@ -119,7 +133,7 @@ final class FileOperationService {
                 break
             }
         }
-        registerUndo(for: changes, actionName: actionName)
+        if registersUndo { registerUndo(for: changes, actionName: actionName) }
         var folderKeys = Set(changes.flatMap(\.affectedFolders).map(\.pathKey))
         if touchedTrash {
             folderKeys.insert(FileManager.default.userTrashURL.pathKey)
@@ -132,13 +146,86 @@ final class FileOperationService {
     private func registerUndo(for changes: [FileChange], actionName: String) {
         let inverse = changes.reversed().compactMap(\.inverse)
         guard !inverse.isEmpty else { return }
+        registerReversal(Reversal(ops: inverse), actionName: actionName)
+    }
+
+    /// The operations that reverse a step on the Undo or Redo stack. They're known only once that step
+    /// has finished running in the background, so the object is registered first and filled in later.
+    private final class Reversal {
+        var ops: [FileOp]
+        var isReady: Bool
+        /// A Redo (or Undo) requested before this was ready runs as soon as it is.
+        var whenReady: (() -> Void)?
+
+        init(ops: [FileOp] = [], isReady: Bool = true) {
+            self.ops = ops
+            self.isReady = isReady
+        }
+
+        func fill(_ ops: [FileOp]) {
+            self.ops = ops
+            isReady = true
+            let next = whenReady
+            whenReady = nil
+            next?()
+        }
+    }
+
+    /// Undo and Redo run in the background with a progress dialog, like any other operation, so undoing
+    /// a large move between drives never freezes the app. NSUndoManager needs the opposite action
+    /// registered while it is still undoing (or redoing), so that's done straight away with an empty
+    /// `Reversal`, filled in when the background work finishes. Steps are independent: one item that
+    /// can't be restored doesn't stop the rest, and Redo covers exactly what was undone.
+    private func registerReversal(_ reversal: Reversal, actionName: String) {
         undoManager.registerUndo(withTarget: self) { service in
-            // Runs synchronously so NSUndoManager files the reverse action under Redo. Steps are
-            // independent, so one item that can't be restored (renamed or locked since) doesn't
-            // abandon the rest; Redo covers exactly what was undone.
-            service.runNow(inverse, actionName: actionName, window: NSApp.keyWindow, continueOnError: true)
+            let undoing = service.undoManager.isUndoing
+            let opposite = Reversal(isReady: false)
+            service.registerReversal(opposite, actionName: actionName)
+            let perform = {
+                let ops = reversal.ops
+                guard !ops.isEmpty else { return opposite.fill([]) }
+                let header = service.reversalHeader(for: ops, actionName: actionName, undoing: undoing)
+                service.run(ops, actionName: actionName, progressTitle: header.title, progressHighlights: header.highlights,
+                            window: NSApp.keyWindow, continueOnError: true, registersUndo: false) { changes, _ in
+                    opposite.fill(changes.reversed().compactMap(\.inverse))
+                }
+            }
+            if reversal.isReady { perform() } else { reversal.whenReady = perform }
         }
         undoManager.setActionName(actionName)
+    }
+
+    /// The progress title for an Undo or Redo: Explorer's wording when it's a move or a delete.
+    private func reversalHeader(for ops: [FileOp], actionName: String, undoing: Bool) -> (title: String, highlights: [String]) {
+        let moves = ops.compactMap { op -> (URL, URL)? in
+            if case let .move(from, to) = op { return (from, to) }
+            return nil
+        }
+        if moves.count == ops.count, let first = moves.first {
+            return Self.transferHeader(sources: moves.map(\.0), to: first.1.parentFolder, move: true)
+        }
+        if ops.allSatisfy({ if case .trash = $0 { return true }; return false }) {
+            return (String(localized: "Moving \(Format.items(ops.count)) to the Trash"), [])
+        }
+        return (undoing ? String(localized: "Undoing \(actionName)") : String(localized: "Redoing \(actionName)"), [])
+    }
+
+    /// "Moving 3 items from Downloads to Documents", with the folder names as links (Explorer's header).
+    static func transferHeader(sources: [URL], to folder: URL, move: Bool) -> (title: String, highlights: [String]) {
+        let count = Format.items(sources.count)
+        let destination = Location.displayName(of: folder)
+        let parents = Set(sources.map { $0.parentFolder.pathKey })
+        if parents.count == 1, let parent = sources.first?.parentFolder, !parent.isSameItem(as: folder) {
+            let origin = Location.displayName(of: parent)
+            let title = move
+                ? String(localized: "Moving \(count) from \(origin) to \(destination)")
+                : String(localized: "Copying \(count) from \(origin) to \(destination)")
+            return (title, [origin, destination])
+        }
+        let title = move
+            ? String(localized: "Moving \(count) to “\(destination)”")
+            : String(localized: "Copying \(count) to “\(destination)”")
+        return (title, [destination])
     }
 
     // MARK: - Copy / move
@@ -161,9 +248,17 @@ final class FileOperationService {
         let removeStaging = {
             if let stagingFolder { try? FileManager.default.removeItem(at: stagingFolder) }
         }
-        var planner = TransferPlanner(askAboutFile: askAboutFile, askAboutFolder: askAboutFolder)
+        let header = Self.transferHeader(sources: sources, to: folder, move: move)
+        var planner = TransferPlanner(
+            resolveFiles: { conflicts in
+                ReplaceOrSkipDialog.resolve(conflicts, header: header.title, highlights: header.highlights, sourceFolder: sources.first?.parentFolder, destinationFolder: folder)
+            },
+            askAboutFolder: { conflict in
+                ConfirmFolderReplaceDialog.ask(conflict, source: sources.first { $0.lastPathComponent == conflict.name } ?? folder, move: move)
+            }
+        )
         planner.destinationNames = destinationNames
-        let ops: [FileOp]
+        var ops: [FileOp]
         switch planner.plan(sources: sources, into: folder, move: move) {
         case .success(let planned):
             ops = planned
@@ -181,7 +276,7 @@ final class FileOperationService {
             completion?([])
             return
         }
-        guard !ops.isEmpty else {
+        guard !ops.isEmpty, confirmPermanentReplace(&ops) else {
             removeStaging()
             completion?([])
             return
@@ -213,10 +308,7 @@ final class FileOperationService {
                 }
             }
         }
-        let title = move
-            ? String(localized: "Moving \(Format.items(sources.count)) to “\(Location.displayName(of: folder))”")
-            : String(localized: "Copying \(Format.items(sources.count)) to “\(Location.displayName(of: folder))”")
-        run(ops, actionName: actionName, progressTitle: title, window: window, hooks: RunHooks(mapChanges: mapChanges)) { changes, _ in
+        run(ops, actionName: actionName, progressTitle: header.title, progressHighlights: header.highlights, window: window, hooks: RunHooks(mapChanges: mapChanges)) { changes, _ in
             removeStaging()
             let placed: [URL] = changes.compactMap { change in
                 switch change {
@@ -228,51 +320,23 @@ final class FileOperationService {
         }
     }
 
-    private func askAboutFile(_ conflict: TransferPlanner.Conflict) -> (TransferPlanner.FileChoice, applyToAll: Bool) {
-        let alert = NSAlert()
-        alert.messageText = String(localized: "The destination already has a file named “\(conflict.name)”")
-        alert.informativeText = String(localized: "in “\(Location.displayName(of: conflict.destinationFolder))”. Replacing moves the existing file to the Trash.")
-        alert.addButton(withTitle: String(localized: "Replace"))
-        alert.addButton(withTitle: String(localized: "Skip"))
-        alert.addButton(withTitle: String(localized: "Keep Both"))
-        alert.addButton(withTitle: String(localized: "Cancel"))
-        addApplyToAll(alert, remaining: conflict.remaining)
-        let response = alert.runModal()
-        let applyToAll = alert.suppressionButton?.state == .on
-        switch response {
-        case .alertFirstButtonReturn: return (.replace, applyToAll)
-        case .alertSecondButtonReturn: return (.skip, applyToAll)
-        case .alertThirdButtonReturn: return (.keepBoth, applyToAll)
-        default: return (.cancel, false)
+    /// Replacing moves the old file to the Trash. On a drive without one (network shares), Explorer's
+    /// rule applies: say the old files will be deleted permanently and ask once. Returns false to cancel.
+    private func confirmPermanentReplace(_ ops: inout [FileOp]) -> Bool {
+        let permanent = ops.indices.filter { index in
+            guard case .trash(let url) = ops[index] else { return false }
+            return !FileOpEngine.volumeHasTrash(url)
         }
-    }
-
-    /// Explorer's "Confirm Folder Replace": merging keeps everything and only asks about files that clash.
-    private func askAboutFolder(_ conflict: TransferPlanner.Conflict) -> (TransferPlanner.FolderChoice, applyToAll: Bool) {
-        let alert = NSAlert()
-        alert.messageText = String(localized: "This destination already contains a folder named “\(conflict.name)”")
-        alert.informativeText = String(localized: "If any files have the same names, you'll be asked whether to replace those files.\n\nDo you want to merge the two folders?")
-        alert.addButton(withTitle: String(localized: "Merge"))
-        alert.addButton(withTitle: String(localized: "Skip"))
-        alert.addButton(withTitle: String(localized: "Keep Both"))
-        alert.addButton(withTitle: String(localized: "Cancel"))
-        addApplyToAll(alert, remaining: conflict.remaining)
-        let response = alert.runModal()
-        let applyToAll = alert.suppressionButton?.state == .on
-        switch response {
-        case .alertFirstButtonReturn: return (.merge, applyToAll)
-        case .alertSecondButtonReturn: return (.skip, applyToAll)
-        case .alertThirdButtonReturn: return (.keepBoth, applyToAll)
-        default: return (.cancel, false)
+        guard !permanent.isEmpty else { return true }
+        let names = permanent.compactMap { index -> String? in
+            if case .trash(let url) = ops[index] { return url.lastPathComponent }
+            return nil
         }
-    }
-
-    private func addApplyToAll(_ alert: NSAlert, remaining: Int) {
-        guard remaining > 1 else { return }
-        alert.showsSuppressionButton = true
-        alert.suppressionButton?.title = remaining - 1 == 1
-            ? String(localized: "Do this for the next conflict")
-            : String(localized: "Do this for the next \(remaining - 1) conflicts")
+        guard ExplorerDialog.confirmPermanentReplace(names: names) else { return false }
+        for index in permanent {
+            if case .trash(let url) = ops[index] { ops[index] = .remove(url) }
+        }
+        return true
     }
 
     // MARK: - Delete

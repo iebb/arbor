@@ -78,6 +78,21 @@ packaging/        homebrew/arbor.rb (cask template)
     `unzipPattern` or after `--`.
   - Multi-step renames use `applyAllOrNothing` (rolls back on failure). Independent batches (Delete,
     Undo) use `continueOnError` so one bad item doesn't lose the rest.
+- **File operations look and behave like Explorer's** (the maintainer wants Windows UI wherever possible):
+  - `FileOperationService.run` measures the work first, then shows `ProgressWindowController`
+    ("34% complete", Pause / Cancel, More details with a speed graph, time and items remaining).
+  - Copies and cross-drive moves go through `FileCopier` (`copyfile` with a progress callback, cloning on
+    APFS). Cancel removes what the copy wrote; it never writes into an existing item. In a folder copy,
+    stopping works only from the per-file callbacks, so the callback returns `COPYFILE_QUIT` on every stage.
+  - Same-drive moves use `renamex_np(RENAME_EXCL)`; FAT/exFAT and many network shares return ENOTSUP, so
+    they fall back to check-then-`rename`.
+  - Undo / Redo run in the background via `registerReversal`: the opposite step is registered at once
+    (NSUndoManager needs that while undoing) and filled in when the work finishes.
+  - Conflicts use `ConflictDialogs.swift`: Explorer's "Confirm Folder Replace", one "Replace or Skip
+    Files" question for all file clashes (the planner collects them via `resolveFiles`), the side-by-side
+    "File Conflict" comparison, and a permanent-replace warning on drives without a Trash
+    (`FileOpEngine.volumeHasTrash`, which must be given a folder on the drive).
+  - Archive passwords on the tools' command lines are accepted by the maintainer as fine.
 - **Explorer keys** are handled by an app-level key monitor only when no text field is editing.
 - **Settings** are `FolderOption` cases (raw value = UserDefaults key). Folder Options edits a draft
   and applies on OK/Apply. Option changes post `.arborPreferencesChanged`.

@@ -304,7 +304,10 @@ final class FolderMergeTests: XCTestCase {
 
     private func planner(file: TransferPlanner.FileChoice, folder: TransferPlanner.FolderChoice, asked: UnsafeMutablePointer<[String]>? = nil) -> TransferPlanner {
         TransferPlanner(
-            askAboutFile: { conflict in asked?.pointee.append("file:\(conflict.name)"); return (file, false) },
+            resolveFiles: { conflicts in
+                asked?.pointee.append(contentsOf: conflicts.map { "file:\($0.name)" })
+                return conflicts.map { _ in file }
+            },
             askAboutFolder: { conflict in asked?.pointee.append("folder:\(conflict.name)"); return (folder, false) }
         )
     }

@@ -623,6 +623,18 @@ final class ClosureButton: NSButton {
         configure()
     }
 
+    /// A push button whose click runs `handler`.
+    convenience init(title: String, handler: @escaping () -> Void) {
+        self.init(frame: .zero)
+        setButtonType(.momentaryPushIn)
+        bezelStyle = .push
+        self.title = title
+        configure()
+        font = .systemFont(ofSize: 13)
+        self.handler = handler
+        translatesAutoresizingMaskIntoConstraints = false
+    }
+
     private func configure() {
         target = self
         action = #selector(fire)

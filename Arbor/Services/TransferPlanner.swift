@@ -2,13 +2,14 @@ import Foundation
 
 /// Works out the file operations for a copy or move, the Explorer way:
 /// - pasting into the same folder makes "name - Copy";
-/// - a file name clash asks Replace / Skip / Keep both;
+/// - file name clashes are collected and asked about together at the end (Explorer's "Replace or
+///   Skip Files"), each answered with Replace, Skip or Keep both;
 /// - a folder name clash asks whether to **merge** the folders, and merging walks both trees,
 ///   asking again only for files that clash inside them.
 ///
 /// The questions are asked through closures, so the planner itself is pure and unit-tested.
 struct TransferPlanner {
-    enum FileChoice { case replace, skip, keepBoth, cancel }
+    enum FileChoice { case replace, skip, keepBoth }
     enum FolderChoice { case merge, skip, keepBoth, cancel }
 
     struct Conflict {
@@ -18,12 +19,20 @@ struct TransferPlanner {
         let remaining: Int
     }
 
+    /// A file that already exists at the destination.
+    struct FileConflict {
+        let source: URL
+        let destination: URL
+        var name: String { destination.lastPathComponent }
+    }
+
     enum Failure: Error, Equatable {
         case intoItself(name: String)
         case cancelled
     }
 
-    var askAboutFile: (Conflict) -> (FileChoice, applyToAll: Bool)
+    /// Answers every file clash at once (one choice per conflict, in order), or nil to cancel.
+    var resolveFiles: ([FileConflict]) -> [FileChoice]?
     var askAboutFolder: (Conflict) -> (FolderChoice, applyToAll: Bool)
     var fileManager = FileManager.default
     /// Names to give top-level items at the destination, keyed by source `pathKey` (Put Back restores
@@ -35,10 +44,21 @@ struct TransferPlanner {
     }
 
     private struct State {
-        var fileChoice: FileChoice?
         var folderChoice: FolderChoice?
-        var fileConflictsLeft = 0
         var folderConflictsLeft = 0
+    }
+
+    /// A planned step, or a placeholder for a file clash that's decided after planning.
+    private enum Step {
+        case op(FileOp)
+        case conflict(Int)
+    }
+
+    private struct PendingConflict {
+        let conflict: FileConflict
+        let move: Bool
+        /// Where Keep both puts it ("report (2).txt"), reserved while planning.
+        let keepBothURL: URL
     }
 
     func plan(sources: [URL], into folder: URL, move: Bool) -> Result<[FileOp], Failure> {
@@ -53,23 +73,48 @@ struct TransferPlanner {
             guard exists(destination) else { continue }
             if isMergeableFolder(source) && isMergeableFolder(destination) {
                 state.folderConflictsLeft += 1
-            } else {
-                state.fileConflictsLeft += 1
             }
         }
-        var ops: [FileOp] = []
+        var steps: [Step] = []
+        var pending: [PendingConflict] = []
         do {
-            try planLevel(sources: sources, into: folder, move: move, insideMerge: false, state: &state, ops: &ops)
+            try planLevel(sources: sources, into: folder, move: move, insideMerge: false, state: &state, steps: &steps, pending: &pending)
         } catch let failure as Failure {
             return .failure(failure)
         } catch {
             return .failure(.cancelled)
         }
+        var choices: [FileChoice] = []
+        if !pending.isEmpty {
+            guard let answers = resolveFiles(pending.map(\.conflict)), answers.count == pending.count else {
+                return .failure(.cancelled)
+            }
+            choices = answers
+        }
+        var ops: [FileOp] = []
+        for step in steps {
+            switch step {
+            case .op(let op):
+                ops.append(op)
+            case .conflict(let index):
+                let item = pending[index]
+                let transfer: (URL) -> FileOp = { item.move ? .move(item.conflict.source, $0) : .copy(item.conflict.source, $0) }
+                switch choices[index] {
+                case .skip:
+                    break
+                case .replace:
+                    ops.append(.trash(item.conflict.destination))
+                    ops.append(transfer(item.conflict.destination))
+                case .keepBoth:
+                    ops.append(transfer(item.keepBothURL))
+                }
+            }
+        }
         return .success(ops)
     }
 
     /// `insideMerge`: folders inside a folder being merged merge too, without asking again (as in Explorer).
-    private func planLevel(sources: [URL], into folder: URL, move: Bool, insideMerge: Bool, state: inout State, ops: inout [FileOp]) throws {
+    private func planLevel(sources: [URL], into folder: URL, move: Bool, insideMerge: Bool, state: inout State, steps: inout [Step], pending: inout [PendingConflict]) throws {
         var plannedNames = Set<String>()
         func taken(_ name: String) -> Bool {
             plannedNames.contains(name.lowercased()) || exists(folder.appendingPathComponent(name))
@@ -83,7 +128,7 @@ struct TransferPlanner {
                 guard !move else { continue }  // Moving onto itself does nothing.
                 let copyName = NameGenerator.copyName(for: source.lastPathComponent, isFolder: isFolder, exists: taken)
                 plannedNames.insert(copyName.lowercased())
-                ops.append(.copy(source, folder.appendingPathComponent(copyName)))
+                steps.append(.op(.copy(source, folder.appendingPathComponent(copyName))))
                 continue
             }
 
@@ -92,7 +137,7 @@ struct TransferPlanner {
 
             guard exists(destination) || plannedNames.contains(name.lowercased()) else {
                 plannedNames.insert(name.lowercased())
-                ops.append(transfer(destination))
+                steps.append(.op(transfer(destination)))
                 continue
             }
 
@@ -100,11 +145,12 @@ struct TransferPlanner {
             // replacing it would trash the only copy, so there is nothing to do.
             if exists(destination), destination.refersToSameFile(as: source) { continue }
 
-            func keepBoth() {
+            /// The "report (2).txt" name, reserved so nothing else in this folder takes it.
+            func keepBothURL() -> URL {
                 let (base, ext) = NameGenerator.split(name, isFolder: isFolder)
                 let unique = NameGenerator.uniqueName(base: base, ext: ext, exists: taken)
                 plannedNames.insert(unique.lowercased())
-                ops.append(transfer(folder.appendingPathComponent(unique)))
+                return folder.appendingPathComponent(unique)
             }
 
             if isMergeableFolder(source) && isMergeableFolder(destination) {
@@ -125,43 +171,19 @@ struct TransferPlanner {
                 case .skip:
                     continue
                 case .keepBoth:
-                    keepBoth()
+                    steps.append(.op(transfer(keepBothURL())))
                 case .merge:
                     let children = (try? fileManager.contentsOfDirectory(at: source, includingPropertiesForKeys: [.isDirectoryKey, .isPackageKey], options: [])) ?? []
                     let sorted = children.sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
-                    // Clashes inside the merged folders count towards "Do this for the next N conflicts".
-                    for child in sorted where exists(destination.appendingPathComponent(child.lastPathComponent)) {
-                        if !(isMergeableFolder(child) && isMergeableFolder(destination.appendingPathComponent(child.lastPathComponent))) {
-                            state.fileConflictsLeft += 1
-                        }
-                    }
-                    try planLevel(sources: sorted, into: destination.normalizedFolder, move: move, insideMerge: true, state: &state, ops: &ops)
+                    try planLevel(sources: sorted, into: destination.normalizedFolder, move: move, insideMerge: true, state: &state, steps: &steps, pending: &pending)
                     // A move leaves the source folder behind; remove it once it's empty.
-                    if move { ops.append(.removeEmptyFolder(source)) }
+                    if move { steps.append(.op(.removeEmptyFolder(source))) }
                 }
                 continue
             }
 
-            let choice: FileChoice
-            if let remembered = state.fileChoice {
-                choice = remembered
-            } else {
-                let answer = askAboutFile(Conflict(name: name, destinationFolder: folder, remaining: max(state.fileConflictsLeft, 1)))
-                choice = answer.0
-                if answer.applyToAll { state.fileChoice = choice }
-            }
-            state.fileConflictsLeft -= 1
-            switch choice {
-            case .cancel:
-                throw Failure.cancelled
-            case .skip:
-                continue
-            case .replace:
-                ops.append(.trash(destination))
-                ops.append(transfer(destination))
-            case .keepBoth:
-                keepBoth()
-            }
+            pending.append(PendingConflict(conflict: FileConflict(source: source, destination: destination), move: move, keepBothURL: keepBothURL()))
+            steps.append(.conflict(pending.count - 1))
         }
     }
 

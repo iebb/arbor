@@ -28,7 +28,7 @@ final class DataSafetyTests: XCTestCase {
     }
 
     private func planner(file: TransferPlanner.FileChoice = .replace, folder: TransferPlanner.FolderChoice = .merge) -> TransferPlanner {
-        TransferPlanner(askAboutFile: { _ in (file, false) }, askAboutFolder: { _ in (folder, false) })
+        TransferPlanner(resolveFiles: { $0.map { _ in file } }, askAboutFolder: { _ in (folder, false) })
     }
 
     // MARK: Same file through a differently cased path
