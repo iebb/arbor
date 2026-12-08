@@ -200,4 +200,27 @@ extension Array where Element == FileItem {
             ? sorted { FileItem.increasingOrder($0, $1, key: order.key) }
             : sorted { FileItem.increasingOrder($1, $0, key: order.key) }
     }
+
+    /// Merges `other` into this array; both must already be sorted by `order`. Linear time, so search
+    /// results can be added batch by batch without re-sorting everything found so far.
+    func merged(with other: [FileItem], by order: SortOrder) -> [FileItem] {
+        guard !other.isEmpty else { return self }
+        guard !isEmpty else { return other }
+        let before: (FileItem, FileItem) -> Bool = order.ascending
+            ? { FileItem.increasingOrder($0, $1, key: order.key) }
+            : { FileItem.increasingOrder($1, $0, key: order.key) }
+        var result: [FileItem] = []
+        result.reserveCapacity(count + other.count)
+        var i = startIndex, j = other.startIndex
+        while i < endIndex && j < other.endIndex {
+            if before(other[j], self[i]) {
+                result.append(other[j]); j += 1
+            } else {
+                result.append(self[i]); i += 1
+            }
+        }
+        result.append(contentsOf: self[i...])
+        result.append(contentsOf: other[j...])
+        return result
+    }
 }

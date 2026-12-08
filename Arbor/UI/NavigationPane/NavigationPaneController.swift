@@ -62,6 +62,8 @@ final class NavigationPaneController: NSViewController, NSOutlineViewDataSource,
     private var lastRevealed: Location?
     private var rootsSignature = ""
 
+    private var listingSignature = "\(Preferences.shared.showHidden)|\(Preferences.shared[.hideProtectedSystemFiles])|\(Preferences.shared[.hideEmptyDrives])"
+
     /// What the top level depends on; when it changes the roots are rebuilt.
     private var currentRootsSignature: String {
         let prefs = Preferences.shared
@@ -127,7 +129,14 @@ final class NavigationPaneController: NSViewController, NSOutlineViewDataSource,
         })
         observers.append(center.addObserver(forName: .arborPreferencesChanged, object: nil, queue: .main) { [weak self] _ in
             guard let self else { return }
-            if self.currentRootsSignature != self.rootsSignature { self.buildRoots() } else { self.refreshAllLoaded() }
+            // Re-list folders only when hidden or protected files were switched on or off.
+            let listing = "\(Preferences.shared.showHidden)|\(Preferences.shared[.hideProtectedSystemFiles])|\(Preferences.shared[.hideEmptyDrives])"
+            defer { self.listingSignature = listing }
+            if self.currentRootsSignature != self.rootsSignature {
+                self.buildRoots()
+            } else if listing != self.listingSignature {
+                self.refreshAllLoaded()
+            }
         })
         observers.append(center.addObserver(forName: .arborRecentsChanged, object: nil, queue: .main) { [weak self] _ in
             guard let self, self.currentRootsSignature != self.rootsSignature else { return }
@@ -376,7 +385,19 @@ final class NavigationPaneController: NSViewController, NSOutlineViewDataSource,
         }
         let identifier = NSUserInterfaceItemIdentifier("TreeCell")
         let cell = outlineView.makeView(withIdentifier: identifier, owner: self) as? TreeCellView ?? TreeCellView(identifier: identifier)
-        cell.configure(title: node.title, icon: node.icon, pinned: node.kind == .pinned)
+        // Folder icons are looked up on disk (Desktop, Downloads… have their own). Show the cached one,
+        // or the plain folder icon at once, and swap in the real one when it's been read.
+        if let url = node.url, ![.thisMac, .trash].contains(node.kind), IconCache.cachedIcon(for: url) == nil {
+            cell.configure(title: node.title, icon: NSWorkspace.shared.icon(for: .folder), pinned: node.kind == .pinned)
+            cell.representedPath = url.path
+            IconCache.loadIcon(for: url) { [weak cell] image in
+                guard let cell, cell.representedPath == url.path else { return }
+                cell.imageView?.image = image
+            }
+        } else {
+            cell.representedPath = node.url?.path
+            cell.configure(title: node.title, icon: node.icon, pinned: node.kind == .pinned)
+        }
         return cell
     }
 
@@ -438,6 +459,9 @@ final class NavigationOutlineView: NSOutlineView {
 }
 
 final class TreeCellView: NSTableCellView {
+    /// The path this cell currently shows, so a late icon load doesn't land on a reused cell.
+    var representedPath: String?
+
     private let pinView = NSImageView()
 
     init(identifier: NSUserInterfaceItemIdentifier) {

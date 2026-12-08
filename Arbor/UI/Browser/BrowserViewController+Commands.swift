@@ -18,30 +18,32 @@ extension BrowserViewController: NSMenuItemValidation {
     }
 
     func targetItems(_ sender: Any?) -> [FileItem] {
-        let urls = targetURLs(sender)
-        return urls.compactMap { url in
-            if url.scheme == ArchiveService.entryScheme {
-                return items.first { $0.url == url }
-            }
-            return FileItem(url: url)
-        }
+        targetURLs(sender).compactMap(knownItem(for:))
+    }
+
+    /// The item for `url`, from what's already loaded when possible (no disk access), otherwise read
+    /// from disk (for example a folder in the navigation tree).
+    func knownItem(for url: URL) -> FileItem? {
+        if let item = itemsByPath[url.path] { return item }
+        return url.scheme == ArchiveService.entryScheme ? nil : FileItem(url: url)
     }
 
     /// Where Paste puts things: a folder you right-clicked, the tree's folder when it has focus, or the current folder.
     func pasteDestination(_ sender: Any?) -> URL? {
         if let item = sender as? NSMenuItem, let urls = item.representedObject as? [URL] {
-            guard urls.count == 1, let folder = FileItem(url: urls[0])?.folderURL else { return nil }
+            guard urls.count == 1, let folder = knownItem(for: urls[0])?.folderURL else { return nil }
             return folder
         }
         if navigationPane.hasFocus, let url = navigationPane.selectedURL { return url }
         return location.folderURL
     }
 
+    /// Uses only string comparisons and cached lists, because it runs for every selected item each
+    /// time the selection changes (Select All in a folder of 10,000 files).
     private func isRemovable(_ url: URL) -> Bool {
-        url.scheme != ArchiveService.entryScheme
-            && !url.isVolumeRoot
-            && !url.isTrashFolder
-            && url.pathKey != FileManager.default.realHomeDirectory.pathKey
+        guard url.scheme != ArchiveService.entryScheme else { return false }
+        let key = url.lexicalPathKey
+        return key != FileManager.homePathKey && key != FileManager.trashPathKey && !url.isVolumeRoot
     }
 
     private func hasRealFiles(_ urls: [URL]) -> Bool {
@@ -50,9 +52,11 @@ extension BrowserViewController: NSMenuItemValidation {
 
     // MARK: Validation
 
-    func canPerform(_ action: Selector?, sender: Any? = nil) -> Bool {
+    /// `targets`: the command's targets when the caller already has them (the command bar checks
+    /// several commands for the same selection).
+    func canPerform(_ action: Selector?, sender: Any? = nil, targets precomputed: [URL]? = nil) -> Bool {
         guard let action else { return false }
-        let targets = targetURLs(sender)
+        let targets = precomputed ?? targetURLs(sender)
         switch action {
         case #selector(openSelection(_:)):
             return !targets.isEmpty
@@ -86,7 +90,7 @@ extension BrowserViewController: NSMenuItemValidation {
             let urls = real?.0 ?? targets
             return hasRealFiles(urls) && Set(urls.map { $0.parentFolder.pathKey }).count == 1 && urls.allSatisfy(isRemovable)
         case #selector(extractAll(_:)), #selector(extractHere(_:)), #selector(extractToFolder(_:)):
-            return targets.count == 1 && FileItem(url: targets[0])?.isSupportedArchive == true
+            return targets.count == 1 && knownItem(for: targets[0])?.isSupportedArchive == true
         case #selector(extractArchiveEntry(_:)):
             return targets.count == 1 && targets[0].scheme == ArchiveService.entryScheme
         case #selector(createAlias(_:)):
@@ -96,17 +100,17 @@ extension BrowserViewController: NSMenuItemValidation {
         case #selector(sendToVolume(_:)):
             return true
         case #selector(rotateImageRight(_:)), #selector(rotateImageLeft(_:)):
-            return hasRealFiles(targets) && targets.allSatisfy { FileItem(url: $0)?.isImageFile == true }
+            return hasRealFiles(targets) && targets.allSatisfy { knownItem(for: $0)?.isImageFile == true }
         case #selector(setDesktopWallpaper(_:)):
-            return targets.count == 1 && targets[0].scheme != ArchiveService.entryScheme && FileItem(url: targets[0])?.isImageFile == true
+            return targets.count == 1 && targets[0].scheme != ArchiveService.entryScheme && knownItem(for: targets[0])?.isImageFile == true
         case #selector(toggleFavorite(_:)):
             return hasRealFiles(targets)
         case #selector(zoomInLayout(_:)), #selector(zoomOutLayout(_:)):
             return !location.isThisMac
         case #selector(openInNewTab(_:)):
-            return Preferences.shared.enableTabs && hasRealFiles(targets) && targets.allSatisfy { FileItem(url: $0)?.isFolder == true }
+            return Preferences.shared.enableTabs && hasRealFiles(targets) && targets.allSatisfy { knownItem(for: $0)?.isFolder == true }
         case #selector(openInNewWindow(_:)), #selector(togglePin(_:)):
-            return hasRealFiles(targets) && targets.allSatisfy { FileItem(url: $0)?.isFolder == true }
+            return hasRealFiles(targets) && targets.allSatisfy { knownItem(for: $0)?.isFolder == true }
         case #selector(openInTerminal(_:)):
             return terminalFolder(sender) != nil
         case #selector(showProperties(_:)):

@@ -173,8 +173,24 @@ final class DetailsPaneController: NSViewController {
             addRow(String(localized: "Size"), value: Format.bytesWithExact(size))
         }
 
-        for (label, value) in mediaMetadata(for: item) {
-            addRow(label, value: value)
+        // Dimensions, duration and pages mean opening the file or asking Spotlight, which can take a
+        // while for large videos or on network drives, so they're read in the background and slotted in.
+        if !item.isFolder {
+            let slot = propertiesStack.arrangedSubviews.count
+            let key = shownKey
+            Task.detached(priority: .utility) {
+                let rows = Self.mediaMetadata(for: item)
+                await MainActor.run { [weak self] in
+                    guard let self, self.shownKey == key, !rows.isEmpty else { return }
+                    for (offset, row) in rows.enumerated() {
+                        let field = self.addRow(row.0, value: row.1)
+                        if let container = field.superview {
+                            self.propertiesStack.removeArrangedSubview(container)
+                            self.propertiesStack.insertArrangedSubview(container, at: min(slot + offset, self.propertiesStack.arrangedSubviews.count))
+                        }
+                    }
+                }
+            }
         }
 
         if let modified = item.modified {
@@ -307,7 +323,7 @@ final class DetailsPaneController: NSViewController {
         }
     }
 
-    private func mediaMetadata(for item: FileItem) -> [(String, String)] {
+    nonisolated private static func mediaMetadata(for item: FileItem) -> [(String, String)] {
         guard !item.isFolder else { return [] }
         var rows: [(String, String)] = []
         if let source = CGImageSourceCreateWithURL(item.url as CFURL, nil),
@@ -321,7 +337,7 @@ final class DetailsPaneController: NSViewController {
                 rows.append((String(localized: "Dimensions"), "\(width) × \(height)"))
             }
             if let duration = MDItemCopyAttribute(mdItem, kMDItemDurationSeconds) as? Double, duration > 0 {
-                rows.append((String(localized: "Duration"), formatDuration(duration)))
+                rows.append((String(localized: "Duration"), Self.formatDuration(duration)))
             }
             if let pages = MDItemCopyAttribute(mdItem, kMDItemNumberOfPages) as? Int, pages > 0 {
                 rows.append((String(localized: "Pages"), "\(pages)"))
@@ -330,7 +346,7 @@ final class DetailsPaneController: NSViewController {
         return rows
     }
 
-    private func formatDuration(_ seconds: Double) -> String {
+    nonisolated private static func formatDuration(_ seconds: Double) -> String {
         let total = Int(seconds.rounded())
         let h = total / 3600
         let m = (total % 3600) / 60

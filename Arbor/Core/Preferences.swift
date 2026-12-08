@@ -408,14 +408,20 @@ final class RecentItems {
         #if DEBUG
         if DemoRedactor.enabled { return [] }
         #endif
-        let home = FileManager.default.realHomeDirectory.pathKey
-        return folderCounts
+        let home = FileManager.homePathKey
+        // Rank first, then check that folders still exist only until enough are found (instead of
+        // checking every remembered folder each time).
+        var result: [URL] = []
+        let ranked = folderCounts
             .filter { $0.value >= 3 && $0.key != home }
             .sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }
-            .map { URL(fileURLWithPath: $0.key, isDirectory: true) }
-            .filter { !Preferences.shared.isPinned($0) && FileManager.default.fileExists(atPath: $0.path) }
-            .prefix(limit)
-            .map { $0 }
+        for (path, _) in ranked {
+            let url = URL(fileURLWithPath: path, isDirectory: true)
+            guard !Preferences.shared.isPinned(url), FileManager.default.fileExists(atPath: path) else { continue }
+            result.append(url)
+            if result.count >= limit { break }
+        }
+        return result
     }
 
     func recentFiles(limit: Int = 15) -> [URL] {

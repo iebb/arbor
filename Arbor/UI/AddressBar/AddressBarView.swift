@@ -200,6 +200,7 @@ final class AddressBarView: NSView, NSTextFieldDelegate {
     var isEditingPath: Bool { !pathField.isHidden }
 
     func beginEditing() {
+        completionCache = nil
         pathField.stringValue = location.editablePath
         lastTypedLength = (pathField.stringValue as NSString).length
         pathField.isHidden = false
@@ -291,18 +292,42 @@ final class AddressBarView: NSView, NSTextFieldDelegate {
         let directory = String(expanded[...slash])
         let prefix = String(expanded[expanded.index(after: slash)...])
         guard !prefix.isEmpty else { return }
-        let names = ((try? FileManager.default.contentsOfDirectory(atPath: directory)) ?? [])
+        let names = subfolderNames(in: directory)
             .filter { !$0.hasPrefix(".") || prefix.hasPrefix(".") }
-            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
-        guard let match = names.first(where: { name in
-            var isDir: ObjCBool = false
-            return name.lowercased().hasPrefix(prefix.lowercased())
-                && FileManager.default.fileExists(atPath: directory + name, isDirectory: &isDir) && isDir.boolValue
-        }) else { return }
+        let lowered = prefix.lowercased()
+        guard let match = names.first(where: { $0.lowercased().hasPrefix(lowered) }) else { return }
         let remainder = String(match.dropFirst(prefix.count))
         guard !remainder.isEmpty else { return }
         editor.replaceCharacters(in: NSRange(location: length, length: 0), with: remainder)
         editor.setSelectedRange(NSRange(location: length, length: (remainder as NSString).length))
+    }
+
+    /// The folder names in `directory`, sorted, read once per folder while typing rather than on
+    /// every keystroke. Entry types come from the directory itself; only links are looked up.
+    private var completionCache: (directory: String, names: [String])?
+
+    private func subfolderNames(in directory: String) -> [String] {
+        if let cache = completionCache, cache.directory == directory { return cache.names }
+        var names: [String] = []
+        if let dir = opendir(directory) {
+            defer { closedir(dir) }
+            while let entry = readdir(dir) {
+                let name = withUnsafeBytes(of: entry.pointee.d_name) { raw in
+                    String(decoding: raw.prefix(Int(entry.pointee.d_namlen)), as: UTF8.self)
+                }
+                if name == "." || name == ".." { continue }
+                let type = entry.pointee.d_type
+                if type == DT_DIR {
+                    names.append(name)
+                } else if type == DT_LNK || type == DT_UNKNOWN {
+                    var isDir: ObjCBool = false
+                    if FileManager.default.fileExists(atPath: directory + name, isDirectory: &isDir), isDir.boolValue { names.append(name) }
+                }
+            }
+        }
+        names.sort { $0.localizedStandardCompare($1) == .orderedAscending }
+        completionCache = (directory, names)
+        return names
     }
 
     // MARK: Buttons and search

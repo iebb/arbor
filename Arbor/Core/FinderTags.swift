@@ -103,15 +103,27 @@ struct FinderTag: Hashable {
 enum FinderTags {
     private static let xattrName = "com.apple.metadata:_kMDItemUserTags"
 
+    /// One `getxattr` per file. Untagged files (\"no such attribute\") stop there; the slower
+    /// `tagNames` lookup is only tried on drives that don't support extended attributes at all.
     static func tags(for url: URL) -> [FinderTag] {
         guard url.isFileURL else { return [] }
-        if let rawEntries = readXattrTags(at: url) {
+        switch readXattrTags(at: url) {
+        case .entries(let rawEntries):
             return rawEntries.compactMap(FinderTag.parseXattrEntry)
+        case .none:
+            return []
+        case .unsupported:
+            if let names = (try? url.resourceValues(forKeys: [.tagNamesKey]))?.tagNames, !names.isEmpty {
+                return names.map { FinderTag(name: $0) }
+            }
+            return []
         }
-        if let names = (try? url.resourceValues(forKeys: [.tagNamesKey]))?.tagNames, !names.isEmpty {
-            return names.map { FinderTag(name: $0) }
-        }
-        return []
+    }
+
+    private enum XattrResult {
+        case entries([String])
+        case none
+        case unsupported
     }
 
     static func setTags(_ tags: [FinderTag], for url: URL) throws {
@@ -212,16 +224,19 @@ enum FinderTags {
         NotificationCenter.default.post(name: .arborFoldersChanged, object: nil, userInfo: ["folders": folders])
     }
 
-    private static func readXattrTags(at url: URL) -> [String]? {
+    private static func readXattrTags(at url: URL) -> XattrResult {
         let path = url.path
         let size = getxattr(path, xattrName, nil, 0, 0, 0)
-        guard size > 0 else { return nil }
+        if size < 0 { return errno == ENOTSUP ? .unsupported : .none }
+        guard size > 0 else { return .none }
         var data = Data(count: size)
         let read = data.withUnsafeMutableBytes { buf in
             getxattr(path, xattrName, buf.baseAddress, size, 0, 0)
         }
-        guard read > 0 else { return nil }
-        return (try? PropertyListSerialization.propertyList(from: data, options: [], format: nil)) as? [String]
+        guard read > 0,
+              let entries = (try? PropertyListSerialization.propertyList(from: data.prefix(read), options: [], format: nil)) as? [String]
+        else { return .none }
+        return .entries(entries)
     }
 
     // MARK: - Color Dot Rendering

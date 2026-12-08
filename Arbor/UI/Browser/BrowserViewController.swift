@@ -11,6 +11,13 @@ final class BrowserViewController: NSViewController {
     var location: Location { history.current }
     private(set) var rawItems: [FileItem] = []
     private(set) var items: [FileItem] = []
+    /// `items` keyed by `url.path`, for looking an item up without touching the disk.
+    private(set) var itemsByPath: [String: FileItem] = [:]
+    /// A folder read is running; refreshes asked for meanwhile are folded into one more read after it.
+    private var folderLoadInFlight = false
+    private var refreshQueued = false
+    /// The preferences that change *which* items are listed (see `preferencesChanged`).
+    private var listingSignature = BrowserViewController.currentListingSignature
     var viewSettings: FolderViewSettings
     private var loadGeneration = 0
     private var loadTask: Task<Void, Never>?
@@ -182,7 +189,7 @@ final class BrowserViewController: NSViewController {
         statusBar.onViewModeSelected = { [weak self] mode in self?.setViewMode(mode) }
         applyMenuBarVisibility()
         applyStatusBarVisibility()
-        watcher.onChange = { [weak self] in self?.reload() }
+        watcher.onChange = { [weak self] in self?.refreshContents() }
 
         let center = NotificationCenter.default
         observers.append(center.addObserver(forName: .arborPreferencesChanged, object: nil, queue: .main) { [weak self] _ in
@@ -191,7 +198,7 @@ final class BrowserViewController: NSViewController {
         observers.append(center.addObserver(forName: .arborFoldersChanged, object: nil, queue: .main) { [weak self] note in
             guard let self, let current = self.location.folderURL else { return }
             let folders = note.userInfo?["folders"] as? [URL] ?? []
-            if folders.contains(where: { $0.isSameItem(as: current) }) { self.reload() }
+            if folders.contains(where: { $0.isSameItem(as: current) }) { self.refreshContents() }
         })
         observers.append(center.addObserver(forName: .arborClipboardChanged, object: nil, queue: .main) { [weak self] _ in
             guard let self else { return }
@@ -310,6 +317,8 @@ final class BrowserViewController: NSViewController {
     func displayLocation() {
         loadTask?.cancel()
         searchTask?.cancel()
+        folderLoadInFlight = false
+        refreshQueued = false
         loadGeneration += 1
         isBusy = false
         rawItems = []
@@ -416,6 +425,16 @@ final class BrowserViewController: NSViewController {
 
     // MARK: Loading
 
+    /// Re-reads the folder after something changed in it. A paste can report hundreds of changes;
+    /// while a read is running they're folded into a single follow-up read instead of piling up.
+    func refreshContents() {
+        if case .folder = location, folderLoadInFlight {
+            refreshQueued = true
+            return
+        }
+        reload()
+    }
+
     func reload(scrollToTop: Bool = false) {
         switch location {
         case .thisMac:
@@ -427,6 +446,7 @@ final class BrowserViewController: NSViewController {
             let generation = loadGeneration
             loadTask?.cancel()
             let showHidden = Preferences.shared.showHidden
+            folderLoadInFlight = true
             let busyTimer = DispatchWorkItem { [weak self] in
                 if self?.loadGeneration == generation { self?.isBusy = true }
             }
@@ -441,6 +461,7 @@ final class BrowserViewController: NSViewController {
                 busyTimer.cancel()
                 guard let self, generation == self.loadGeneration else { return }
                 self.isBusy = false
+                self.folderLoadInFlight = false
                 switch result {
                 case .success(let loaded):
                     self.watcher.watch(url)
@@ -449,6 +470,10 @@ final class BrowserViewController: NSViewController {
                     self.applyItems(scrollToTop: scrollToTop)
                 case .failure(let error):
                     self.handleLoadFailure(url, error: error)
+                }
+                if self.refreshQueued, case .folder = self.location {
+                    self.refreshQueued = false
+                    self.reload()
                 }
             }
         case .archive(let url, let innerPath):
@@ -515,20 +540,37 @@ final class BrowserViewController: NSViewController {
         applyItems(scrollToTop: true)
         let stream = SearchService.search(root: root, query: query, options: .current)
         searchTask = Task { [weak self] in
+            // Results arrive in batches of up to 250. Showing each one at once would redraw the list
+            // hundreds of times for a big search, so they're collected and shown a few times a second
+            // (more often while there are only a few, so the first hits appear right away).
+            var pending: [FileItem] = []
+            var lastShown = Date.distantPast
             for await batch in stream {
                 guard let self, generation == self.loadGeneration, !Task.isCancelled else { return }
-                self.rawItems += batch
-                self.applyItems()
+                pending += batch
+                let interval: TimeInterval = self.rawItems.count < 500 ? 0.15 : 0.6
+                if Date().timeIntervalSince(lastShown) >= interval {
+                    self.addSearchResults(pending)
+                    pending = []
+                    lastShown = Date()
+                }
             }
             guard let self, generation == self.loadGeneration, !Task.isCancelled else { return }
             self.isBusy = false
-            self.applyItems()
+            self.addSearchResults(pending)
         }
     }
 
+    /// Adds search results: sorts just the new batch and merges it into the already sorted list.
+    private func addSearchResults(_ batch: [FileItem]) {
+        rawItems = items.merged(with: batch.sorted(by: viewSettings.sort), by: viewSettings.sort)
+        applyItems(alreadySorted: true)
+    }
+
     /// Sorts the loaded items and hands them to the current view.
-    func applyItems(scrollToTop: Bool = false) {
-        items = rawItems.sorted(by: viewSettings.sort)
+    func applyItems(scrollToTop: Bool = false, alreadySorted: Bool = false) {
+        items = alreadySorted ? rawItems : rawItems.sorted(by: viewSettings.sort)
+        itemsByPath = Dictionary(items.map { ($0.url.path, $0) }, uniquingKeysWith: { first, _ in first })
         presenter?.show(items: items, context: presentationContext(), scrollToTop: scrollToTop)
         applyPendingSelection()
 
@@ -629,13 +671,14 @@ final class BrowserViewController: NSViewController {
 
     func updateCommandStates() {
         var state = CommandState()
+        let targets = targetURLs(nil)
         state.canCreate = location.folderURL != nil
-        state.canCut = canPerform(#selector(cut(_:)))
-        state.canCopy = canPerform(#selector(copy(_:)))
-        state.canPaste = canPerform(#selector(paste(_:)))
-        state.canRename = canPerform(#selector(renameSelection(_:)))
-        state.canShare = !selectedContentItems.isEmpty
-        state.canDelete = canPerform(#selector(moveToTrash(_:)))
+        state.canCut = canPerform(#selector(cut(_:)), targets: targets)
+        state.canCopy = canPerform(#selector(copy(_:)), targets: targets)
+        state.canPaste = canPerform(#selector(paste(_:)), targets: targets)
+        state.canRename = canPerform(#selector(renameSelection(_:)), targets: targets)
+        state.canShare = !targets.isEmpty
+        state.canDelete = canPerform(#selector(moveToTrash(_:)), targets: targets)
         state.previewVisible = !previewSplitItem.isCollapsed && sidePaneMode == .preview
         state.detailsVisible = !previewSplitItem.isCollapsed && sidePaneMode == .details
         commandBar.update(state)
@@ -664,14 +707,28 @@ final class BrowserViewController: NSViewController {
         applyItems()
     }
 
+    static var currentListingSignature: String {
+        let prefs = Preferences.shared
+        let options: [FolderOption] = [.showHidden, .hideProtectedSystemFiles, .hideEmptyDrives,
+                                       .searchSystemDirectories, .searchCompressedFiles, .searchFileContents]
+        return options.map { prefs[$0] ? "1" : "0" }.joined()
+    }
+
+    /// Most settings only change how items look; those just redraw. Only settings that change which
+    /// items are listed (hidden files, protected files, search scope) read the folder again.
     private func preferencesChanged() {
-        IconCache.invalidate()
         applyMenuBarVisibility()
         applyStatusBarVisibility()
         updateChrome()
         let count = location.isThisMac ? thisMacController.itemCount : items.count
         updateSidePane(selection: selectedContentItems, totalCount: count)
-        reload()
+        let signature = Self.currentListingSignature
+        if signature != listingSignature || location.isThisMac {
+            listingSignature = signature
+            reload()
+        } else {
+            applyItems()
+        }
     }
 
     // MARK: Panes

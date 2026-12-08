@@ -62,21 +62,42 @@ enum ItemToolTip {
             return [String(localized: "Type: \(item.kind)"), String(localized: "Size: \(Format.bytes(item.size ?? 0))"), String(localized: "Date modified: \(Format.date(item.modified))")].joined(separator: "\n")
         }
         var lines = [String(localized: "Date created: \(Format.date(item.created))")]
+        // The tip is built on the main thread as the pointer rests. On a network drive every file
+        // read is a round trip (and a dead share never answers), so only the date is shown there.
+        let volumes = VolumeService.mountedVolumes()
+        if VolumeService.volume(containing: folder, in: volumes)?.isNetwork == true {
+            return lines.joined(separator: "\n")
+        }
         if includeFolderSize, let size = folderSize(folder) {
             lines.append(size.complete ? String(localized: "Size: \(Format.bytes(size.bytes))") : String(localized: "Size: more than \(Format.bytes(size.bytes))"))
         }
-        let children = ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles])) ?? [])
-            .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
+        let children = firstEntries(of: folder, limit: 64)
         if children.isEmpty {
             lines.append(String(localized: "Empty folder"))
         } else {
-            let isDir: (URL) -> Bool = { (try? $0.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true }
-            let folders = children.filter(isDir).map(\.lastPathComponent)
-            let files = children.filter { !isDir($0) }.map(\.lastPathComponent)
+            let byName: ((String, Bool), (String, Bool)) -> Bool = { $0.0.localizedStandardCompare($1.0) == .orderedAscending }
+            let folders = children.filter(\.1).sorted(by: byName).map(\.0)
+            let files = children.filter { !$0.1 }.sorted(by: byName).map(\.0)
             if !folders.isEmpty { lines.append(String(localized: "Folders: \(summary(folders))")) }
             if !files.isEmpty { lines.append(String(localized: "Files: \(summary(files))")) }
         }
         return lines.joined(separator: "\n")
+    }
+
+    /// Up to `limit` visible entries (name, is folder), read straight from the directory without a
+    /// file lookup per entry, so a folder of 50,000 files costs the same as one of 50.
+    static func firstEntries(of folder: URL, limit: Int) -> [(String, Bool)] {
+        guard let dir = opendir(folder.path) else { return [] }
+        defer { closedir(dir) }
+        var result: [(String, Bool)] = []
+        while result.count < limit, let entry = readdir(dir) {
+            let name = withUnsafeBytes(of: entry.pointee.d_name) { raw in
+                String(decoding: raw.prefix(Int(entry.pointee.d_namlen)), as: UTF8.self)
+            }
+            if name.hasPrefix(".") { continue }
+            result.append((name, entry.pointee.d_type == DT_DIR))
+        }
+        return result
     }
 
     private static func summary(_ names: [String]) -> String {

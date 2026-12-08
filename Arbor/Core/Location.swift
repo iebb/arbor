@@ -159,11 +159,20 @@ extension URL {
         }
     }
 
-    var isTrashFolder: Bool { pathKey == FileManager.default.userTrashURL.pathKey }
+    /// The path with `.`/`..` removed, worked out from the string alone (no disk access, unlike
+    /// `pathKey`). For hot paths such as command validation on a large selection.
+    var lexicalPathKey: String {
+        let path = standardized.path
+        return path.count > 1 && path.hasSuffix("/") ? String(path.dropLast()) : path
+    }
 
+    var isTrashFolder: Bool { lexicalPathKey == FileManager.trashPathKey }
+
+    /// The root of a mounted drive. Answered from a cached list of mount points (refreshed when drives
+    /// mount or unmount), so it never touches the disk.
     var isVolumeRoot: Bool {
-        if pathKey == "/" { return true }
-        return (try? resourceValues(forKeys: [.isVolumeKey]))?.isVolume ?? false
+        let key = lexicalPathKey
+        return key == "/" || VolumeService.isMountPoint(key)
     }
 
     /// Every folder between `ancestor` (exclusive) and `self` (inclusive), outermost first.
@@ -184,17 +193,21 @@ extension URL {
 extension FileManager {
     /// The user's real home folder. In the sandboxed App Store build, `realHomeDirectory`
     /// points into the app's container instead, which isn't what a file manager should show.
-    var realHomeDirectory: URL {
+    var realHomeDirectory: URL { FileManager.cachedRealHome }
+
+    /// The user's real Trash folder (`~/.Trash`), avoiding the App Sandbox container.
+    var userTrashURL: URL { FileManager.cachedTrash }
+
+    /// Looked up once: the home folder can't change while the app runs.
+    private static let cachedRealHome: URL = {
         if let entry = getpwuid(getuid()), let dir = entry.pointee.pw_dir {
             return URL(fileURLWithPath: String(cString: dir), isDirectory: true)
         }
-        return homeDirectoryForCurrentUser
-    }
-
-    /// The user's real Trash folder (`~/.Trash`), avoiding the App Sandbox container.
-    var userTrashURL: URL {
-        realHomeDirectory.appendingPathComponent(".Trash", isDirectory: true).normalizedFolder
-    }
+        return FileManager.default.homeDirectoryForCurrentUser
+    }()
+    private static let cachedTrash = cachedRealHome.appendingPathComponent(".Trash", isDirectory: true).normalizedFolder
+    static let homePathKey = cachedRealHome.lexicalPathKey
+    static let trashPathKey = cachedTrash.lexicalPathKey
 
     /// ~/Desktop, ~/Documents… in the real home folder (not the sandbox container).
     func userFolderURL(_ directory: SearchPathDirectory) -> URL? {

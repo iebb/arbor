@@ -17,8 +17,16 @@ final class TrashService {
 
     /// Fast check for whether the user's Trash contains any visible items.
     var isEmpty: Bool {
-        let contents = (try? FileManager.default.contentsOfDirectory(atPath: trashURL.path)) ?? []
-        return contents.allSatisfy { $0 == ".DS_Store" || $0 == ".localized" }
+        // Stops at the first real item instead of listing a Trash that may hold thousands.
+        guard let dir = opendir(trashURL.path) else { return true }
+        defer { closedir(dir) }
+        while let entry = readdir(dir) {
+            let name = withUnsafeBytes(of: entry.pointee.d_name) { raw in
+                String(decoding: raw.prefix(Int(entry.pointee.d_namlen)), as: UTF8.self)
+            }
+            if ![".", "..", ".DS_Store", ".localized"].contains(name) { return false }
+        }
+        return true
     }
 
     /// Remembers where a trashed item originally lived so Put Back can restore it.

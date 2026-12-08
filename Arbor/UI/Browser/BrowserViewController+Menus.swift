@@ -529,13 +529,9 @@ extension BrowserViewController {
         case .thisMac:
             entries = VolumeService.visibleVolumes().map { ($0.name, $0.url) }
         case .folder(let url):
-            let showHidden = Preferences.shared.showHidden
-            let options: FileManager.DirectoryEnumerationOptions = showHidden ? [] : [.skipsHiddenFiles]
-            let children = (try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: FileItem.resourceKeys, options: options)) ?? []
-            entries = children
-                .compactMap(FileItem.init(url:))
-                .filter(\.isFolder)
-                .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            // Only folders are looked at in detail; files are skipped after one cheap check.
+            entries = DirectoryLoader.subfoldersNow(of: url, showHidden: Preferences.shared.showHidden,
+                                                    hideProtected: Preferences.shared[.hideProtectedSystemFiles])
                 .map { ($0.name, $0.folderURL ?? $0.url) }
         case .search, .archive:
             break
@@ -549,7 +545,8 @@ extension BrowserViewController {
             let item = NSMenuItem(title: title, action: #selector(goToFolder(_:)), keyEquivalent: "")
             item.target = self
             item.representedObject = url
-            item.image = IconCache.icon(for: url).menuSized
+            // The exact icon when it's already known; otherwise the generic folder icon, without a disk read.
+            item.image = (IconCache.cachedIcon(for: url) ?? NSWorkspace.shared.icon(for: .folder)).menuSized
             if let current = self.location.scopeURL, current.isSameItem(as: url) || current.isDescendant(of: url) {
                 item.attributedTitle = NSAttributedString(string: title, attributes: [.font: NSFont.boldSystemFont(ofSize: NSFont.systemFontSize)])
             }

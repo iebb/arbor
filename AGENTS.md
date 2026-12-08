@@ -20,7 +20,7 @@ adding or removing a source file**, or the new file won't compile.
 
 ```bash
 make run        # xcodegen + Debug build + open
-make test       # unit tests (ArborTests, ~47 tests, all in ArborTests/ArborTests.swift)
+make test       # unit tests (ArborTests, 72 tests in ArborTests/)
 xcodebuild -project Arbor.xcodeproj -scheme "Arbor App Store" -configuration Release build
 build/DerivedData/Build/Products/Debug/Arbor.app/Contents/MacOS/Arbor /some/folder   # open at a folder
 ```
@@ -93,6 +93,16 @@ packaging/        homebrew/arbor.rb (cask template)
     "File Conflict" comparison, and a permanent-replace warning on drives without a Trash
     (`FileOpEngine.volumeHasTrash`, which must be given a folder on the drive).
   - Archive passwords on the tools' command lines are accepted by the maintainer as fine.
+- **Large folders stay fast** (`ArborTests/PerformanceTests.swift`; checked by hand on 20,000 files):
+  - Code that runs per selected item or per redraw (command validation, menus, `isTrashFolder`,
+    `isVolumeRoot`) must not touch the disk: use `lexicalPathKey`, the cached home/Trash paths,
+    `VolumeService.isMountPoint` and `knownItem(for:)` (the loaded `FileItem`) instead of `pathKey` or
+    `FileItem(url:)`.
+  - Watcher events and folder-change notifications go through `refreshContents()`, which runs at most one
+    load at a time plus one queued follow-up. A preference change reloads only when `listingSignature`
+    (what decides which files are listed) changed; otherwise it re-presents the items it has.
+  - Search results are merged into the sorted list (`merged(with:by:)`), never re-sorted per batch.
+  - Thumbnail requests return a `Ticket`; cells cancel it when reused or scrolled away.
 - **Explorer keys** are handled by an app-level key monitor only when no text field is editing.
 - **Settings** are `FolderOption` cases (raw value = UserDefaults key). Folder Options edits a draft
   and applies on OK/Apply. Option changes post `.arborPreferencesChanged`.

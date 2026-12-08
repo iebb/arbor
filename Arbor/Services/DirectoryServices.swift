@@ -19,11 +19,31 @@ enum DirectoryLoader {
     }
 
     /// Child folders only, sorted naturally — what the navigation tree shows.
+    ///
+    /// Only folders (and links that might point to folders) get a full `FileItem`; plain files are
+    /// dropped after one cheap check, so expanding a folder of 10,000 photos lists 0 photos.
     static func subfolders(of url: URL, showHidden: Bool) async -> [FileItem] {
-        let items = (try? await load(url, showHidden: showHidden)) ?? []
-        return items
-            .filter(\.isFolder)
-            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        let hideProtected = Preferences.shared[.hideProtectedSystemFiles]
+        return await Task.detached(priority: .userInitiated) {
+            subfoldersNow(of: url, showHidden: showHidden, hideProtected: hideProtected)
+        }.value
+    }
+
+    /// Synchronous form for callers already off the main thread or needing a quick, bounded list.
+    static func subfoldersNow(of url: URL, showHidden: Bool, hideProtected: Bool, limit: Int = .max) -> [FileItem] {
+        let keys: [URLResourceKey] = [.isDirectoryKey, .isPackageKey, .isSymbolicLinkKey, .isAliasFileKey]
+        let urls = (try? FileManager().contentsOfDirectory(at: url, includingPropertiesForKeys: keys, options: showHidden ? [] : [.skipsHiddenFiles])) ?? []
+        var folders: [FileItem] = []
+        for child in urls {
+            if showHidden && hideProtected && ProtectedFiles.isProtected(child) { continue }
+            guard let values = try? child.resourceValues(forKeys: Set(keys)) else { continue }
+            let mightBeFolder = (values.isDirectory == true && values.isPackage != true)
+                || values.isSymbolicLink == true || values.isAliasFile == true
+            guard mightBeFolder, let item = FileItem(url: child), item.isFolder else { continue }
+            folders.append(item)
+            if folders.count >= limit { break }
+        }
+        return folders.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 }
 
@@ -93,11 +113,22 @@ final class DirectoryWatcher {
         source = nil
     }
 
+    private var burstStarted: Date?
+
+    /// Waits for 0.25 s of quiet before reporting a change. While changes keep arriving (a big paste
+    /// into this folder), it still reports at most once every 1.5 s so the view keeps up without
+    /// re-reading the folder on every file.
     private func scheduleChange() {
         pending?.cancel()
-        let work = DispatchWorkItem { [weak self] in self?.onChange?() }
+        let now = Date()
+        if burstStarted == nil { burstStarted = now }
+        let delay: TimeInterval = now.timeIntervalSince(burstStarted ?? now) > 1.5 ? 0 : 0.25
+        let work = DispatchWorkItem { [weak self] in
+            self?.burstStarted = nil
+            self?.onChange?()
+        }
         pending = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2, execute: work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
     }
 
     deinit { source?.cancel() }
@@ -408,7 +439,10 @@ enum SearchService {
                     return
                 }
 
-                // Fallback / supplement: direct filesystem walk.
+                // Fallback / supplement: direct filesystem walk. After Spotlight has run, the walk only has
+                // to look at what Spotlight can't see: hidden items and the insides of ZIP files.
+                let supplementOnly = indexed && !parsed.textQuery.isEmpty
+                let rootPrefix = root.path.hasSuffix("/") ? root.path : root.path + "/"
                 var enumerationOptions: FileManager.DirectoryEnumerationOptions = [.skipsPackageDescendants]
                 if !options.showHidden { enumerationOptions.insert(.skipsHiddenFiles) }
                 let keys = FileItem.resourceKeys + [.fileSizeKey]
@@ -433,6 +467,12 @@ enum SearchService {
                         enumerator.skipDescendants()
                         continue
                     }
+                    if supplementOnly {
+                        let relative = url.path.hasPrefix(rootPrefix) ? String(url.path.dropFirst(rootPrefix.count)) : url.lastPathComponent
+                        let hidden = relative.hasPrefix(".") || relative.contains("/.")
+                        let zip = options.includeCompressedFiles && url.pathExtension.lowercased() == "zip"
+                        if !(hidden && options.showHidden) && !zip { continue }
+                    }
                     let key = url.pathKey
                     if seen.contains(key) { continue }
                     let textMatch = parsed.textQuery.isEmpty || matches(url, matcher: matcher, options: options)
@@ -452,6 +492,8 @@ enum SearchService {
         }
     }
 
+    /// Runs the Spotlight query asynchronously and hands results over while it's still gathering,
+    /// so the first matches show up at once instead of after the whole index has been searched.
     private static func runSpotlight(
         root: URL,
         predicate: String,
@@ -464,21 +506,24 @@ enum SearchService {
     ) {
         guard let mdQuery = MDQueryCreate(kCFAllocatorDefault, predicate as CFString, nil, nil) else { return }
         MDQuerySetSearchScope(mdQuery, [root.path] as CFArray, 0)
-        guard MDQueryExecute(mdQuery, CFOptionFlags(kMDQuerySynchronous.rawValue)) else { return }
-        let count = MDQueryGetResultCount(mdQuery)
+        // Asynchronous: results are delivered through this thread's run loop, which is spun below.
+        guard MDQueryExecute(mdQuery, 0) else { return }
+        defer { MDQueryStop(mdQuery) }
+
         var batch: [FileItem] = []
         var lastFlush = Date()
-        for index in 0..<count {
-            if flag.isCancelled { break }
-            guard let raw = MDQueryGetResultAtIndex(mdQuery, index) else { continue }
+        var processed = 0
+
+        func take(_ index: Int) {
+            guard let raw = MDQueryGetResultAtIndex(mdQuery, index) else { return }
             let mdItem = Unmanaged<MDItem>.fromOpaque(raw).takeUnretainedValue()
-            guard let path = MDItemCopyAttribute(mdItem, kMDItemPath) as? String else { continue }
+            guard let path = MDItemCopyAttribute(mdItem, kMDItemPath) as? String else { return }
             let url = URL(fileURLWithPath: path)
             let key = url.pathKey
-            if seen.contains(key) { continue }
-            if !skipped.isEmpty, skipped.contains(where: { key == $0 || key.hasPrefix($0 + "/") }) { continue }
-            if options.hideProtected, ProtectedFiles.isProtected(url) { continue }
-            if !options.showHidden, isPathHidden(url, below: root) { continue }
+            if seen.contains(key) { return }
+            if !skipped.isEmpty, skipped.contains(where: { key == $0 || key.hasPrefix($0 + "/") }) { return }
+            if options.hideProtected, ProtectedFiles.isProtected(url) { return }
+            if !options.showHidden, isPathHidden(url, below: root) { return }
             if let item = FileItem(url: url), parsed.matchesFilters(item) {
                 seen.insert(key)
                 batch.append(item)
@@ -488,6 +533,25 @@ enum SearchService {
                 batch = []
                 lastFlush = Date()
             }
+        }
+
+        while !flag.isCancelled {
+            let complete = MDQueryIsGatheringComplete(mdQuery)
+            // Freeze the result list while reading it; new results are appended after `processed`.
+            MDQueryDisableUpdates(mdQuery)
+            let count = MDQueryGetResultCount(mdQuery)
+            while processed < count, !flag.isCancelled {
+                take(processed)
+                processed += 1
+            }
+            MDQueryEnableUpdates(mdQuery)
+            if complete { break }
+            CFRunLoopRunInMode(.defaultMode, 0.15, true)
+        }
+        // A final pass in case Spotlight reordered results while gathering (already-seen ones are skipped).
+        if !flag.isCancelled {
+            MDQueryDisableUpdates(mdQuery)
+            for index in 0..<MDQueryGetResultCount(mdQuery) where !flag.isCancelled { take(index) }
         }
         if !batch.isEmpty { yield(batch) }
     }
@@ -569,7 +633,24 @@ enum VolumeService {
     ]
     private static var cached: (volumes: [VolumeInfo], at: Date)?
 
-    static func invalidateCache() { cached = nil }
+    private static let mountLock = NSLock()
+    private static var mountPoints: Set<String>?
+
+    static func invalidateCache() {
+        cached = nil
+        mountLock.withLock { mountPoints = nil }
+    }
+
+    /// Whether `pathKey` (lexical form) is where a drive is mounted. Safe from any thread.
+    static func isMountPoint(_ pathKey: String) -> Bool {
+        mountLock.withLock {
+            if mountPoints == nil {
+                let urls = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: nil, options: []) ?? []
+                mountPoints = Set(urls.map(\.lexicalPathKey))
+            }
+            return mountPoints?.contains(pathKey) ?? false
+        }
+    }
 
     static func mountedVolumes(forceRefresh: Bool = false) -> [VolumeInfo] {
         if !forceRefresh, let cached, Date().timeIntervalSince(cached.at) < 10 {
@@ -605,8 +686,10 @@ enum VolumeService {
     }
 
     /// Drives shown on This Mac and in the tree. "Hide empty drives" hides removable drives with nothing on them.
-    static func visibleVolumes() -> [VolumeInfo] {
-        let volumes = mountedVolumes(forceRefresh: true)
+    /// Uses the cached list (refreshed every 10 s and whenever a drive mounts or unmounts), so a
+    /// right-click or a tree expansion never waits on a slow or dead network drive.
+    static func visibleVolumes(forceRefresh: Bool = false) -> [VolumeInfo] {
+        let volumes = mountedVolumes(forceRefresh: forceRefresh)
         guard Preferences.shared[.hideEmptyDrives] else { return volumes }
         return volumes.filter { volume in
             guard volume.isEjectable else { return true }
@@ -625,7 +708,11 @@ enum VolumeService {
 /// File icons and Quick Look thumbnails, cached.
 /// `fastIcon(for:)` returns immediately without disk I/O; `loadIcon(for:completion:)` resolves the exact file icon asynchronously.
 enum IconCache {
-    private static let cache = NSCache<NSString, NSImage>()
+    private static let cache: NSCache<NSString, NSImage> = {
+        let cache = NSCache<NSString, NSImage>()
+        cache.countLimit = 4000
+        return cache
+    }()
     private static let typeCache = NSCache<NSString, NSImage>()
     private static let queue = DispatchQueue(label: "io.github.iebb.arbor.icons", qos: .userInitiated)
 

@@ -483,21 +483,31 @@ final class IconGridViewController: NSViewController, ItemPresenter, NSCollectio
 
         // "Always show icons, never thumbnails" turns previews off; otherwise media gets a thumbnail,
         // optionally badged with the app icon ("Display file icon on thumbnails").
+        // A reused cell no longer wants the thumbnail it asked for before.
+        ThumbnailProvider.shared.cancel(view.thumbnailTicket)
+        view.thumbnailTicket = nil
         guard metrics.iconSize >= 48, !display.alwaysShowIcons, ThumbnailProvider.wantsThumbnail(file) else { return }
-        let badge = display.fileIconOnThumbnails ? NSWorkspace.shared.urlForApplication(toOpen: file.url).map { NSWorkspace.shared.icon(forFile: $0.path) } : nil
+        let badge = display.fileIconOnThumbnails ? ThumbnailProvider.shared.appBadge(for: file.contentType) : nil
         if let thumbnail = ThumbnailProvider.shared.cachedThumbnail(for: file.url, size: metrics.iconSize) {
             view.hasThumbnail = true
             view.imageView.image = thumbnail
             view.badgeView.image = badge
         } else {
             let scale = self.view.window?.backingScaleFactor ?? 2
-            ThumbnailProvider.shared.requestThumbnail(for: file.url, size: metrics.iconSize, scale: scale) { [weak view] image in
+            view.thumbnailTicket = ThumbnailProvider.shared.requestThumbnail(for: file.url, size: metrics.iconSize, scale: scale) { [weak view] image in
                 guard let view, view.representedURL?.isSameItem(as: file.url) == true else { return }
                 view.hasThumbnail = true
                 view.imageView.image = image
                 view.badgeView.image = badge
             }
         }
+    }
+
+    func collectionView(_ collectionView: NSCollectionView, didEndDisplaying item: NSCollectionViewItem, forRepresentedObjectAt indexPath: IndexPath) {
+        // Scrolled out of view: stop making its thumbnail.
+        guard let view = (item as? IconItem)?.itemView else { return }
+        ThumbnailProvider.shared.cancel(view.thumbnailTicket)
+        view.thumbnailTicket = nil
     }
 
     func collectionView(_ collectionView: NSCollectionView, didSelectItemsAt indexPaths: Set<IndexPath>) {
@@ -662,6 +672,7 @@ final class IconItemView: NSView {
 
     var style: Style = .grid { didSet { applyStyle(); needsLayout = true } }
     var iconSize: CGFloat = 96 { didSet { needsLayout = true } }
+    var thumbnailTicket: ThumbnailProvider.Ticket?
     var representedURL: URL?
     var isSelected = false { didSet { needsDisplay = true; updateDecorations() } }
     var isHighlighted = false { didSet { needsDisplay = true } }
