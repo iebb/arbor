@@ -264,6 +264,13 @@ extension BrowserViewController: NSMenuItemValidation {
         NSWorkspace.shared.open(urls, withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
     }
 
+    @objc func runService(_ sender: NSMenuItem) {
+        guard let payload = sender.representedObject as? ([URL], FileService) else { return }
+        if !MacServices.perform(payload.1, with: payload.0) {
+            FileOperationService.shared.showAlert(message: String(localized: "Arbor couldn't run “\(payload.1.title)”."), info: nil, window: view.window)
+        }
+    }
+
     // MARK: Clipboard
 
     @objc func copy(_ sender: Any?) {

@@ -47,6 +47,8 @@ extension BrowserViewController {
             FileClipboard.shared.cancelCut()
         case (KeyCode.f2, []):
             renameSelection(nil)
+        case (KeyCode.f10, [.shift]) where inContent:
+            showContextMenuFromKeyboard()
         case (KeyCode.d, [.option]), (KeyCode.f4, [.option]):
             focusAddressBar(nil)
         case (KeyCode.left, [.option]):

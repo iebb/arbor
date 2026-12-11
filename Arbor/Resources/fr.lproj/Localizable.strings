@@ -363,6 +363,14 @@
 "TAR.XZ Archive (.tar.xz)" = "Archive TAR.XZ (.tar.xz)";
 "TAR Archive (.tar)" = "Archive TAR (.tar)";
 "Compress to" = "Compresser en";
+"Arbor couldn't run “%@”." = "Arbor n’a pas pu exécuter « %@ ».";
+"Full menu, Services grouped" = "Menu complet, services regroupés";
+"Full menu, Services listed" = "Menu complet, services listés";
+"Short menu with Show more options" = "Menu court avec Afficher plus d’options";
+"Show more options" = "Afficher plus d’options";
+"Layout:" = "Disposition :";
+"Right-click menu" = "Menu contextuel";
+"Open with and Services come from the apps installed on this Mac. Hold ⌥ while right-clicking, or press Shift+F10, for the full menu." = "Ouvrir avec et les services proviennent des apps installées sur ce Mac. Maintenez ⌥ en faisant un clic droit, ou appuyez sur Maj+F10, pour le menu complet.";
 "Extract Here" = "Extraire ici";
 "Extract to…" = "Extraire vers…";
 "Extract…" = "Extraire…";

@@ -86,6 +86,14 @@
 "Compact view" = "Compacte weergave";
 "Compress" = "Comprimeren";
 "Compress to" = "Comprimeren naar";
+"Arbor couldn't run “%@”." = "Arbor kan “%@” niet uitvoeren.";
+"Full menu, Services grouped" = "Volledig menu, diensten gegroepeerd";
+"Full menu, Services listed" = "Volledig menu, diensten los";
+"Short menu with Show more options" = "Kort menu met Meer opties weergeven";
+"Show more options" = "Meer opties weergeven";
+"Layout:" = "Indeling:";
+"Right-click menu" = "Rechtsklikmenu";
+"Open with and Services come from the apps installed on this Mac. Hold ⌥ while right-clicking, or press Shift+F10, for the full menu." = "Openen met en diensten komen van de apps die op deze Mac zijn geïnstalleerd. Houd ⌥ ingedrukt bij het rechtsklikken, of druk op Shift+F10, voor het volledige menu.";
 "Compress to ZIP File" = "Comprimeren naar ZIP-bestand";
 "Compress to ZIP file" = "Comprimeren naar ZIP-bestand";
 "Compressed (zipped) Folder" = "Gecomprimeerde (gezipte) map";

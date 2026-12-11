@@ -363,6 +363,14 @@
 "TAR.XZ Archive (.tar.xz)" = "TAR.XZ 아카이브 (.tar.xz)";
 "TAR Archive (.tar)" = "TAR 아카이브 (.tar)";
 "Compress to" = "압축 형식";
+"Arbor couldn't run “%@”." = "Arbor에서 “%@”을(를) 실행할 수 없습니다.";
+"Full menu, Services grouped" = "전체 메뉴, 서비스 묶기";
+"Full menu, Services listed" = "전체 메뉴, 서비스 나열";
+"Short menu with Show more options" = "짧은 메뉴와 추가 옵션 표시";
+"Show more options" = "추가 옵션 표시";
+"Layout:" = "레이아웃:";
+"Right-click menu" = "오른쪽 클릭 메뉴";
+"Open with and Services come from the apps installed on this Mac. Hold ⌥ while right-clicking, or press Shift+F10, for the full menu." = "연결 프로그램과 서비스는 이 Mac에 설치된 앱에서 제공됩니다. 전체 메뉴를 보려면 ⌥ 키를 누른 채 오른쪽 클릭하거나 Shift+F10을 누르세요.";
 "Extract Here" = "여기에 압축 풀기";
 "Extract to…" = "다른 위치에 압축 풀기…";
 "Extract…" = "압축 풀기…";

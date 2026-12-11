@@ -11,10 +11,93 @@ extension BrowserViewController {
         return item
     }
 
+    // MARK: Menu style
+
+    /// The compact (Windows 11) menu is skipped when ⌥ is held, as Explorer's Shift+right-click does.
+    private var wantsCompactMenu: Bool {
+        Preferences.shared.contextMenuStyle == .compact && NSApp.currentEvent?.modifierFlags.contains(.option) != true
+    }
+
+    /// Keeps Windows 11's short-menu commands from `full` and adds "Show more options".
+    private func compactMenu(from full: NSMenu, urls: [URL]?) -> NSMenu {
+        let rows = full.items.map {
+            ContextMenuModel.Row(action: $0.action.map(NSStringFromSelector), identifier: $0.identifier?.rawValue, isSeparator: $0.isSeparatorItem)
+        }
+        let keep = ContextMenuModel.compactRows(rows)
+        let items = full.items
+        full.removeAllItems()
+        let menu = NSMenu()
+        for index in keep { menu.addItem(items[index]) }
+        menu.addItem(.separator())
+        let more = NSMenuItem(title: String(localized: "Show more options"), action: #selector(showMoreOptions(_:)), keyEquivalent: functionKey(NSF10FunctionKey))
+        more.keyEquivalentModifierMask = [.shift]
+        more.target = self
+        more.image = NSImage.symbol("ellipsis.circle")
+        more.representedObject = urls
+        menu.addItem(more)
+        return menu
+    }
+
+    /// Re-opens the full menu where the short one was, after the short one has closed.
+    @objc func showMoreOptions(_ sender: NSMenuItem) {
+        let urls = sender.representedObject as? [URL] ?? []
+        DispatchQueue.main.async { [weak self] in
+            guard let self, let window = self.view.window else { return }
+            let items = urls.isEmpty ? [] : self.targetItems(sender)
+            let menu = items.isEmpty ? self.fullBackgroundMenu() : self.fullItemMenu(for: items)
+            let point = self.view.convert(window.convertPoint(fromScreen: NSEvent.mouseLocation), from: nil)
+            menu.popUp(positioning: nil, at: point, in: self.view)
+        }
+    }
+
+    /// Shift+F10: the full menu for the selection (or the folder), at the top of the folder view.
+    func showContextMenuFromKeyboard() {
+        guard let presenter else { return }
+        let items = selectedContentItems
+        let menu = items.isEmpty ? fullBackgroundMenu() : fullItemMenu(for: items)
+        let keyView = presenter.keyView
+        let visible = keyView.visibleRect
+        menu.popUp(positioning: nil, at: NSPoint(x: visible.minX + 40, y: visible.minY + 40), in: keyView)
+    }
+
+    /// Services and Quick Actions installed apps offer for `urls`: one "Services" submenu, or listed directly.
+    private func addServices(for urls: [URL], to menu: NSMenu) {
+        let services = MacServices.services(for: urls)
+        guard !services.isEmpty else { return }
+        let entries = services.map { service -> NSMenuItem in
+            let entry = NSMenuItem(title: service.title, action: #selector(runService(_:)), keyEquivalent: "")
+            entry.target = self
+            entry.representedObject = (urls, service)
+            entry.image = NSWorkspace.shared.icon(forFile: service.providerURL.path).menuSized
+            return entry
+        }
+        switch ContextMenuModel.servicePlacement(for: Preferences.shared.contextMenuStyle) {
+        case .submenu:
+            let item = NSMenuItem(title: String(localized: "Services"), action: nil, keyEquivalent: "")
+            item.image = NSImage.symbol("gearshape.2")
+            let submenu = NSMenu()
+            entries.forEach(submenu.addItem)
+            item.submenu = submenu
+            menu.addItem(item)
+        case .inline:
+            menu.addItem(.separator())
+            entries.forEach(menu.addItem)
+            menu.addItem(.separator())
+        }
+    }
+
     // MARK: Item context menu
 
     func itemMenu(for items: [FileItem]) -> NSMenu {
         guard !items.isEmpty else { return backgroundMenu() }
+        let full = fullItemMenu(for: items)
+        // Archive entries and the Trash have short menus already.
+        let isSpecial = items.allSatisfy(\.isArchiveEntry) || location.isTrash || items.allSatisfy { $0.url.parentFolder.isTrashFolder }
+        return wantsCompactMenu && !isSpecial ? compactMenu(from: full, urls: items.map(\.url)) : full
+    }
+
+    func fullItemMenu(for items: [FileItem]) -> NSMenu {
+        guard !items.isEmpty else { return fullBackgroundMenu() }
         let urls = items.map(\.url)
         let menu = NSMenu()
         let single = items.count == 1 ? items[0] : nil
@@ -63,6 +146,7 @@ extension BrowserViewController {
             menu.addItem(menuItem(String(localized: "Extract Here"), #selector(extractHere(_:)), symbol: "tray.and.arrow.down", urls: urls))
             menu.addItem(menuItem(String(localized: "Extract to…"), #selector(extractToFolder(_:)), symbol: "folder.badge.plus", urls: urls))
         }
+        addServices(for: urls, to: menu)
         if allImages {
             menu.addItem(.separator())
             menu.addItem(menuItem(String(localized: "Rotate right"), #selector(rotateImageRight(_:)), symbol: "rotate.right", urls: urls))
@@ -83,7 +167,9 @@ extension BrowserViewController {
 
         let picker = NSSharingServicePicker(items: urls)
         sharePicker = picker
-        menu.addItem(picker.standardShareMenuItem)
+        let share = picker.standardShareMenuItem
+        share.identifier = NSUserInterfaceItemIdentifier("share")
+        menu.addItem(share)
         menu.addItem(compressMenuItem(for: urls))
         menu.addItem(sendToMenuItem(for: urls))
         if location.folderURL != nil {
@@ -110,6 +196,7 @@ extension BrowserViewController {
         menu.addItem(menuItem(String(localized: "Delete"), #selector(moveToTrash(_:)), symbol: "trash", key: "\u{8}", urls: urls))
         menu.addItem(.separator())
         menu.addItem(menuItem(String(localized: "Properties"), #selector(showProperties(_:)), symbol: "info.circle", key: "i", urls: urls))
+        menu.removeExtraSeparators()
         return menu
     }
 
@@ -171,6 +258,7 @@ extension BrowserViewController {
 
     private func compressMenuItem(for urls: [URL]) -> NSMenuItem {
         let item = NSMenuItem(title: String(localized: "Compress to"), action: nil, keyEquivalent: "")
+        item.identifier = NSUserInterfaceItemIdentifier("compressTo")
         item.image = NSImage.symbol("doc.zipper")
         let submenu = NSMenu()
         let advanced = menuItem(String(localized: "Add to archive…"), #selector(addToArchive(_:)), symbol: "slider.horizontal.3", urls: urls)
@@ -211,6 +299,7 @@ extension BrowserViewController {
 
     private func openWithItem(for urls: [URL]) -> NSMenuItem {
         let item = NSMenuItem(title: String(localized: "Open with"), action: nil, keyEquivalent: "")
+        item.identifier = NSUserInterfaceItemIdentifier("openWith")
         item.image = NSImage.symbol("square.grid.3x3.square")
         let submenu = NSMenu()
         if let first = urls.first {
@@ -243,12 +332,20 @@ extension BrowserViewController {
     // MARK: Background context menu
 
     func backgroundMenu() -> NSMenu {
+        let full = fullBackgroundMenu()
+        let isSpecial = location.isTrash || { if case .archive = location { return true }; return false }()
+        return wantsCompactMenu && !isSpecial ? compactMenu(from: full, urls: nil) : full
+    }
+
+    func fullBackgroundMenu() -> NSMenu {
         let menu = NSMenu()
         let viewItem = NSMenuItem(title: String(localized: "View"), action: nil, keyEquivalent: "")
+        viewItem.identifier = NSUserInterfaceItemIdentifier("view")
         viewItem.image = NSImage.symbol("square.grid.2x2")
         viewItem.submenu = viewMenu()
         menu.addItem(viewItem)
         let sortItem = NSMenuItem(title: String(localized: "Sort by"), action: nil, keyEquivalent: "")
+        sortItem.identifier = NSUserInterfaceItemIdentifier("sortBy")
         sortItem.image = NSImage.symbol("arrow.up.arrow.down")
         sortItem.submenu = sortMenu()
         menu.addItem(sortItem)
@@ -292,6 +389,7 @@ extension BrowserViewController {
 
         if location.folderURL != nil {
             let newItem = NSMenuItem(title: String(localized: "New"), action: nil, keyEquivalent: "")
+            newItem.identifier = NSUserInterfaceItemIdentifier("new")
             newItem.image = NSImage.symbol("plus.circle")
             newItem.submenu = newMenu()
             menu.addItem(newItem)
@@ -301,9 +399,11 @@ extension BrowserViewController {
         if let folder = location.folderURL {
             menu.addItem(menuItem(String(localized: "Open in Terminal"), #selector(openInTerminal(_:)), symbol: "terminal"))
             menu.addItem(menuItem(String(localized: "Show in Finder"), #selector(showInFinder(_:)), symbol: "macwindow", urls: [folder]))
+            addServices(for: [folder], to: menu)
             menu.addItem(.separator())
             menu.addItem(menuItem(String(localized: "Properties"), #selector(showProperties(_:)), symbol: "info.circle", key: "i", urls: [folder]))
         }
+        menu.removeExtraSeparators()
         return menu
     }
 
@@ -553,5 +653,16 @@ extension BrowserViewController {
             menu.addItem(item)
         }
         return menu
+    }
+}
+
+private extension NSMenu {
+    /// Drops leading, trailing and back-to-back separators left by optional sections.
+    func removeExtraSeparators() {
+        var previousWasSeparator = true
+        for item in items {
+            if item.isSeparatorItem, previousWasSeparator { removeItem(item) } else { previousWasSeparator = item.isSeparatorItem }
+        }
+        if let last = items.last, last.isSeparatorItem { removeItem(last) }
     }
 }
