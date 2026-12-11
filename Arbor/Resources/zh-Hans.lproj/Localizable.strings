@@ -290,7 +290,9 @@
 "Unspecified" = "未指定";
 "Up" = "上移";
 "Up to parent folder (⌥↑)" = "上移到父文件夹 (⌥↑)";
-"Use Arbor to Open Folders" = "使用 Arbor 打开文件夹";
+"Make Arbor the Default" = "将 Arbor 设为默认";
+"“Show in Finder” in other apps currently opens %@." = "其他应用中的“在访达中显示”当前会打开 %@。";
+"macOS keeps Finder for the Desktop and the Dock, and recent versions don't let another app open folders." = "macOS 在桌面和程序坞中仍使用访达，较新的版本不允许其他应用打开文件夹。";
 "Use Backspace to go back (otherwise it deletes)" = "使用 Backspace 键返回上一级 (否则删除)";
 "Use check boxes to select items" = "使用复选框以选择项";
 "Use smb://, afp://, nfs://, ftp:// or webdav://, or \\\\server\\share." = "请使用 smb://、afp://、nfs://、ftp://、webdav:// 或 \\\\server\\share。";

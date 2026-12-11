@@ -446,7 +446,9 @@
 "Unspecified" = "Ospecificerad";
 "Up" = "Upp";
 "Up to parent folder (⌥↑)" = "Upp till överordnad mapp (⌥↑)";
-"Use Arbor to Open Folders" = "Använd Arbor för att öppna mappar";
+"Make Arbor the Default" = "Gör Arbor till standard";
+"“Show in Finder” in other apps currently opens %@." = "”Show in Finder” i andra appar öppnar just nu %@.";
+"macOS keeps Finder for the Desktop and the Dock, and recent versions don't let another app open folders." = "macOS behåller Finder för skrivbordet och Dock, och nyare versioner låter inte en annan app öppna mappar.";
 "Use Backspace to go back (otherwise it deletes)" = "Använd backsteg för att gå tillbaka (annars tas objekt bort)";
 "Use check boxes to select items" = "Använd kryssrutor för att markera objekt";
 "Use smb://, afp://, nfs://, ftp:// or webdav://, or \\\\server\\share." = "Använd smb://, afp://, nfs://, ftp:// eller webdav://, eller \\\\server\\resurs.";

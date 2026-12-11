@@ -498,6 +498,19 @@ final class GroupingTests: XCTestCase {
     }
 }
 
+final class DefaultFileManagerTests: XCTestCase {
+    func testRefusalsAndDontChangeAreNotReported() {
+        let refused = NSError(domain: NSCocoaErrorDomain, code: 256, userInfo: [NSUnderlyingErrorKey: NSError(domain: NSOSStatusErrorDomain, code: -50)])
+        XCTAssertTrue(DefaultFileManager.isQuiet(refused))
+        XCTAssertTrue(DefaultFileManager.isQuiet(CocoaError(.userCancelled)))
+        XCTAssertFalse(DefaultFileManager.isQuiet(CocoaError(.fileNoSuchFile)))
+    }
+
+    func testAppNamesDropTheAppExtension() {
+        XCTAssertEqual(DefaultFileManager.displayName(of: DefaultFileManager.finder), "Finder")
+    }
+}
+
 final class NetworkLocationTests: XCTestCase {
     func testServerAddresses() {
         XCTAssertEqual(NetworkLocations.normalizedURL("\\\\nas\\Share\\Photos")?.absoluteString, "smb://nas/Share/Photos")

@@ -290,7 +290,9 @@
 "Unspecified" = "指定なし";
 "Up" = "上へ";
 "Up to parent folder (⌥↑)" = "1 つ上のフォルダーへ (⌥↑)";
-"Use Arbor to Open Folders" = "Arbor でフォルダーを開く";
+"Make Arbor the Default" = "Arbor を既定にする";
+"“Show in Finder” in other apps currently opens %@." = "ほかのアプリの「Finder に表示」は現在 %@ で開きます。";
+"macOS keeps Finder for the Desktop and the Dock, and recent versions don't let another app open folders." = "デスクトップと Dock では macOS は Finder を使い続けます。最近のバージョンでは、ほかのアプリでフォルダーを開くようには変更できません。";
 "Use Backspace to go back (otherwise it deletes)" = "Backspace キーで戻る (オフのときは削除)";
 "Use check boxes to select items" = "チェック ボックスを使用して項目を選択する";
 "Use smb://, afp://, nfs://, ftp:// or webdav://, or \\\\server\\share." = "smb://、afp://、nfs://、ftp://、webdav:// または \\\\server\\share の形式で入力してください。";

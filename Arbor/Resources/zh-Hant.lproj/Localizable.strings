@@ -315,7 +315,9 @@
 "Unspecified" = "未指定";
 "Up" = "向上一層";
 "Up to parent folder (⌥↑)" = "移至上層資料夾 (⌥↑)";
-"Use Arbor to Open Folders" = "使用 Arbor 開啟資料夾";
+"Make Arbor the Default" = "將 Arbor 設為預設";
+"“Show in Finder” in other apps currently opens %@." = "其他 App 中的「在 Finder 中顯示」目前會打開 %@。";
+"macOS keeps Finder for the Desktop and the Dock, and recent versions don't let another app open folders." = "macOS 在桌面和 Dock 中仍使用 Finder，較新的版本不允許其他 App 打開檔案夾。";
 "Use Backspace to go back (otherwise it deletes)" = "使用 Backspace 鍵返回上一頁 (否則刪除)";
 "Use check boxes to select items" = "使用核取方塊選取項目";
 "Use smb://, afp://, nfs://, ftp:// or webdav://, or \\\\server\\share." = "請使用 smb://、afp://、nfs://、ftp://、webdav:// 或 \\\\server\\share。";

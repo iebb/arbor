@@ -315,7 +315,9 @@
 "Unspecified" = "Non spécifié";
 "Up" = "Monter";
 "Up to parent folder (⌥↑)" = "Remonter au dossier parent (⌥↑)";
-"Use Arbor to Open Folders" = "Utiliser Arbor pour ouvrir les dossiers";
+"Make Arbor the Default" = "Faire d’Arbor l’app par défaut";
+"“Show in Finder” in other apps currently opens %@." = "« Show in Finder » dans les autres apps ouvre actuellement %@.";
+"macOS keeps Finder for the Desktop and the Dock, and recent versions don't let another app open folders." = "macOS garde Finder pour le bureau et le Dock, et les versions récentes ne laissent pas une autre app ouvrir les dossiers.";
 "Use Backspace to go back (otherwise it deletes)" = "Utiliser Retour arrière pour revenir (sinon supprime)";
 "Use check boxes to select items" = "Utiliser des cases à cocher pour sélectionner des éléments";
 "Use smb://, afp://, nfs://, ftp:// or webdav://, or \\\\server\\share." = "Utilisez smb://, afp://, nfs://, ftp:// ou webdav://, ou \\\\serveur\\partage.";

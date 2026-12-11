@@ -446,7 +446,9 @@
 "Unspecified" = "Niet opgegeven";
 "Up" = "Omhoog";
 "Up to parent folder (⌥↑)" = "Naar bovenliggende map (⌥↑)";
-"Use Arbor to Open Folders" = "Arbor gebruiken om mappen te openen";
+"Make Arbor the Default" = "Maak Arbor de standaard";
+"“Show in Finder” in other apps currently opens %@." = "‘Show in Finder’ in andere apps opent nu %@.";
+"macOS keeps Finder for the Desktop and the Dock, and recent versions don't let another app open folders." = "macOS houdt Finder voor het bureaublad en het Dock, en recente versies laten geen andere app mappen openen.";
 "Use Backspace to go back (otherwise it deletes)" = "Backspace gebruiken om terug te gaan (anders verwijderen)";
 "Use check boxes to select items" = "Selectievakjes gebruiken om items te selecteren";
 "Use smb://, afp://, nfs://, ftp:// or webdav://, or \\\\server\\share." = "Gebruik smb://, afp://, nfs://, ftp:// of webdav://, of \\\\server\\share.";
