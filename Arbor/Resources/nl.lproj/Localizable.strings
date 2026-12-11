@@ -544,3 +544,4 @@
 "Redoing %@" = "%@ opnieuw";
 "Moving %@ from %@ to %@" = "%@ verplaatsen van %@ naar %@";
 "Copying %@ from %@ to %@" = "%@ kopiëren van %@ naar %@";
+"%@ (default)" = "%@ (standaard)";

@@ -544,3 +544,4 @@
 "Redoing %@" = "Gör om %@";
 "Moving %@ from %@ to %@" = "Flyttar %@ från %@ till %@";
 "Copying %@ from %@ to %@" = "Kopierar %@ från %@ till %@";
+"%@ (default)" = "%@ (standard)";

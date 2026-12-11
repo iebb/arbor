@@ -650,3 +650,25 @@ final class ArchiveAndTemplateTests: XCTestCase {
         }
     }
 }
+
+final class OpenWithTests: XCTestCase {
+    func testMergePutsTheDefaultFirstThenAppsByName() {
+        let url = { (name: String) in URL(fileURLWithPath: "/Applications/\(name).app") }
+        let entries = OpenWithService.merge(
+            defaultApp: url("TextEdit"),
+            registered: [url("Zed"), url("BBEdit"), url("TextEdit"), url("Arbor")],
+            excluding: url("Arbor")
+        )
+        XCTAssertEqual(entries.map { OpenWithService.displayName(of: $0.appURL) }, ["TextEdit", "BBEdit", "Zed"])
+        XCTAssertEqual(entries.map(\.role), [.defaultApp, .suggested, .suggested])
+    }
+
+    func testMergeListsEachAppOnce() {
+        let entries = OpenWithService.merge(
+            defaultApp: nil,
+            registered: [URL(fileURLWithPath: "/Applications/Code.app"), URL(fileURLWithPath: "/Users/me/Applications/Code.app")],
+            excluding: nil
+        )
+        XCTAssertEqual(entries.count, 1)
+    }
+}

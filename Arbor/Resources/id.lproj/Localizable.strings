@@ -544,3 +544,4 @@
 "Redoing %@" = "Mengulangi %@";
 "Moving %@ from %@ to %@" = "Memindahkan %@ dari %@ ke %@";
 "Copying %@ from %@ to %@" = "Menyalin %@ dari %@ ke %@";
+"%@ (default)" = "%@ (default)";

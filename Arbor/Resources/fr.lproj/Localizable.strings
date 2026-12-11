@@ -544,3 +544,4 @@
 "Redoing %@" = "Rétablissement de %@";
 "Moving %@ from %@ to %@" = "Déplacement de %@ de %@ vers %@";
 "Copying %@ from %@ to %@" = "Copie de %@ de %@ vers %@";
+"%@ (default)" = "%@ (par défaut)";
