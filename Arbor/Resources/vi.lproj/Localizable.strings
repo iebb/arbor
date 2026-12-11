@@ -85,6 +85,14 @@
 "Compact view" = "Dạng xem thu gọn";
 "Compress" = "Nén";
 "Compress to" = "Nén thành";
+"Arbor couldn't run “%@”." = "Arbor không thể chạy “%@”.";
+"Full menu, Services grouped" = "Menu đầy đủ, nhóm dịch vụ";
+"Full menu, Services listed" = "Menu đầy đủ, liệt kê dịch vụ";
+"Short menu with Show more options" = "Menu ngắn với Hiện thêm tùy chọn";
+"Show more options" = "Hiện thêm tùy chọn";
+"Layout:" = "Bố cục:";
+"Right-click menu" = "Menu chuột phải";
+"Open with and Services come from the apps installed on this Mac. Hold ⌥ while right-clicking, or press Shift+F10, for the full menu." = "Mở bằng và Dịch vụ đến từ các ứng dụng được cài trên máy Mac này. Giữ ⌥ khi bấm chuột phải, hoặc nhấn Shift+F10, để xem menu đầy đủ.";
 "Compress to ZIP File" = "Nén thành tệp ZIP";
 "Compress to ZIP file" = "Nén thành tệp ZIP";
 "Compressed (zipped) Folder" = "Thư mục nén (zip)";

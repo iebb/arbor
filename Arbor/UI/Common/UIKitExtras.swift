@@ -260,6 +260,7 @@ enum KeyCode {
     static let f4: UInt16 = 118
     static let f5: UInt16 = 96
     static let f6: UInt16 = 97
+    static let f10: UInt16 = 109
     static let d: UInt16 = 2
     static let x: UInt16 = 7
     static let c: UInt16 = 8

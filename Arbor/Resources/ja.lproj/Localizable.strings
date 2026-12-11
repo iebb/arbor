@@ -363,6 +363,14 @@
 "TAR.XZ Archive (.tar.xz)" = "TAR.XZ アーカイブ (.tar.xz)";
 "TAR Archive (.tar)" = "TAR アーカイブ (.tar)";
 "Compress to" = "圧縮先";
+"Arbor couldn't run “%@”." = "“%@” を実行できませんでした。";
+"Full menu, Services grouped" = "完全なメニュー (サービスをまとめる)";
+"Full menu, Services listed" = "完全なメニュー (サービスを並べる)";
+"Short menu with Show more options" = "短いメニューと [その他のオプションを確認]";
+"Show more options" = "その他のオプションを確認";
+"Layout:" = "レイアウト:";
+"Right-click menu" = "右クリック メニュー";
+"Open with and Services come from the apps installed on this Mac. Hold ⌥ while right-clicking, or press Shift+F10, for the full menu." = "[プログラムから開く] とサービスは、この Mac にインストールされているアプリから提供されます。完全なメニューを表示するには、⌥ を押しながら右クリックするか、Shift+F10 を押します。";
 "Extract Here" = "ここに展開";
 "Extract to…" = "指定フォルダーに展開…";
 "Extract…" = "展開…";

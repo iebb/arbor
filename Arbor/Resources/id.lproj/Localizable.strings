@@ -85,6 +85,14 @@
 "Compact view" = "Tampilan ringkas";
 "Compress" = "Kompres";
 "Compress to" = "Kompres ke";
+"Arbor couldn't run “%@”." = "Arbor tidak dapat menjalankan “%@”.";
+"Full menu, Services grouped" = "Menu lengkap, layanan dikelompokkan";
+"Full menu, Services listed" = "Menu lengkap, layanan dicantumkan";
+"Short menu with Show more options" = "Menu singkat dengan Tampilkan opsi lainnya";
+"Show more options" = "Tampilkan opsi lainnya";
+"Layout:" = "Tata letak:";
+"Right-click menu" = "Menu klik kanan";
+"Open with and Services come from the apps installed on this Mac. Hold ⌥ while right-clicking, or press Shift+F10, for the full menu." = "Buka dengan dan Layanan berasal dari aplikasi yang terinstal di Mac ini. Tahan ⌥ saat klik kanan, atau tekan Shift+F10, untuk menu lengkap.";
 "Compress to ZIP File" = "Kompres ke File ZIP";
 "Compress to ZIP file" = "Kompres ke file ZIP";
 "Compressed (zipped) Folder" = "Folder Terkompresi (zip)";

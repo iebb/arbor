@@ -383,6 +383,80 @@ final class FolderMergeTests: XCTestCase {
     }
 }
 
+final class MacServicesTests: XCTestCase {
+    private let provider = URL(fileURLWithPath: "/tmp/Extract with 7z.workflow")
+    private let contexts: Set<String> = ["*", "com.apple.finder", "io.github.iebb.arbor"]
+
+    func testServicesForTheFileManagerAreKept() {
+        let entry: [String: Any] = [
+            "NSMenuItem": ["default": "Extract with 7z"],
+            "NSMessage": "runWorkflowAsService",
+            "NSRequiredContext": ["NSApplicationIdentifier": "com.apple.finder"],
+            "NSSendFileTypes": ["public.archive"],
+        ]
+        let service = MacServices.parse(entry, bundleID: "x", providerURL: provider, allowedContexts: contexts)
+        XCTAssertEqual(service?.title, "Extract with 7z")
+        XCTAssertEqual(service?.accepts([.zip]), true)
+        XCTAssertEqual(service?.accepts([.zip, .plainText]), false)
+    }
+
+    func testServicesLimitedToOtherAppsOrTextAreDropped() {
+        let otherApp: [String: Any] = [
+            "NSMenuItem": ["default": "Send to Tab"], "NSMessage": "send",
+            "NSRequiredContext": [["NSApplicationIdentifier": ["com.example.browser"]]],
+            "NSSendFileTypes": ["public.item"],
+        ]
+        XCTAssertNil(MacServices.parse(otherApp, bundleID: "x", providerURL: provider, allowedContexts: contexts))
+        let textOnly: [String: Any] = ["NSMenuItem": ["default": "Look Up"], "NSMessage": "lookUp", "NSSendTypes": ["NSStringPboardType"]]
+        XCTAssertNil(MacServices.parse(textOnly, bundleID: "x", providerURL: provider, allowedContexts: contexts))
+        let noName: [String: Any] = ["NSMessage": "x", "NSSendFileTypes": ["public.item"]]
+        XCTAssertNil(MacServices.parse(noName, bundleID: "x", providerURL: provider, allowedContexts: contexts))
+    }
+
+    func testFileNameServicesAcceptAnything() {
+        let entry: [String: Any] = ["NSMenuItem": ["default": "Tools/New Tab Here"], "NSMessage": "openTab", "NSSendTypes": ["NSFilenamesPboardType"]]
+        let service = MacServices.parse(entry, bundleID: "x", providerURL: provider, allowedContexts: contexts)
+        XCTAssertEqual(service?.title, "New Tab Here")
+        XCTAssertEqual(service?.accepts([.folder, .png]), true)
+    }
+
+    func testServicesTurnedOffInSystemSettingsAreFound() {
+        let status: [String: Any] = [
+            "a - Off - run": ["enabled_context_menu": false, "enabled_services_menu": true],
+            "b - On - run": ["enabled_context_menu": true],
+            "c - Unknown - run": ["presentation_modes": [:]],
+        ]
+        XCTAssertEqual(MacServices.disabledServiceKeys(status: status), ["a - Off - run"])
+        XCTAssertEqual(MacServices.statusKey(bundleID: "a", serviceName: "Off", message: "run"), "a - Off - run")
+    }
+
+}
+
+final class ContextMenuLayoutTests: XCTestCase {
+    func testServicePlacementFollowsTheStyle() {
+        XCTAssertEqual(ContextMenuModel.servicePlacement(for: .grouped), .submenu)
+        XCTAssertEqual(ContextMenuModel.servicePlacement(for: .classic), .inline)
+        XCTAssertEqual(ContextMenuModel.servicePlacement(for: .compact), .submenu)
+    }
+
+    func testCompactMenuKeepsWindows11Commands() {
+        typealias Row = ContextMenuModel.Row
+        let rows: [Row] = [
+            Row(action: "openSelection:"), Row(identifier: "openWith"), Row(identifier: "services"),
+            Row(isSeparator: true),
+            Row(action: "rotateImageRight:"),
+            Row(isSeparator: true),
+            Row(action: "cut:"), Row(action: "copy:"),
+            Row(isSeparator: true),
+            Row(identifier: "share"), Row(identifier: "tags"),
+            Row(isSeparator: true), Row(isSeparator: true),
+            Row(action: "showProperties:"),
+            Row(isSeparator: true),
+        ]
+        XCTAssertEqual(ContextMenuModel.compactRows(rows), [0, 1, 5, 6, 7, 8, 9, 12, 13])
+    }
+}
+
 final class GroupingTests: XCTestCase {
     private func item(_ name: String, folder: Bool = false, size: Int64? = nil, modified: Date? = nil, kind: String = "File") -> FileItem {
         FileItem(url: URL(fileURLWithPath: "/tmp/\(name)"), name: name, isDirectory: folder, isPackage: false,

@@ -85,6 +85,14 @@
 "Compact view" = "มุมมองกะทัดรัด";
 "Compress" = "บีบอัด";
 "Compress to" = "บีบอัดเป็น";
+"Arbor couldn't run “%@”." = "Arbor ไม่สามารถเรียกใช้ “%@” ได้";
+"Full menu, Services grouped" = "เมนูเต็ม รวมบริการไว้ด้วยกัน";
+"Full menu, Services listed" = "เมนูเต็ม แสดงบริการทีละรายการ";
+"Short menu with Show more options" = "เมนูสั้นพร้อม แสดงตัวเลือกเพิ่มเติม";
+"Show more options" = "แสดงตัวเลือกเพิ่มเติม";
+"Layout:" = "เค้าโครง:";
+"Right-click menu" = "เมนูคลิกขวา";
+"Open with and Services come from the apps installed on this Mac. Hold ⌥ while right-clicking, or press Shift+F10, for the full menu." = "เปิดด้วย และบริการ มาจากแอปที่ติดตั้งใน Mac เครื่องนี้ กด ⌥ ค้างไว้ขณะคลิกขวา หรือกด Shift+F10 เพื่อดูเมนูเต็ม";
 "Compress to ZIP File" = "บีบอัดเป็นไฟล์ ZIP";
 "Compress to ZIP file" = "บีบอัดเป็นไฟล์ ZIP";
 "Compressed (zipped) Folder" = "โฟลเดอร์บีบอัด (zip)";

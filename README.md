@@ -93,6 +93,7 @@ Switching from Windows to macOS often means relearning decades of file-managemen
 - **True Cut, Copy & Paste** — Works with Finder through the system clipboard; cut items are dimmed until pasted (press `Esc` to cancel). Supports **Paste alias** and `name - Copy.ext` naming when pasting in place.
 - **Smart conflict handling & folder merge** — Replace, Skip, or Keep Both with *Do this for all*. Existing folders can be merged (asks once at the top level; nested folders merge silently and only prompt on clashing files).
 - **Drag and drop** — Same volume moves, different volume copies; hold `⌥` to copy or `⌘` to move. Works within Arbor, across tabs/panes, onto Trash in the sidebar, and with Finder.
+- **Services from installed apps** — The right-click menu has a **Services ▸** submenu with the file Services and Automator Quick Actions that installed apps and your own workflows offer for the selection (compare tools, terminals, archivers…), including ones Apple limits to Finder, since Arbor stands in for Finder. Services turned off in System Settings › Keyboard › Keyboard Shortcuts › Services are hidden, and newly installed ones appear within 30 seconds. Finder extensions (such as Dropbox or OneDrive menus) only run inside Finder, so they can't appear. Choose the menu layout in Folder Options › View: a full menu with Services grouped (default), a full menu with Services listed one by one, or Windows 11's short menu with **Show more options**. `⌥`-right-click or `⇧F10` always opens the full menu.
 - **Inline & batch rename** — `F2` or slow second click selects only the base name. Select multiple items and rename one to generate `Holiday (1).jpg`, `Holiday (2).jpg`… Warns before changing a visible extension.
 - **Smart `New ▸` menu** — Always-available Text, Markdown, Rich Text, Shell Script, and ZIP Archive templates, plus auto-detected Word, Excel, PowerPoint, LibreOffice, and WPS templates shown only when installed, and custom user templates in `~/Library/Application Support/Arbor/Templates/`.
 - **Built-in 7z, ZIP & TAR archive manager** — Double-click `.zip`, `.7z`, `.tar.gz`, `.tar.bz2`, `.tar.xz`, or `.tar` archives to browse inside as folders with Spacebar Quick Look and single-entry extraction. Compress with quick formats or a 7-Zip–style **Add to Archive…** dialog (compression level, LZMA2/PPMd, solid archives, split volumes, metadata exclusion, and AES-256 encryption).
@@ -131,6 +132,7 @@ Explorer shortcuts work alongside standard Mac shortcuts (on a Mac keyboard, Alt
 | Search | `F3` | `⌘F` |
 | Refresh | `F5` | `⌘R` |
 | Properties | `⌥Enter` | `⌘I` |
+| Full right-click menu | `⇧F10` | `⌥`-right-click |
 | Preview pane | `⌥P` | `⌥⌘P` |
 | Details pane | `⌥⇧P` | `⇧⌥⌘P` |
 | Dual-Pane / switch pane focus | `F6` | `⌥⌘2` |

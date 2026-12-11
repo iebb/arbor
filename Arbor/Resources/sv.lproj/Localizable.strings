@@ -85,6 +85,14 @@
 "Compact view" = "Kompakt vy";
 "Compress" = "Komprimera";
 "Compress to" = "Komprimera till";
+"Arbor couldn't run “%@”." = "Arbor kunde inte köra ”%@”.";
+"Full menu, Services grouped" = "Fullständig meny, tjänster grupperade";
+"Full menu, Services listed" = "Fullständig meny, tjänster listade";
+"Short menu with Show more options" = "Kort meny med Visa fler alternativ";
+"Show more options" = "Visa fler alternativ";
+"Layout:" = "Layout:";
+"Right-click menu" = "Högerklicksmeny";
+"Open with and Services come from the apps installed on this Mac. Hold ⌥ while right-clicking, or press Shift+F10, for the full menu." = "Öppna med och tjänster kommer från apparna som är installerade på den här datorn. Håll ned ⌥ när du högerklickar, eller tryck på Skift+F10, för hela menyn.";
 "Compress to ZIP File" = "Komprimera till ZIP-fil";
 "Compress to ZIP file" = "Komprimera till ZIP-fil";
 "Compressed (zipped) Folder" = "Komprimerad (zippad) mapp";

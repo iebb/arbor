@@ -363,6 +363,14 @@
 "TAR.XZ Archive (.tar.xz)" = "TAR.XZ 压缩包 (.tar.xz)";
 "TAR Archive (.tar)" = "TAR 压缩包 (.tar)";
 "Compress to" = "压缩为";
+"Arbor couldn't run “%@”." = "Arbor 无法运行“%@”。";
+"Full menu, Services grouped" = "完整菜单,服务归为一组";
+"Full menu, Services listed" = "完整菜单,逐项列出服务";
+"Short menu with Show more options" = "简短菜单,带“显示更多选项”";
+"Show more options" = "显示更多选项";
+"Layout:" = "布局:";
+"Right-click menu" = "右键菜单";
+"Open with and Services come from the apps installed on this Mac. Hold ⌥ while right-clicking, or press Shift+F10, for the full menu." = "“打开方式”和“服务”来自这台 Mac 上安装的应用。右键点按时按住 ⌥,或按 Shift+F10,可显示完整菜单。";
 "Extract Here" = "解压到当前位置";
 "Extract to…" = "解压到…";
 "Extract…" = "解压…";

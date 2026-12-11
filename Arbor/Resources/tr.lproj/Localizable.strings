@@ -85,6 +85,14 @@
 "Compact view" = "Sıkıştırılmış görünüm";
 "Compress" = "Sıkıştır";
 "Compress to" = "Şuraya sıkıştır";
+"Arbor couldn't run “%@”." = "Arbor “%@” eylemini çalıştıramadı.";
+"Full menu, Services grouped" = "Tam menü, hizmetler gruplu";
+"Full menu, Services listed" = "Tam menü, hizmetler listeli";
+"Short menu with Show more options" = "Daha fazla seçenek göster içeren kısa menü";
+"Show more options" = "Daha fazla seçenek göster";
+"Layout:" = "Düzen:";
+"Right-click menu" = "Sağ tıklama menüsü";
+"Open with and Services come from the apps installed on this Mac. Hold ⌥ while right-clicking, or press Shift+F10, for the full menu." = "Birlikte aç ve Hizmetler bu Mac'te yüklü uygulamalardan gelir. Tam menü için sağ tıklarken ⌥ tuşunu basılı tutun veya Shift+F10'a basın.";
 "Compress to ZIP File" = "ZIP Dosyasına Sıkıştır";
 "Compress to ZIP file" = "ZIP dosyasına sıkıştır";
 "Compressed (zipped) Folder" = "Sıkıştırılmış (zip) Klasör";

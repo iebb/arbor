@@ -85,6 +85,14 @@
 "Compact view" = "عرض مضغوط";
 "Compress" = "ضغط";
 "Compress to" = "ضغط إلى";
+"Arbor couldn't run “%@”." = "تعذّر على Arbor تشغيل “%@”.";
+"Full menu, Services grouped" = "القائمة الكاملة، الخدمات مجمّعة";
+"Full menu, Services listed" = "القائمة الكاملة، الخدمات مدرجة";
+"Short menu with Show more options" = "قائمة قصيرة مع عرض المزيد من الخيارات";
+"Show more options" = "عرض المزيد من الخيارات";
+"Layout:" = "التخطيط:";
+"Right-click menu" = "قائمة النقر بزر الماوس الأيمن";
+"Open with and Services come from the apps installed on this Mac. Hold ⌥ while right-clicking, or press Shift+F10, for the full menu." = "تأتي فتح باستخدام والخدمات من التطبيقات المثبتة على هذا الـ Mac. اضغط ⌥ أثناء النقر بزر الماوس الأيمن أو اضغط Shift+F10 للحصول على القائمة الكاملة.";
 "Compress to ZIP File" = "ضغط إلى ملف ZIP";
 "Compress to ZIP file" = "ضغط إلى ملف ZIP";
 "Compressed (zipped) Folder" = "مجلد مضغوط (zip)";
