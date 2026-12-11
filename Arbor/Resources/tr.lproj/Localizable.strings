@@ -71,7 +71,6 @@
 "Checksums" = "Sağlama Toplamları";
 "Choose a destination folder for “%@”" = "“%@” için bir hedef klasör seçin";
 "Choose a different shortcut." = "Farklı bir kısayol seçin.";
-"Choose an app to open “%@”" = "“%@” öğesini açmak için bir uygulama seçin";
 "Choose another app…" = "Başka bir uygulama seç…";
 "Clear" = "Temizle";
 "Clear Arbor history" = "Arbor geçmişini temizle";
@@ -544,3 +543,16 @@
 "Redoing %@" = "%@ yineleniyor";
 "Moving %@ from %@ to %@" = "%@ %@ konumundan %@ konumuna taşınıyor";
 "Copying %@ from %@ to %@" = "%@ %@ konumundan %@ konumuna kopyalanıyor";
+"%@ (default)" = "%@ (varsayılan)";
+"How do you want to open “%@”?" = "“%@” öğesini nasıl açmak istiyorsunuz?";
+"How do you want to open these items?" = "Bu öğeleri nasıl açmak istiyorsunuz?";
+"Search apps" = "Uygulamalarda ara";
+"Look for another app on this Mac…" = "Bu Mac'te başka bir uygulama ara…";
+"Pinned" = "Sabitlenenler";
+"Suggested" = "Önerilenler";
+"Other apps" = "Diğer uygulamalar";
+"Unpin" = "Sabitlemeyi kaldır";
+"Pin to the top of Open with" = "Birlikte aç listesinin en üstüne sabitle";
+"Show in Open with" = "Birlikte aç listesinde göster";
+"Hide from Open with" = "Birlikte aç listesinden gizle";
+"Choose" = "Seç";

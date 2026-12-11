@@ -71,7 +71,6 @@
 "Checksums" = "Kontrollsummor";
 "Choose a destination folder for “%@”" = "Välj en målmapp för ”%@”";
 "Choose a different shortcut." = "Välj ett annat kortkommando.";
-"Choose an app to open “%@”" = "Välj en app för att öppna ”%@”";
 "Choose another app…" = "Välj en annan app…";
 "Clear" = "Rensa";
 "Clear Arbor history" = "Rensa Arbor-historik";
@@ -544,3 +543,16 @@
 "Redoing %@" = "Gör om %@";
 "Moving %@ from %@ to %@" = "Flyttar %@ från %@ till %@";
 "Copying %@ from %@ to %@" = "Kopierar %@ från %@ till %@";
+"%@ (default)" = "%@ (standard)";
+"How do you want to open “%@”?" = "Hur vill du öppna ”%@”?";
+"How do you want to open these items?" = "Hur vill du öppna de här objekten?";
+"Search apps" = "Sök efter appar";
+"Look for another app on this Mac…" = "Leta efter en annan app på den här datorn…";
+"Pinned" = "Fästa";
+"Suggested" = "Föreslagna";
+"Other apps" = "Andra appar";
+"Unpin" = "Lossa";
+"Pin to the top of Open with" = "Fäst överst i Öppna med";
+"Show in Open with" = "Visa i Öppna med";
+"Hide from Open with" = "Dölj från Öppna med";
+"Choose" = "Välj";
