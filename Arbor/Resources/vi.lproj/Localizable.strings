@@ -544,3 +544,4 @@
 "Redoing %@" = "Đang làm lại %@";
 "Moving %@ from %@ to %@" = "Đang di chuyển %@ từ %@ đến %@";
 "Copying %@ from %@ to %@" = "Đang sao chép %@ từ %@ đến %@";
+"%@ (default)" = "%@ (mặc định)";

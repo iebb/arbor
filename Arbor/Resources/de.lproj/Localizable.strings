@@ -544,3 +544,4 @@
 "Redoing %@" = "%@ wird wiederholt";
 "Moving %@ from %@ to %@" = "%@ werden von %@ nach %@ verschoben";
 "Copying %@ from %@ to %@" = "%@ werden von %@ nach %@ kopiert";
+"%@ (default)" = "%@ (Standard)";

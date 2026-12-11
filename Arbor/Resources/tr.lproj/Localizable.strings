@@ -544,3 +544,4 @@
 "Redoing %@" = "%@ yineleniyor";
 "Moving %@ from %@ to %@" = "%@ %@ konumundan %@ konumuna taşınıyor";
 "Copying %@ from %@ to %@" = "%@ %@ konumundan %@ konumuna kopyalanıyor";
+"%@ (default)" = "%@ (varsayılan)";
