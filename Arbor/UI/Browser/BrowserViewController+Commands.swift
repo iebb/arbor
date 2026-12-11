@@ -258,6 +258,13 @@ extension BrowserViewController: NSMenuItemValidation {
         OpenWithPickerWindowController.present(for: urls, over: view.window)
     }
 
+    /// ⌥-double-click on a folder: open it in the app pinned first for folders, or browse into it.
+    func openFolderInPinnedApp(_ item: FileItem) {
+        let pinned = OpenWithService.pins.apps(.pinned, for: OpenWithTypeKey.folder).lazy.compactMap(OpenWithService.resolve).first
+        guard let folder = item.folderURL, let app = pinned else { return open([item]) }
+        NSWorkspace.shared.open([folder], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
+    }
+
     // MARK: Clipboard
 
     @objc func copy(_ sender: Any?) {

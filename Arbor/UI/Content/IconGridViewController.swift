@@ -79,8 +79,13 @@ final class IconGridViewController: NSViewController, ItemPresenter, NSCollectio
         collectionView.setDraggingSourceOperationMask([.copy, .move, .generic, .link], forLocal: true)
         collectionView.onDoubleClick = { [weak self] indexPath in
             guard let self, self.items.indices.contains(self.flat(indexPath)) else { return }
+            let clicked = self.items[self.flat(indexPath)]
+            if NSEvent.modifierFlags.contains(.option), clicked.isFolder, !clicked.isArchiveEntry {
+                self.delegate?.presenter(self, openWithPinnedApp: clicked)
+                return
+            }
             let selection = self.selectedItems
-            self.delegate?.presenter(self, open: selection.isEmpty ? [self.items[self.flat(indexPath)]] : selection)
+            self.delegate?.presenter(self, open: selection.isEmpty ? [clicked] : selection)
         }
         collectionView.onMiddleClick = { [weak self] indexPath in
             guard let self, self.items.indices.contains(self.flat(indexPath)) else { return }

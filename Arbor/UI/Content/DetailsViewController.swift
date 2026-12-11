@@ -372,6 +372,10 @@ final class DetailsViewController: NSViewController, ItemPresenter, NSTableViewD
         guard !context.display.singleClickToOpen else { return }  // the first click already opened it
         let row = tableView.clickedRow
         guard let clicked = item(row) else { return }
+        if NSEvent.modifierFlags.contains(.option), clicked.isFolder, !clicked.isArchiveEntry {
+            delegate?.presenter(self, openWithPinnedApp: clicked)
+            return
+        }
         delegate?.presenter(self, open: selectedItems.isEmpty ? [clicked] : selectedItems)
     }
 
