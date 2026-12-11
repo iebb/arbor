@@ -208,14 +208,19 @@ extension BrowserViewController {
         return item
     }
 
-    /// Open with for files, folders or both: the macOS default, then the apps that tell macOS they
-    /// open these items.
+    /// Open with for files, folders or both: pinned apps, the macOS default, then the apps that tell
+    /// macOS they open these items. "Choose another app…" opens the picker.
     private func openWithItem(for urls: [URL]) -> NSMenuItem {
         let item = NSMenuItem(title: String(localized: "Open with"), action: nil, keyEquivalent: "")
         item.image = NSImage.symbol("square.grid.3x3.square")
         let submenu = NSMenu()
-        let entries = OpenWithService.entries(for: urls).prefix(16)
-        for entry in entries {
+        var previous: OpenWithService.Entry.Role?
+        for entry in OpenWithService.entries(for: urls).prefix(16) {
+            if previous == nil, entry.role == .pinned {
+                submenu.addItem(.sectionHeader(title: String(localized: "Pinned")))
+            } else if previous == .pinned, entry.role != .pinned {
+                submenu.addItem(.separator())
+            }
             var title = OpenWithService.displayName(of: entry.appURL)
             if entry.role == .defaultApp { title = String(localized: "\(title) (default)") }
             let app = NSMenuItem(title: title, action: #selector(openWithApplication(_:)), keyEquivalent: "")
@@ -223,13 +228,10 @@ extension BrowserViewController {
             app.representedObject = [entry.appURL] + urls
             app.image = NSWorkspace.shared.icon(forFile: entry.appURL.path).menuSized
             submenu.addItem(app)
-            if entry.role == .defaultApp, entries.count > 1 { submenu.addItem(.separator()) }
+            previous = entry.role
         }
-        if !entries.isEmpty { submenu.addItem(.separator()) }
-        let other = NSMenuItem(title: String(localized: "Choose another app…"), action: #selector(openWithOtherApplication(_:)), keyEquivalent: "")
-        other.target = self
-        other.representedObject = urls
-        submenu.addItem(other)
+        if previous != nil { submenu.addItem(.separator()) }
+        submenu.addItem(menuItem(String(localized: "Choose another app…"), #selector(showOpenWithPicker(_:)), urls: urls))
         item.submenu = submenu
         return item
     }

@@ -71,7 +71,6 @@
 "Checksums" = "Tổng kiểm tra";
 "Choose a destination folder for “%@”" = "Chọn thư mục đích cho “%@”";
 "Choose a different shortcut." = "Chọn một phím tắt khác.";
-"Choose an app to open “%@”" = "Chọn ứng dụng để mở “%@”";
 "Choose another app…" = "Chọn ứng dụng khác…";
 "Clear" = "Xóa";
 "Clear Arbor history" = "Xóa lịch sử Arbor";
@@ -545,3 +544,15 @@
 "Moving %@ from %@ to %@" = "Đang di chuyển %@ từ %@ đến %@";
 "Copying %@ from %@ to %@" = "Đang sao chép %@ từ %@ đến %@";
 "%@ (default)" = "%@ (mặc định)";
+"How do you want to open “%@”?" = "Bạn muốn mở “%@” bằng cách nào?";
+"How do you want to open these items?" = "Bạn muốn mở các mục này bằng cách nào?";
+"Search apps" = "Tìm ứng dụng";
+"Look for another app on this Mac…" = "Tìm ứng dụng khác trên máy Mac này…";
+"Pinned" = "Đã ghim";
+"Suggested" = "Đề xuất";
+"Other apps" = "Ứng dụng khác";
+"Unpin" = "Bỏ ghim";
+"Pin to the top of Open with" = "Ghim lên đầu Mở bằng";
+"Show in Open with" = "Hiện trong Mở bằng";
+"Hide from Open with" = "Ẩn khỏi Mở bằng";
+"Choose" = "Chọn";

@@ -46,7 +46,6 @@
 "Change the layout" = "レイアウトを変更";
 "Check the spelling and try again." = "名前を確認してから、もう一度やり直してください。";
 "Choose a different shortcut." = "別のショートカットを選択してください。";
-"Choose an app to open “%@”" = "“%@” を開くアプリを選択してください";
 "Choose another app…" = "別のアプリを選択…";
 "Clear" = "消去";
 "Clear Arbor history" = "Arbor の履歴を消去する";
@@ -547,3 +546,15 @@
 "Moving %@ from %@ to %@" = "%@を %@ から %@ に移動しています";
 "Copying %@ from %@ to %@" = "%@を %@ から %@ にコピーしています";
 "%@ (default)" = "%@ (既定)";
+"How do you want to open “%@”?" = "“%@” をどのように開きますか?";
+"How do you want to open these items?" = "これらの項目をどのように開きますか?";
+"Search apps" = "アプリを検索";
+"Look for another app on this Mac…" = "この Mac で別のアプリを探す…";
+"Pinned" = "ピン留め";
+"Suggested" = "おすすめ";
+"Other apps" = "その他のアプリ";
+"Unpin" = "ピン留めを外す";
+"Pin to the top of Open with" = "[プログラムから開く] の先頭にピン留め";
+"Show in Open with" = "[プログラムから開く] に表示";
+"Hide from Open with" = "[プログラムから開く] から非表示";
+"Choose" = "選択";

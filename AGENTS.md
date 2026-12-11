@@ -112,7 +112,8 @@ packaging/        homebrew/arbor.rb (cask template)
 - **No special knowledge of any app.** Right-click actions come only from what installed apps declare to
   macOS (Launch Services document types for Open with). Don't add app names, bundle IDs or app-specific
   menus. `OpenWithService` builds the Open with list; keep its decisions in pure functions like `merge` so
-  they stay unit-tested.
+  they stay unit-tested. Pinned and hidden apps are kept per type key (lowercased extension, type
+  identifier without one, `folder`) in `OpenWithPins`, matched by bundle ID so they survive an app moving.
 - **Localization:** wrap every visible string in `String(localized:)` and add it to
   `Arbor/Resources/ja.lproj/Localizable.strings`. Keys use `%@` for String values and `%lld` for
   integers (match what Swift generates); reorder with `%1$@`. Japanese follows Windows 11 Explorer's

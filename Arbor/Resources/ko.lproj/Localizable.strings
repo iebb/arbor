@@ -49,7 +49,6 @@
 "Check for Updates…" = "업데이트 확인…";
 "Check the spelling and try again." = "철자를 확인하고 다시 시도하세요.";
 "Choose a different shortcut." = "다른 단축키를 선택하세요.";
-"Choose an app to open “%@”" = "“%@”을(를) 열 앱 선택";
 "Choose another app…" = "다른 앱 선택…";
 "Clear" = "지우기";
 "Clear Arbor history" = "Arbor 기록 지우기";
@@ -545,3 +544,15 @@
 "Moving %@ from %@ to %@" = "%@을(를) %@에서 %@(으)로 이동하는 중";
 "Copying %@ from %@ to %@" = "%@을(를) %@에서 %@(으)로 복사하는 중";
 "%@ (default)" = "%@ (기본값)";
+"How do you want to open “%@”?" = "“%@”을(를) 어떻게 여시겠습니까?";
+"How do you want to open these items?" = "이 항목을 어떻게 여시겠습니까?";
+"Search apps" = "앱 검색";
+"Look for another app on this Mac…" = "이 Mac에서 다른 앱 찾기…";
+"Pinned" = "고정됨";
+"Suggested" = "추천";
+"Other apps" = "다른 앱";
+"Unpin" = "고정 해제";
+"Pin to the top of Open with" = "연결 프로그램 맨 위에 고정";
+"Show in Open with" = "연결 프로그램에 표시";
+"Hide from Open with" = "연결 프로그램에서 숨기기";
+"Choose" = "선택";

@@ -49,7 +49,6 @@
 "Check for Updates…" = "Verifica aggiornamenti…";
 "Check the spelling and try again." = "Controlla l'ortografia e riprova.";
 "Choose a different shortcut." = "Scegli un'altra abbreviazione.";
-"Choose an app to open “%@”" = "Scegli un'app per aprire “%@”";
 "Choose another app…" = "Scegli un'altra app…";
 "Clear" = "Cancella";
 "Clear Arbor history" = "Cancella cronologia di Arbor";
@@ -545,3 +544,15 @@
 "Moving %@ from %@ to %@" = "Spostamento di %@ da %@ a %@";
 "Copying %@ from %@ to %@" = "Copia di %@ da %@ a %@";
 "%@ (default)" = "%@ (predefinita)";
+"How do you want to open “%@”?" = "Come vuoi aprire “%@”?";
+"How do you want to open these items?" = "Come vuoi aprire questi elementi?";
+"Search apps" = "Cerca app";
+"Look for another app on this Mac…" = "Cerca un’altra app su questo Mac…";
+"Pinned" = "Fissate";
+"Suggested" = "Suggerite";
+"Other apps" = "Altre app";
+"Unpin" = "Sblocca";
+"Pin to the top of Open with" = "Fissa in cima ad Apri con";
+"Show in Open with" = "Mostra in Apri con";
+"Hide from Open with" = "Nascondi da Apri con";
+"Choose" = "Scegli";
