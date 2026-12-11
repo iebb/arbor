@@ -439,7 +439,9 @@
 "Unspecified" = "Belirtilmemiş";
 "Up" = "Yukarı";
 "Up to parent folder (⌥↑)" = "Üst klasöre çık (⌥↑)";
-"Use Arbor to Open Folders" = "Klasörleri Açmak İçin Arbor'ı Kullan";
+"Make Arbor the Default" = "Arbor’u Varsayılan Yap";
+"“Show in Finder” in other apps currently opens %@." = "Diğer uygulamalardaki “Show in Finder” şu anda %@ uygulamasını açıyor.";
+"macOS keeps Finder for the Desktop and the Dock, and recent versions don't let another app open folders." = "macOS, masaüstü ve Dock için Finder’ı kullanmaya devam eder ve yeni sürümler klasörleri başka bir uygulamanın açmasına izin vermez.";
 "Use Backspace to go back (otherwise it deletes)" = "Geri gitmek için Backspace tuşunu kullan (aksi halde siler)";
 "Use check boxes to select items" = "Öğeleri seçmek için onay kutuları kullan";
 "Use smb://, afp://, nfs://, ftp:// or webdav://, or \\\\server\\share." = "smb://, afp://, nfs://, ftp://, webdav:// veya \\\\sunucu\\paylaşım kullanın.";

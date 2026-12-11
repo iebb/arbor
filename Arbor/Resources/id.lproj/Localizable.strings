@@ -439,7 +439,9 @@
 "Unspecified" = "Tidak ditentukan";
 "Up" = "Naik";
 "Up to parent folder (⌥↑)" = "Naik ke folder induk (⌥↑)";
-"Use Arbor to Open Folders" = "Gunakan Arbor untuk Membuka Folder";
+"Make Arbor the Default" = "Jadikan Arbor Default";
+"“Show in Finder” in other apps currently opens %@." = "“Show in Finder” di app lain saat ini membuka %@.";
+"macOS keeps Finder for the Desktop and the Dock, and recent versions don't let another app open folders." = "macOS tetap memakai Finder untuk Desktop dan Dock, dan versi terbaru tidak mengizinkan app lain membuka folder.";
 "Use Backspace to go back (otherwise it deletes)" = "Gunakan tombol Backspace untuk kembali (jika tidak, akan menghapus)";
 "Use check boxes to select items" = "Gunakan kotak centang untuk memilih item";
 "Use smb://, afp://, nfs://, ftp:// or webdav://, or \\\\server\\share." = "Gunakan smb://, afp://, nfs://, ftp:// atau webdav://, atau \\\\server\\share.";

@@ -316,7 +316,9 @@
 "Unspecified" = "지정되지 않음";
 "Up" = "위로";
 "Up to parent folder (⌥↑)" = "상위 폴더로 이동 (⌥↑)";
-"Use Arbor to Open Folders" = "Arbor로 폴더 열기";
+"Make Arbor the Default" = "Arbor를 기본값으로 설정";
+"“Show in Finder” in other apps currently opens %@." = "다른 앱의 ‘Finder에서 보기’는 현재 %@에서 열립니다.";
+"macOS keeps Finder for the Desktop and the Dock, and recent versions don't let another app open folders." = "macOS는 데스크탑과 Dock에서 Finder를 계속 사용하며, 최신 버전에서는 다른 앱이 폴더를 열도록 바꿀 수 없습니다.";
 "Use Backspace to go back (otherwise it deletes)" = "Backspace 키로 뒤로 이동 (끄면 삭제)";
 "Use check boxes to select items" = "확인란을 사용하여 항목 선택";
 "Use smb://, afp://, nfs://, ftp:// or webdav://, or \\\\server\\share." = "smb://, afp://, nfs://, ftp://, webdav:// 또는 \\\\server\\share 형식을 사용하세요.";

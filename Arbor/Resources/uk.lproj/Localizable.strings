@@ -439,7 +439,9 @@
 "Unspecified" = "Не вказано";
 "Up" = "Угору";
 "Up to parent folder (⌥↑)" = "На рівень угору (⌥↑)";
-"Use Arbor to Open Folders" = "Використовувати Arbor для відкриття папок";
+"Make Arbor the Default" = "Зробити Arbor основним";
+"“Show in Finder” in other apps currently opens %@." = "«Show in Finder» в інших програмах зараз відкриває %@.";
+"macOS keeps Finder for the Desktop and the Dock, and recent versions don't let another app open folders." = "macOS залишає Finder для робочого столу й Dock, а нові версії не дозволяють іншій програмі відкривати папки.";
 "Use Backspace to go back (otherwise it deletes)" = "Використовувати Backspace для переходу назад (інакше видаляє)";
 "Use check boxes to select items" = "Використовувати прапорці для вибору елементів";
 "Use smb://, afp://, nfs://, ftp:// or webdav://, or \\\\server\\share." = "Використовуйте smb://, afp://, nfs://, ftp:// або webdav://, чи \\\\server\\share.";
