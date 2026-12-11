@@ -363,6 +363,7 @@
 "TAR.XZ Archive (.tar.xz)" = "Архив TAR.XZ (.tar.xz)";
 "TAR Archive (.tar)" = "Архив TAR (.tar)";
 "Compress to" = "Сжать в";
+"Arbor couldn't run “%@”." = "Arbor не удалось выполнить «%@».";
 "Extract Here" = "Извлечь сюда";
 "Extract to…" = "Извлечь в…";
 "Extract…" = "Извлечь…";

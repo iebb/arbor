@@ -86,6 +86,7 @@
 "Compact view" = "عرض مضغوط";
 "Compress" = "ضغط";
 "Compress to" = "ضغط إلى";
+"Arbor couldn't run “%@”." = "تعذّر على Arbor تشغيل “%@”.";
 "Compress to ZIP File" = "ضغط إلى ملف ZIP";
 "Compress to ZIP file" = "ضغط إلى ملف ZIP";
 "Compressed (zipped) Folder" = "مجلد مضغوط (zip)";

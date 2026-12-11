@@ -364,6 +364,7 @@
 "TAR.XZ Archive (.tar.xz)" = "TAR.XZ アーカイブ (.tar.xz)";
 "TAR Archive (.tar)" = "TAR アーカイブ (.tar)";
 "Compress to" = "圧縮先";
+"Arbor couldn't run “%@”." = "“%@” を実行できませんでした。";
 "Extract Here" = "ここに展開";
 "Extract to…" = "指定フォルダーに展開…";
 "Extract…" = "展開…";

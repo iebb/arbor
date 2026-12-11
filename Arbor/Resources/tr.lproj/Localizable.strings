@@ -86,6 +86,7 @@
 "Compact view" = "Sıkıştırılmış görünüm";
 "Compress" = "Sıkıştır";
 "Compress to" = "Şuraya sıkıştır";
+"Arbor couldn't run “%@”." = "Arbor “%@” eylemini çalıştıramadı.";
 "Compress to ZIP File" = "ZIP Dosyasına Sıkıştır";
 "Compress to ZIP file" = "ZIP dosyasına sıkıştır";
 "Compressed (zipped) Folder" = "Sıkıştırılmış (zip) Klasör";

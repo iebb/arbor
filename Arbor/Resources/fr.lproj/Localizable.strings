@@ -363,6 +363,7 @@
 "TAR.XZ Archive (.tar.xz)" = "Archive TAR.XZ (.tar.xz)";
 "TAR Archive (.tar)" = "Archive TAR (.tar)";
 "Compress to" = "Compresser en";
+"Arbor couldn't run “%@”." = "Arbor n’a pas pu exécuter « %@ ».";
 "Extract Here" = "Extraire ici";
 "Extract to…" = "Extraire vers…";
 "Extract…" = "Extraire…";

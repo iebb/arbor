@@ -103,6 +103,10 @@ packaging/        homebrew/arbor.rb (cask template)
     (what decides which files are listed) changed; otherwise it re-presents the items it has.
   - Search results are merged into the sorted list (`merged(with:by:)`), never re-sorted per batch.
   - Thumbnail requests return a `Ticket`; cells cancel it when reused or scrolled away.
+- **Services come from installed apps.** `MacServices` scans `NSServices` in the Services and Applications
+  folders (cached 30 s), keeps file Services whose required context allows any app, Arbor, or Finder (Arbor
+  replaces Finder), and skips ones turned off in the `pbs` domain's `NSServicesStatus`. Don't add app names,
+  bundle IDs or app-specific menus; keep parsing and filtering in pure functions so they stay unit-tested.
 - **Explorer keys** are handled by an app-level key monitor only when no text field is editing.
 - **Settings** are `FolderOption` cases (raw value = UserDefaults key). Folder Options edits a draft
   and applies on OK/Apply. Option changes post `.arborPreferencesChanged`.
