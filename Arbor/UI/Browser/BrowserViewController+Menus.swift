@@ -11,6 +11,24 @@ extension BrowserViewController {
         return item
     }
 
+    /// The Services and Quick Actions installed apps offer for `urls`, in one "Services" submenu.
+    private func addServices(for urls: [URL], to menu: NSMenu) {
+        let services = MacServices.services(for: urls)
+        guard !services.isEmpty else { return }
+        let item = NSMenuItem(title: String(localized: "Services"), action: nil, keyEquivalent: "")
+        item.image = NSImage.symbol("gearshape.2")
+        let submenu = NSMenu()
+        for service in services {
+            let entry = NSMenuItem(title: service.title, action: #selector(runService(_:)), keyEquivalent: "")
+            entry.target = self
+            entry.representedObject = (urls, service)
+            entry.image = NSWorkspace.shared.icon(forFile: service.providerURL.path).menuSized
+            submenu.addItem(entry)
+        }
+        item.submenu = submenu
+        menu.addItem(item)
+    }
+
     // MARK: Item context menu
 
     func itemMenu(for items: [FileItem]) -> NSMenu {
@@ -63,6 +81,7 @@ extension BrowserViewController {
             menu.addItem(menuItem(String(localized: "Extract Here"), #selector(extractHere(_:)), symbol: "tray.and.arrow.down", urls: urls))
             menu.addItem(menuItem(String(localized: "Extract to…"), #selector(extractToFolder(_:)), symbol: "folder.badge.plus", urls: urls))
         }
+        addServices(for: urls, to: menu)
         if allImages {
             menu.addItem(.separator())
             menu.addItem(menuItem(String(localized: "Rotate right"), #selector(rotateImageRight(_:)), symbol: "rotate.right", urls: urls))
@@ -301,6 +320,7 @@ extension BrowserViewController {
         if let folder = location.folderURL {
             menu.addItem(menuItem(String(localized: "Open in Terminal"), #selector(openInTerminal(_:)), symbol: "terminal"))
             menu.addItem(menuItem(String(localized: "Show in Finder"), #selector(showInFinder(_:)), symbol: "macwindow", urls: [folder]))
+            addServices(for: [folder], to: menu)
             menu.addItem(.separator())
             menu.addItem(menuItem(String(localized: "Properties"), #selector(showProperties(_:)), symbol: "info.circle", key: "i", urls: [folder]))
         }

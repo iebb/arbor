@@ -86,6 +86,7 @@
 "Compact view" = "Dạng xem thu gọn";
 "Compress" = "Nén";
 "Compress to" = "Nén thành";
+"Arbor couldn't run “%@”." = "Arbor không thể chạy “%@”.";
 "Compress to ZIP File" = "Nén thành tệp ZIP";
 "Compress to ZIP file" = "Nén thành tệp ZIP";
 "Compressed (zipped) Folder" = "Thư mục nén (zip)";

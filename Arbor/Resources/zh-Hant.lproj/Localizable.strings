@@ -363,6 +363,7 @@
 "TAR.XZ Archive (.tar.xz)" = "TAR.XZ 封存檔 (.tar.xz)";
 "TAR Archive (.tar)" = "TAR 封存檔 (.tar)";
 "Compress to" = "壓縮為";
+"Arbor couldn't run “%@”." = "Arbor 無法執行「%@」。";
 "Extract Here" = "解壓縮至此";
 "Extract to…" = "解壓縮至…";
 "Extract…" = "解壓縮…";
