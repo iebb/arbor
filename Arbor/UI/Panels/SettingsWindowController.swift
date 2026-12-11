@@ -24,6 +24,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     ])
     private let tabView = NSTabView()
     private let defaultStatus = NSTextField.label("", size: 11, color: .secondaryLabelColor)
+    private let revealStatus = NSTextField.label("", size: 11, color: .secondaryLabelColor)
 
     init() {
         let window = NSWindow(
@@ -84,9 +85,10 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         hotKeyPopup.selectItem(at: HotKeyChoice.allCases.firstIndex(of: draftHotKey) ?? 0)
         loginBox.state = draftLoginItem ? .on : .off
         applyButton.isEnabled = isDirty
-        let handler = NSWorkspace.shared.urlForApplication(toOpen: .folder)
-        let name = handler.map { FileManager.default.displayName(atPath: $0.path) } ?? "Finder"
+        let name = DefaultFileManager.displayName(of: DefaultFileManager.folderHandler)
         defaultStatus.stringValue = String(localized: "Folders opened from other apps currently open in \(name).")
+        let viewer = DefaultFileManager.displayName(of: DefaultFileManager.fileViewer)
+        revealStatus.stringValue = String(localized: "“Show in Finder” in other apps currently opens \(viewer).")
     }
 
     // MARK: Layout
@@ -141,7 +143,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             buttons.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -16),
             buttons.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -14),
             content.widthAnchor.constraint(equalToConstant: 512),
-            content.heightAnchor.constraint(equalToConstant: 792),
+            content.heightAnchor.constraint(equalToConstant: 852),
         ])
         window?.contentView = content
     }
@@ -382,15 +384,20 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             clearRow,
         ])
 
-        let makeDefault = NSButton(title: String(localized: "Use Arbor to Open Folders"), target: self, action: #selector(makeDefault))
+        let makeDefault = NSButton(title: String(localized: "Make Arbor the Default"), target: self, action: #selector(makeDefault))
         let restoreFinder = NSButton(title: String(localized: "Restore Finder"), target: self, action: #selector(restoreFinder))
         let defaultButtons = NSStackView(views: [makeDefault, restoreFinder])
         defaultButtons.alignment = .centerY
         defaultButtons.spacing = 8
-        defaultStatus.maximumNumberOfLines = 2
-        defaultStatus.lineBreakMode = .byWordWrapping
-        defaultStatus.preferredMaxLayoutWidth = 378
-        let viewer = group(String(localized: "Default folder viewer"), symbol: "folder", [defaultButtons, defaultStatus])
+        for status in [revealStatus, defaultStatus] {
+            status.maximumNumberOfLines = 2
+            status.lineBreakMode = .byWordWrapping
+            status.preferredMaxLayoutWidth = 378
+        }
+        let viewer = group(String(localized: "Default folder viewer"), symbol: "folder", [
+            defaultButtons, revealStatus, defaultStatus,
+            note(String(localized: "macOS keeps Finder for the Desktop and the Dock, and recent versions don't let another app open folders.")),
+        ])
 
         // The sandboxed store build can't change which app opens folders.
         let groups = Edition.canSetDefaultFolderViewer ? [startCard, launch, browse, click, privacy, viewer] : [startCard, launch, browse, click, privacy]
@@ -585,22 +592,14 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         RecentItems.shared.clear()
     }
 
-    @objc private func makeDefault() {
-        NSWorkspace.shared.setDefaultApplication(at: Bundle.main.bundleURL, toOpen: .folder) { [weak self] error in
-            DispatchQueue.main.async {
-                if let error { FileOperationService.shared.present(error, window: self?.window) }
-                self?.refreshAll()
-            }
-        }
-    }
+    @objc private func makeDefault() { makeFileManager(Bundle.main.bundleURL) }
 
-    @objc private func restoreFinder() {
-        let finder = URL(fileURLWithPath: "/System/Library/CoreServices/Finder.app")
-        NSWorkspace.shared.setDefaultApplication(at: finder, toOpen: .folder) { [weak self] error in
-            DispatchQueue.main.async {
-                if let error { FileOperationService.shared.present(error, window: self?.window) }
-                self?.refreshAll()
-            }
+    @objc private func restoreFinder() { makeFileManager(DefaultFileManager.finder) }
+
+    private func makeFileManager(_ app: URL) {
+        DefaultFileManager.make(app) { [weak self] error in
+            if let error { FileOperationService.shared.present(error, window: self?.window) }
+            self?.refreshAll()
         }
     }
 }

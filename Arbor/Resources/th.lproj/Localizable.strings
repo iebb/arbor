@@ -439,7 +439,9 @@
 "Unspecified" = "ไม่ได้ระบุ";
 "Up" = "ขึ้น";
 "Up to parent folder (⌥↑)" = "ขึ้นไปยังโฟลเดอร์หลัก (⌥↑)";
-"Use Arbor to Open Folders" = "ใช้ Arbor เพื่อเปิดโฟลเดอร์";
+"Make Arbor the Default" = "ตั้ง Arbor เป็นค่าเริ่มต้น";
+"“Show in Finder” in other apps currently opens %@." = "“Show in Finder” ในแอปอื่นตอนนี้เปิดใน %@";
+"macOS keeps Finder for the Desktop and the Dock, and recent versions don't let another app open folders." = "macOS ยังใช้ Finder สำหรับเดสก์ท็อปและ Dock และเวอร์ชันล่าสุดไม่อนุญาตให้แอปอื่นเปิดโฟลเดอร์";
 "Use Backspace to go back (otherwise it deletes)" = "ใช้ปุ่ม Backspace เพื่อย้อนกลับ (มิฉะนั้นจะเป็นการลบ)";
 "Use check boxes to select items" = "ใช้กล่องกาเครื่องหมายเพื่อเลือกรายการ";
 "Use smb://, afp://, nfs://, ftp:// or webdav://, or \\\\server\\share." = "ใช้ smb://, afp://, nfs://, ftp:// หรือ webdav:// หรือ \\\\server\\share";

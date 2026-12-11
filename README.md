@@ -103,6 +103,7 @@ Switching from Windows to macOS often means relearning decades of file-managemen
 - **Network shares** — Connect to Server (`⌘K`) and Map network drive for SMB, AFP, NFS, WebDAV, and FTP (`\\server\share` or `smb://server/share`), with optional reconnect at launch.
 - **Open from anywhere** — Optional global hotkey (e.g. `⌥⌘E`, like `Win+E`) and *Open at login*.
 - **Folder Options (`⌘,`)** — Explorer's 3-tab dialog (*General*, *View*, *Search*) with OK / Cancel / Apply and Restore Defaults: start location, single-click to open (with hover underline), item check boxes, compact view, hide extensions for known file types, hidden & protected OS files, restore previous windows at launch, Backspace behavior, type-into-search, and more.
+- **Use Arbor instead of Finder** — Folder Options › General › **Make Arbor the Default** sends other apps' **Show in Finder** and reveal commands (from editors, browsers' downloads and so on) to Arbor, and asks macOS to open folders with Arbor too. Recent macOS versions keep Finder for folders opened from the Desktop, the Dock and some apps, and the dialog shows what took effect. **Restore Finder** undoes it. (Not available in the App Store edition.)
 
 ---
 

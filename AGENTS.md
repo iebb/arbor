@@ -78,6 +78,9 @@ packaging/        homebrew/arbor.rb (cask template)
     `unzipPattern` or after `--`.
   - Multi-step renames use `applyAllOrNothing` (rolls back on failure). Independent batches (Delete,
     Undo) use `continueOnError` so one bad item doesn't lose the rest.
+- **Default file manager.** `DefaultFileManager` sets the global `NSFileViewer` default (what other apps'
+  "Show in Finder" opens) and asks Launch Services to open `public.folder` with Arbor. Recent macOS refuses
+  the folder part with `paramErr` (-50), so treat that as expected, not as an error.
 - **File operations look and behave like Explorer's** (the maintainer wants Windows UI wherever possible):
   - `FileOperationService.run` measures the work first, then shows `ProgressWindowController`
     ("34% complete", Pause / Cancel, More details with a speed graph, time and items remaining).
