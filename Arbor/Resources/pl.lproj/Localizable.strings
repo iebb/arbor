@@ -71,7 +71,6 @@
 "Checksums" = "Sumy kontrolne";
 "Choose a destination folder for “%@”" = "Wybierz folder docelowy dla „%@”";
 "Choose a different shortcut." = "Wybierz inny skrót.";
-"Choose an app to open “%@”" = "Wybierz aplikację do otwarcia „%@”";
 "Choose another app…" = "Wybierz inną aplikację…";
 "Clear" = "Wyczyść";
 "Clear Arbor history" = "Wyczyść historię Arbor";
@@ -544,3 +543,16 @@
 "Redoing %@" = "Ponawianie: %@";
 "Moving %@ from %@ to %@" = "Przenoszenie: %@ z %@ do %@";
 "Copying %@ from %@ to %@" = "Kopiowanie: %@ z %@ do %@";
+"%@ (default)" = "%@ (domyślna)";
+"How do you want to open “%@”?" = "Jak chcesz otworzyć „%@”?";
+"How do you want to open these items?" = "Jak chcesz otworzyć te elementy?";
+"Search apps" = "Szukaj aplikacji";
+"Look for another app on this Mac…" = "Poszukaj innej aplikacji na tym Macu…";
+"Pinned" = "Przypięte";
+"Suggested" = "Sugerowane";
+"Other apps" = "Inne aplikacje";
+"Unpin" = "Odepnij";
+"Pin to the top of Open with" = "Przypnij na górze Otwórz za pomocą";
+"Show in Open with" = "Pokaż w Otwórz za pomocą";
+"Hide from Open with" = "Ukryj w Otwórz za pomocą";
+"Choose" = "Wybierz";

@@ -71,7 +71,6 @@
 "Checksums" = "المجاميع الاختبارية";
 "Choose a destination folder for “%@”" = "اختر مجلد الوجهة لـ “%@”";
 "Choose a different shortcut." = "اختر اختصارًا مختلفًا.";
-"Choose an app to open “%@”" = "اختر تطبيقًا لفتح “%@”";
 "Choose another app…" = "اختيار تطبيق آخر…";
 "Clear" = "مسح";
 "Clear Arbor history" = "مسح محفوظات Arbor";
@@ -544,3 +543,16 @@
 "Redoing %@" = "جارٍ إعادة %@";
 "Moving %@ from %@ to %@" = "جارٍ نقل %@ من %@ إلى %@";
 "Copying %@ from %@ to %@" = "جارٍ نسخ %@ من %@ إلى %@";
+"%@ (default)" = "%@ (افتراضي)";
+"How do you want to open “%@”?" = "كيف تريد فتح “%@”؟";
+"How do you want to open these items?" = "كيف تريد فتح هذه العناصر؟";
+"Search apps" = "البحث في التطبيقات";
+"Look for another app on this Mac…" = "البحث عن تطبيق آخر على هذا الـ Mac…";
+"Pinned" = "مثبّتة";
+"Suggested" = "مقترحة";
+"Other apps" = "تطبيقات أخرى";
+"Unpin" = "إلغاء التثبيت";
+"Pin to the top of Open with" = "تثبيت أعلى قائمة فتح باستخدام";
+"Show in Open with" = "إظهار في فتح باستخدام";
+"Hide from Open with" = "إخفاء من فتح باستخدام";
+"Choose" = "اختيار";

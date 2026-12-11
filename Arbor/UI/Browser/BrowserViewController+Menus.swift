@@ -45,7 +45,6 @@ extension BrowserViewController {
         }
 
         let allFolders = items.allSatisfy(\.isFolder)
-        let allFiles = items.allSatisfy { !$0.isFolder }
         let allImages = items.allSatisfy(\.isImageFile)
 
         let open = menuItem(String(localized: "Open"), #selector(openSelection(_:)), urls: urls)
@@ -57,7 +56,7 @@ extension BrowserViewController {
             }
             menu.addItem(menuItem(String(localized: "Open in new window"), #selector(openInNewWindow(_:)), symbol: "macwindow.badge.plus", urls: urls))
         }
-        if allFiles { menu.addItem(openWithItem(for: urls)) }
+        menu.addItem(openWithItem(for: urls))
         if let single, single.isSupportedArchive {
             menu.addItem(menuItem(String(localized: "Extract All…"), #selector(extractAll(_:)), symbol: "archivebox", urls: urls))
             menu.addItem(menuItem(String(localized: "Extract Here"), #selector(extractHere(_:)), symbol: "tray.and.arrow.down", urls: urls))
@@ -209,33 +208,30 @@ extension BrowserViewController {
         return item
     }
 
+    /// Open with for files, folders or both: pinned apps, the macOS default, then the apps that tell
+    /// macOS they open these items. "Choose another app…" opens the picker.
     private func openWithItem(for urls: [URL]) -> NSMenuItem {
         let item = NSMenuItem(title: String(localized: "Open with"), action: nil, keyEquivalent: "")
         item.image = NSImage.symbol("square.grid.3x3.square")
         let submenu = NSMenu()
-        if let first = urls.first {
-            let defaultApp = NSWorkspace.shared.urlForApplication(toOpen: first)
-            var apps = NSWorkspace.shared.urlsForApplications(toOpen: first)
-            if let defaultApp {
-                apps.removeAll { $0.isSameItem(as: defaultApp) }
-                apps.insert(defaultApp, at: 0)
+        var previous: OpenWithService.Entry.Role?
+        for entry in OpenWithService.entries(for: urls).prefix(16) {
+            if previous == nil, entry.role == .pinned {
+                submenu.addItem(.sectionHeader(title: String(localized: "Pinned")))
+            } else if previous == .pinned, entry.role != .pinned {
+                submenu.addItem(.separator())
             }
-            for (index, app) in apps.prefix(16).enumerated() {
-                var title = FileManager.default.displayName(atPath: app.path)
-                if index == 0, defaultApp != nil { title += " (default)" }
-                let entry = NSMenuItem(title: title, action: #selector(openWithApplication(_:)), keyEquivalent: "")
-                entry.target = self
-                entry.representedObject = [app] + urls
-                entry.image = NSWorkspace.shared.icon(forFile: app.path).menuSized
-                submenu.addItem(entry)
-                if index == 0, defaultApp != nil, apps.count > 1 { submenu.addItem(.separator()) }
-            }
+            var title = OpenWithService.displayName(of: entry.appURL)
+            if entry.role == .defaultApp { title = String(localized: "\(title) (default)") }
+            let app = NSMenuItem(title: title, action: #selector(openWithApplication(_:)), keyEquivalent: "")
+            app.target = self
+            app.representedObject = [entry.appURL] + urls
+            app.image = NSWorkspace.shared.icon(forFile: entry.appURL.path).menuSized
+            submenu.addItem(app)
+            previous = entry.role
         }
-        submenu.addItem(.separator())
-        let other = NSMenuItem(title: String(localized: "Choose another app…"), action: #selector(openWithOtherApplication(_:)), keyEquivalent: "")
-        other.target = self
-        other.representedObject = urls
-        submenu.addItem(other)
+        if previous != nil { submenu.addItem(.separator()) }
+        submenu.addItem(menuItem(String(localized: "Choose another app…"), #selector(showOpenWithPicker(_:)), urls: urls))
         item.submenu = submenu
         return item
     }
@@ -299,6 +295,7 @@ extension BrowserViewController {
         }
 
         if let folder = location.folderURL {
+            menu.addItem(openWithItem(for: [folder]))
             menu.addItem(menuItem(String(localized: "Open in Terminal"), #selector(openInTerminal(_:)), symbol: "terminal"))
             menu.addItem(menuItem(String(localized: "Show in Finder"), #selector(showInFinder(_:)), symbol: "macwindow", urls: [folder]))
             menu.addItem(.separator())

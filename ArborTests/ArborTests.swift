@@ -1,3 +1,4 @@
+import UniformTypeIdentifiers
 import XCTest
 @testable import Arbor
 
@@ -648,5 +649,84 @@ final class ArchiveAndTemplateTests: XCTestCase {
             let path = appBundle.path(forResource: "Localizable", ofType: "strings", inDirectory: nil, forLocalization: lang.rawValue)
             XCTAssertNotNil(path, "Missing Localizable.strings for \(lang.rawValue)")
         }
+    }
+}
+
+final class OpenWithTests: XCTestCase {
+    private var defaults: UserDefaults!
+    private var suiteName = ""
+
+    override func setUp() {
+        suiteName = "OpenWithTests-\(UUID().uuidString)"
+        defaults = UserDefaults(suiteName: suiteName)
+    }
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: suiteName)
+    }
+
+    private func app(_ name: String, id: String? = nil) -> RememberedApp {
+        RememberedApp(bundleID: id ?? "test.\(name)", path: "/Applications/\(name).app")
+    }
+
+    func testTypeKeys() {
+        XCTAssertEqual(OpenWithTypeKey.key(for: URL(fileURLWithPath: "/tmp/Notes.JSON"), isFolder: false), "json")
+        XCTAssertEqual(OpenWithTypeKey.key(for: URL(fileURLWithPath: "/tmp/Makefile"), isFolder: false, contentType: .plainText), UTType.plainText.identifier)
+        XCTAssertEqual(OpenWithTypeKey.key(for: URL(fileURLWithPath: "/tmp/project", isDirectory: true), isFolder: true), OpenWithTypeKey.folder)
+    }
+
+    func testPinsArePerTypeAndInPinOrder() {
+        let pins = OpenWithPins(defaults: defaults)
+        pins.add(.pinned, app("Rider"), keys: ["folder"])
+        pins.add(.pinned, app("Code"), keys: ["folder", "json"])
+        XCTAssertEqual(pins.apps(.pinned, for: "folder").map(\.path), ["/Applications/Rider.app", "/Applications/Code.app"])
+        XCTAssertEqual(pins.apps(.pinned, for: "json").map(\.path), ["/Applications/Code.app"])
+        XCTAssertTrue(pins.apps(.pinned, for: "cs").isEmpty)
+        // A mixed selection only shares apps pinned for every type.
+        XCTAssertEqual(pins.common(.pinned, keys: ["folder", "json"]).map(\.path), ["/Applications/Code.app"])
+        pins.remove(.pinned, app("Code"), keys: ["folder"])
+        XCTAssertEqual(pins.apps(.pinned, for: "folder").map(\.path), ["/Applications/Rider.app"])
+        // Stored, so a new instance (the next launch) sees the same pins.
+        XCTAssertEqual(OpenWithPins(defaults: defaults).apps(.pinned, for: "json").count, 1)
+    }
+
+    func testPinningAndHidingReplaceEachOther() {
+        let pins = OpenWithPins(defaults: defaults)
+        pins.add(.hidden, app("Books"), keys: ["folder"])
+        XCTAssertTrue(pins.contains(.hidden, app("Books"), keys: ["folder"]))
+        pins.add(.pinned, app("Books"), keys: ["folder"])
+        XCTAssertFalse(pins.contains(.hidden, app("Books"), keys: ["folder"]))
+        pins.add(.hidden, app("Books"), keys: ["folder"])
+        XCTAssertFalse(pins.contains(.pinned, app("Books"), keys: ["folder"]))
+    }
+
+    func testAMovedAppIsMatchedByBundleID() {
+        let pins = OpenWithPins(defaults: defaults)
+        pins.add(.pinned, RememberedApp(bundleID: "test.rider", path: "/Applications/Rider.app"), keys: ["folder"])
+        XCTAssertTrue(pins.contains(.pinned, RememberedApp(bundleID: "test.rider", path: "/Users/me/Applications/Rider.app"), keys: ["folder"]))
+    }
+
+    func testMergeOrdersPinnedThenDefaultThenSuggested() {
+        let url = { (name: String) in URL(fileURLWithPath: "/Applications/\(name).app") }
+        let entries = OpenWithService.merge(
+            pinned: [url("Rider"), url("Zed")],
+            defaultApp: url("TextEdit"),
+            registered: [url("Zed"), url("Books"), url("BBEdit"), url("TextEdit"), url("Arbor")],
+            isHidden: { $0.lastPathComponent == "Books.app" },
+            excluding: url("Arbor")
+        )
+        XCTAssertEqual(entries.map { OpenWithService.displayName(of: $0.appURL) }, ["Rider", "Zed", "TextEdit", "BBEdit"])
+        XCTAssertEqual(entries.map(\.role), [.pinned, .pinned, .defaultApp, .suggested])
+    }
+
+    func testMergeListsEachAppOnce() {
+        let entries = OpenWithService.merge(
+            pinned: [URL(fileURLWithPath: "/Applications/Code.app")],
+            defaultApp: nil,
+            registered: [URL(fileURLWithPath: "/Applications/Code.app"), URL(fileURLWithPath: "/Users/me/Applications/Code.app")],
+            isHidden: { _ in false },
+            excluding: nil
+        )
+        XCTAssertEqual(entries.map(\.role), [.pinned])
     }
 }

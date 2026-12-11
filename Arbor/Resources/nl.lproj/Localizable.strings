@@ -71,7 +71,6 @@
 "Checksums" = "Controlesommen";
 "Choose a destination folder for “%@”" = "Kies een doelmap voor “%@”";
 "Choose a different shortcut." = "Kies een andere sneltoets.";
-"Choose an app to open “%@”" = "Kies een app om “%@” te openen";
 "Choose another app…" = "Kies een andere app…";
 "Clear" = "Wissen";
 "Clear Arbor history" = "Arbor-geschiedenis wissen";
@@ -544,3 +543,16 @@
 "Redoing %@" = "%@ opnieuw";
 "Moving %@ from %@ to %@" = "%@ verplaatsen van %@ naar %@";
 "Copying %@ from %@ to %@" = "%@ kopiëren van %@ naar %@";
+"%@ (default)" = "%@ (standaard)";
+"How do you want to open “%@”?" = "Hoe wil je “%@” openen?";
+"How do you want to open these items?" = "Hoe wil je deze onderdelen openen?";
+"Search apps" = "Apps zoeken";
+"Look for another app on this Mac…" = "Zoek een andere app op deze Mac…";
+"Pinned" = "Vastgezet";
+"Suggested" = "Voorgesteld";
+"Other apps" = "Andere apps";
+"Unpin" = "Losmaken";
+"Pin to the top of Open with" = "Bovenaan Openen met vastzetten";
+"Show in Open with" = "Tonen in Openen met";
+"Hide from Open with" = "Verbergen uit Openen met";
+"Choose" = "Kies";

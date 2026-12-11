@@ -253,15 +253,16 @@ extension BrowserViewController: NSMenuItemValidation {
         NSWorkspace.shared.open(Array(info.dropFirst()), withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
     }
 
-    @objc func openWithOtherApplication(_ sender: NSMenuItem) {
-        guard let urls = sender.representedObject as? [URL], !urls.isEmpty else { return }
-        let panel = NSOpenPanel()
-        panel.directoryURL = URL(fileURLWithPath: "/Applications")
-        panel.allowedContentTypes = [.application]
-        panel.prompt = String(localized: "Open")
-        panel.message = String(localized: "Choose an app to open “\(urls[0].lastPathComponent)”")
-        guard panel.runModal() == .OK, let app = panel.url else { return }
-        NSWorkspace.shared.open(urls, withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
+    @objc func showOpenWithPicker(_ sender: Any?) {
+        let urls = targetURLs(sender).filter { $0.scheme != ArchiveService.entryScheme }
+        OpenWithPickerWindowController.present(for: urls, over: view.window)
+    }
+
+    /// ⌥-double-click on a folder: open it in the app pinned first for folders, or browse into it.
+    func openFolderInPinnedApp(_ item: FileItem) {
+        let pinned = OpenWithService.pins.apps(.pinned, for: OpenWithTypeKey.folder).lazy.compactMap(OpenWithService.resolve).first
+        guard let folder = item.folderURL, let app = pinned else { return open([item]) }
+        NSWorkspace.shared.open([folder], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
     }
 
     // MARK: Clipboard
