@@ -556,3 +556,8 @@
 "Show in Open with" = "Hiện trong Mở bằng";
 "Hide from Open with" = "Ẩn khỏi Mở bằng";
 "Choose" = "Chọn";
+"Remove default" = "Bỏ mặc định";
+"Always use this app to open .%@ files" = "Luôn dùng ứng dụng này để mở tệp .%@";
+"Removing the default switches back to %@." = "Bỏ mặc định sẽ quay lại %@.";
+"macOS can't clear a default that wasn't set in Arbor. Choose another app instead." = "macOS không thể xóa ứng dụng mặc định không được đặt trong Arbor. Hãy chọn ứng dụng khác.";
+"Change…" = "Thay đổi…";

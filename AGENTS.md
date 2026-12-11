@@ -114,6 +114,8 @@ packaging/        homebrew/arbor.rb (cask template)
   menus. `OpenWithService` builds the Open with list; keep its decisions in pure functions like `merge` so
   they stay unit-tested. Pinned and hidden apps are kept per type key (lowercased extension, type
   identifier without one, `folder`) in `OpenWithPins`, matched by bundle ID so they survive an app moving.
+  macOS can't clear a default app, so the default a type had before Arbor first changed it is kept in
+  `DefaultAppRecords`, and "Remove default" switches back to it.
 - **Localization:** wrap every visible string in `String(localized:)` and add it to
   `Arbor/Resources/ja.lproj/Localizable.strings`. Keys use `%@` for String values and `%lld` for
   integers (match what Swift generates); reorder with `%1$@`. Japanese follows Windows 11 Explorer's

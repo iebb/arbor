@@ -556,3 +556,8 @@
 "Show in Open with" = "연결 프로그램에 표시";
 "Hide from Open with" = "연결 프로그램에서 숨기기";
 "Choose" = "선택";
+"Remove default" = "기본값 제거";
+"Always use this app to open .%@ files" = "항상 이 앱을 사용하여 .%@ 파일 열기";
+"Removing the default switches back to %@." = "기본값을 제거하면 %@(으)로 돌아갑니다.";
+"macOS can't clear a default that wasn't set in Arbor. Choose another app instead." = "Arbor에서 설정하지 않은 기본값은 macOS에서 지울 수 없습니다. 대신 다른 앱을 선택하세요.";
+"Change…" = "변경…";

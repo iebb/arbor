@@ -556,3 +556,8 @@
 "Show in Open with" = "Tampilkan di Buka dengan";
 "Hide from Open with" = "Sembunyikan dari Buka dengan";
 "Choose" = "Pilih";
+"Remove default" = "Hapus default";
+"Always use this app to open .%@ files" = "Selalu gunakan aplikasi ini untuk membuka file .%@";
+"Removing the default switches back to %@." = "Menghapus default akan kembali ke %@.";
+"macOS can't clear a default that wasn't set in Arbor. Choose another app instead." = "macOS tidak dapat menghapus default yang tidak diatur di Arbor. Pilih aplikasi lain.";
+"Change…" = "Ubah…";

@@ -556,3 +556,8 @@
 "Show in Open with" = "Tonen in Openen met";
 "Hide from Open with" = "Verbergen uit Openen met";
 "Choose" = "Kies";
+"Remove default" = "Standaard verwijderen";
+"Always use this app to open .%@ files" = "Altijd deze app gebruiken om .%@-bestanden te openen";
+"Removing the default switches back to %@." = "Bij verwijderen wordt weer %@ gebruikt.";
+"macOS can't clear a default that wasn't set in Arbor. Choose another app instead." = "macOS kan een standaard die niet in Arbor is ingesteld niet wissen. Kies in plaats daarvan een andere app.";
+"Change…" = "Wijzig…";

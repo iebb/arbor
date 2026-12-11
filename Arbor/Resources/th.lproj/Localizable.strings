@@ -556,3 +556,8 @@
 "Show in Open with" = "แสดงใน เปิดด้วย";
 "Hide from Open with" = "ซ่อนจาก เปิดด้วย";
 "Choose" = "เลือก";
+"Remove default" = "เอาค่าเริ่มต้นออก";
+"Always use this app to open .%@ files" = "ใช้แอปนี้เปิดไฟล์ .%@ เสมอ";
+"Removing the default switches back to %@." = "การเอาค่าเริ่มต้นออกจะกลับไปใช้ %@";
+"macOS can't clear a default that wasn't set in Arbor. Choose another app instead." = "macOS ไม่สามารถล้างค่าเริ่มต้นที่ไม่ได้ตั้งใน Arbor ได้ โปรดเลือกแอปอื่นแทน";
+"Change…" = "เปลี่ยน…";

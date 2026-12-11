@@ -556,3 +556,8 @@
 "Show in Open with" = "Mostrar em Abrir com";
 "Hide from Open with" = "Ocultar de Abrir com";
 "Choose" = "Escolher";
+"Remove default" = "Remover padrão";
+"Always use this app to open .%@ files" = "Sempre usar este app para abrir arquivos .%@";
+"Removing the default switches back to %@." = "Remover o padrão volta para %@.";
+"macOS can't clear a default that wasn't set in Arbor. Choose another app instead." = "O macOS não pode limpar um padrão que não foi definido no Arbor. Escolha outro app.";
+"Change…" = "Alterar…";

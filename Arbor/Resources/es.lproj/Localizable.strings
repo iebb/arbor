@@ -556,3 +556,8 @@
 "Show in Open with" = "Mostrar en Abrir con";
 "Hide from Open with" = "Ocultar de Abrir con";
 "Choose" = "Elegir";
+"Remove default" = "Quitar predeterminada";
+"Always use this app to open .%@ files" = "Usar siempre esta aplicación para abrir archivos .%@";
+"Removing the default switches back to %@." = "Al quitarla se vuelve a usar %@.";
+"macOS can't clear a default that wasn't set in Arbor. Choose another app instead." = "macOS no puede quitar una aplicación predeterminada que no se estableció en Arbor. Elige otra aplicación.";
+"Change…" = "Cambiar…";

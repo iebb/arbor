@@ -558,3 +558,8 @@
 "Show in Open with" = "[プログラムから開く] に表示";
 "Hide from Open with" = "[プログラムから開く] から非表示";
 "Choose" = "選択";
+"Remove default" = "既定を解除";
+"Always use this app to open .%@ files" = "常にこのアプリを使って .%@ ファイルを開く";
+"Removing the default switches back to %@." = "既定を解除すると %@ に戻ります。";
+"macOS can't clear a default that wasn't set in Arbor. Choose another app instead." = "Arbor で設定していない既定は macOS では解除できません。別のアプリを選択してください。";
+"Change…" = "変更…";

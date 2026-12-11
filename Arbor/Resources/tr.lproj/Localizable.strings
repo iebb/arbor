@@ -556,3 +556,8 @@
 "Show in Open with" = "Birlikte aç listesinde göster";
 "Hide from Open with" = "Birlikte aç listesinden gizle";
 "Choose" = "Seç";
+"Remove default" = "Varsayılanı kaldır";
+"Always use this app to open .%@ files" = ".%@ dosyalarını açmak için her zaman bu uygulamayı kullan";
+"Removing the default switches back to %@." = "Varsayılan kaldırılınca %@ yeniden kullanılır.";
+"macOS can't clear a default that wasn't set in Arbor. Choose another app instead." = "macOS, Arbor'da ayarlanmamış bir varsayılanı temizleyemez. Bunun yerine başka bir uygulama seçin.";
+"Change…" = "Değiştir…";

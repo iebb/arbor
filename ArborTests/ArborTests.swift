@@ -719,6 +719,18 @@ final class OpenWithTests: XCTestCase {
         XCTAssertEqual(entries.map(\.role), [.pinned, .pinned, .defaultApp, .suggested])
     }
 
+    func testOriginalDefaultIsKeptFromTheFirstChange() {
+        let records = DefaultAppRecords(defaults: defaults)
+        XCTAssertNil(records.original(for: "public.json"))
+        records.recordOriginalIfNeeded(type: "public.json", original: app("TextEdit"))
+        records.recordOriginalIfNeeded(type: "public.json", original: app("Code"))
+        XCTAssertEqual(records.original(for: "public.json")?.path, "/Applications/TextEdit.app")
+        records.clear(type: "public.json")
+        XCTAssertNil(records.original(for: "public.json"))
+        records.recordOriginalIfNeeded(type: "public.json", original: nil)
+        XCTAssertNil(records.original(for: "public.json"))
+    }
+
     func testMergeListsEachAppOnce() {
         let entries = OpenWithService.merge(
             pinned: [URL(fileURLWithPath: "/Applications/Code.app")],

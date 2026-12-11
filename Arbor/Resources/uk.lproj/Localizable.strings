@@ -556,3 +556,8 @@
 "Show in Open with" = "Показувати у «Відкрити за допомогою»";
 "Hide from Open with" = "Сховати з «Відкрити за допомогою»";
 "Choose" = "Вибрати";
+"Remove default" = "Прибрати типову";
+"Always use this app to open .%@ files" = "Завжди відкривати файли .%@ цією програмою";
+"Removing the default switches back to %@." = "Після видалення знову використовуватиметься %@.";
+"macOS can't clear a default that wasn't set in Arbor. Choose another app instead." = "macOS не може скинути типову програму, задану не в Arbor. Виберіть іншу програму.";
+"Change…" = "Змінити…";

@@ -11,6 +11,7 @@ enum OpenWithService {
     }
 
     static var pins: OpenWithPins { .shared }
+    static var records: DefaultAppRecords { .shared }
 
     // MARK: Selection
 
@@ -23,6 +24,18 @@ enum OpenWithService {
     static func typeKeys(for urls: [URL]) -> [String] {
         var seen = Set<String>()
         return urls.map { OpenWithTypeKey.key(for: $0, isFolder: isFolder($0)) }.filter { seen.insert($0).inserted }
+    }
+
+    /// The one content type shared by every selected file, or nil for folders and mixed types.
+    /// This is what a macOS default app is set for.
+    static func commonFileType(for urls: [URL]) -> UTType? {
+        guard !urls.isEmpty, !urls.contains(where: isFolder) else { return nil }
+        let types = urls.map { url -> UTType? in
+            (try? url.resourceValues(forKeys: [.contentTypeKey]))?.contentType
+                ?? UTType(filenameExtension: url.pathExtension)
+        }
+        guard let first = types.first ?? nil, types.allSatisfy({ $0 == first }) else { return nil }
+        return first
     }
 
     // MARK: Menu entries
@@ -118,5 +131,46 @@ enum OpenWithService {
             }
         }
         return result
+    }
+
+    // MARK: Default app (macOS-wide)
+
+    static var canChangeDefaults: Bool { Edition.canSetDefaultFolderViewer }
+
+    static func currentDefault(for type: UTType) -> URL? {
+        NSWorkspace.shared.urlForApplication(toOpen: type)
+    }
+
+    /// Makes `app` the macOS default for `type`, saving the original default the first time.
+    /// macOS asks the user to confirm; declining comes back as an error `isUserCancel` recognizes.
+    static func setDefault(_ app: URL, for type: UTType, completion: @escaping (Error?) -> Void) {
+        let original = currentDefault(for: type).map(RememberedApp.init(url:))
+        NSWorkspace.shared.setDefaultApplication(at: app, toOpen: type) { error in
+            DispatchQueue.main.async {
+                if error == nil { records.recordOriginalIfNeeded(type: type.identifier, original: original) }
+                completion(error)
+            }
+        }
+    }
+
+    /// True for "Don't Change" in macOS's confirmation, which isn't worth an alert.
+    static func isUserCancel(_ error: Error) -> Bool {
+        let nsError = error as NSError
+        return nsError.code == NSUserCancelledError || nsError.code == Int(userCanceledErr)
+    }
+
+    /// The app "Remove default" switches back to; nil when Arbor never changed this type (or that app is gone).
+    static func originalDefault(for type: UTType) -> URL? {
+        records.original(for: type.identifier).flatMap(resolve)
+    }
+
+    static func removeDefault(for type: UTType, completion: @escaping (Error?) -> Void) {
+        guard let original = originalDefault(for: type) else { return completion(CocoaError(.featureUnsupported)) }
+        NSWorkspace.shared.setDefaultApplication(at: original, toOpen: type) { error in
+            DispatchQueue.main.async {
+                if error == nil { records.clear(type: type.identifier) }
+                completion(error)
+            }
+        }
     }
 }

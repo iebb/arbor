@@ -556,3 +556,8 @@
 "Show in Open with" = "在「開啟檔案」中顯示";
 "Hide from Open with" = "從「開啟檔案」中隱藏";
 "Choose" = "選擇";
+"Remove default" = "移除預設";
+"Always use this app to open .%@ files" = "一律使用此應用程式開啟 .%@ 檔案";
+"Removing the default switches back to %@." = "移除預設後會恢復為 %@。";
+"macOS can't clear a default that wasn't set in Arbor. Choose another app instead." = "macOS 無法清除不是在 Arbor 中設定的預設應用程式。請改為選擇其他應用程式。";
+"Change…" = "變更…";

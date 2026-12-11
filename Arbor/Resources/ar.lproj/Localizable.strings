@@ -556,3 +556,8 @@
 "Show in Open with" = "إظهار في فتح باستخدام";
 "Hide from Open with" = "إخفاء من فتح باستخدام";
 "Choose" = "اختيار";
+"Remove default" = "إزالة الافتراضي";
+"Always use this app to open .%@ files" = "استخدام هذا التطبيق دائمًا لفتح ملفات ‎.%@";
+"Removing the default switches back to %@." = "ستؤدي إزالة الافتراضي إلى العودة إلى %@.";
+"macOS can't clear a default that wasn't set in Arbor. Choose another app instead." = "لا يستطيع macOS مسح تطبيق افتراضي لم يتم تعيينه في Arbor. اختر تطبيقًا آخر بدلاً من ذلك.";
+"Change…" = "تغيير…";

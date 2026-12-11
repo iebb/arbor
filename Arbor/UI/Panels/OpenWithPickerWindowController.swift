@@ -3,7 +3,7 @@ import UniformTypeIdentifiers
 
 /// Windows' "How do you want to open this?": every installed app, grouped into Pinned, Suggested and
 /// Other apps. Opening an app pins it for the selection's types. Each row can be pinned or unpinned and
-/// hidden from or shown in Open with.
+/// hidden from or shown in Open with. For files of one type it can also set or remove the macOS default.
 final class OpenWithPickerWindowController: NSWindowController, NSWindowDelegate, NSTableViewDataSource, NSTableViewDelegate, NSSearchFieldDelegate {
     private enum Row {
         case header(String)
@@ -29,6 +29,7 @@ final class OpenWithPickerWindowController: NSWindowController, NSWindowDelegate
 
     private let urls: [URL]
     private let keys: [String]
+    private let fileType: UTType?
     private var completion: (() -> Void)?
     private var extraApps: [URL] = []
     private var rows: [Row] = []
@@ -36,11 +37,15 @@ final class OpenWithPickerWindowController: NSWindowController, NSWindowDelegate
 
     private let tableView = NSTableView()
     private let searchField = NSSearchField()
+    private let alwaysBox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
+    private let removeDefaultButton = NSButton(title: String(localized: "Remove default"), target: nil, action: nil)
+    private let defaultNote = NSTextField.label("", size: 11, color: .secondaryLabelColor)
     private let openButton = NSButton(title: String(localized: "Open"), target: nil, action: nil)
 
     private init(urls: [URL]) {
         self.urls = urls
         keys = OpenWithService.typeKeys(for: urls)
+        fileType = OpenWithService.canChangeDefaults ? OpenWithService.commonFileType(for: urls) : nil
         let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 440, height: 560), styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
         panel.isReleasedWhenClosed = false
         panel.minSize = NSSize(width: 380, height: 420)
@@ -88,6 +93,24 @@ final class OpenWithPickerWindowController: NSWindowController, NSWindowDelegate
         browse.bezelStyle = .inline
         browse.translatesAutoresizingMaskIntoConstraints = false
 
+        alwaysBox.target = self
+        alwaysBox.action = #selector(selectionOrOptionChanged)
+        removeDefaultButton.target = self
+        removeDefaultButton.action = #selector(removeDefaultPressed)
+        defaultNote.lineBreakMode = .byWordWrapping
+        defaultNote.maximumNumberOfLines = 3
+        defaultNote.preferredMaxLayoutWidth = 400
+        let defaults = NSStackView(views: [alwaysBox, removeDefaultButton, defaultNote])
+        defaults.orientation = .vertical
+        defaults.alignment = .leading
+        defaults.spacing = 6
+        defaults.translatesAutoresizingMaskIntoConstraints = false
+        defaults.isHidden = fileType == nil
+        if let fileType {
+            let ext = urls[0].pathExtension.isEmpty ? (fileType.localizedDescription ?? fileType.identifier) : urls[0].pathExtension.lowercased()
+            alwaysBox.title = String(localized: "Always use this app to open .\(ext) files")
+        }
+
         let cancel = NSButton(title: String(localized: "Cancel"), target: self, action: #selector(closeWindow))
         cancel.keyEquivalent = "\u{1b}"
         openButton.target = self
@@ -99,7 +122,7 @@ final class OpenWithPickerWindowController: NSWindowController, NSWindowDelegate
         buttons.translatesAutoresizingMaskIntoConstraints = false
 
         let content = WindowBackgroundView()
-        [title, searchField, scroll, browse, buttons].forEach(content.addSubview)
+        [title, searchField, scroll, browse, defaults, buttons].forEach(content.addSubview)
         NSLayoutConstraint.activate([
             title.topAnchor.constraint(equalTo: content.topAnchor, constant: 16),
             title.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 18),
@@ -113,7 +136,10 @@ final class OpenWithPickerWindowController: NSWindowController, NSWindowDelegate
             scroll.heightAnchor.constraint(greaterThanOrEqualToConstant: 220),
             browse.topAnchor.constraint(equalTo: scroll.bottomAnchor, constant: 8),
             browse.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 18),
-            buttons.topAnchor.constraint(equalTo: browse.bottomAnchor, constant: 14),
+            defaults.topAnchor.constraint(equalTo: browse.bottomAnchor, constant: 12),
+            defaults.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 18),
+            defaults.trailingAnchor.constraint(lessThanOrEqualTo: content.trailingAnchor, constant: -18),
+            buttons.topAnchor.constraint(equalTo: defaults.bottomAnchor, constant: 14),
             buttons.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -18),
             buttons.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -16),
             content.widthAnchor.constraint(greaterThanOrEqualToConstant: 380),
@@ -143,6 +169,10 @@ final class OpenWithPickerWindowController: NSWindowController, NSWindowDelegate
                 registered.removeAll { !allowed.contains($0.pathKey) }
             }
             suggestedSource = OpenWithService.sortedByName(registered)
+            if let fileType, let current = OpenWithService.currentDefault(for: fileType) {
+                suggestedSource.removeAll { $0.pathKey == current.pathKey }
+                suggestedSource.insert(current, at: 0)
+            }
         }
         let suggested = take(suggestedSource)
         let other = take(OpenWithService.sortedByName(extraApps + installed))
@@ -202,7 +232,11 @@ final class OpenWithPickerWindowController: NSWindowController, NSWindowDelegate
         icon.translatesAutoresizingMaskIntoConstraints = false
         icon.widthAnchor.constraint(equalToConstant: 22).isActive = true
         icon.heightAnchor.constraint(equalToConstant: 22).isActive = true
-        let label = NSTextField.label(OpenWithService.displayName(of: app), color: isHidden ? .secondaryLabelColor : .labelColor)
+        var name = OpenWithService.displayName(of: app)
+        if let fileType, OpenWithService.currentDefault(for: fileType)?.pathKey == app.pathKey {
+            name = String(localized: "\(name) (default)")
+        }
+        let label = NSTextField.label(name, color: isHidden ? .secondaryLabelColor : .labelColor)
         label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
         let pin = PickerToggle(symbol: isPinned ? "pin.fill" : "pin", tip: isPinned ? String(localized: "Unpin") : String(localized: "Pin to the top of Open with")) { [weak self] in
@@ -235,6 +269,11 @@ final class OpenWithPickerWindowController: NSWindowController, NSWindowDelegate
 
     @objc private func selectionOrOptionChanged() {
         openButton.isEnabled = selectedApp != nil
+        guard let fileType else { return }
+        let original = OpenWithService.originalDefault(for: fileType)
+        removeDefaultButton.isEnabled = original != nil
+        defaultNote.stringValue = original.map { String(localized: "Removing the default switches back to \(OpenWithService.displayName(of: $0)).") }
+            ?? String(localized: "macOS can't clear a default that wasn't set in Arbor. Choose another app instead.")
     }
 
     @objc private func browsePressed() {
@@ -251,11 +290,24 @@ final class OpenWithPickerWindowController: NSWindowController, NSWindowDelegate
         }
     }
 
+    @objc private func removeDefaultPressed() {
+        guard let fileType else { return }
+        OpenWithService.removeDefault(for: fileType) { [weak self] error in
+            guard let self else { return }
+            if let error, !OpenWithService.isUserCancel(error) { FileOperationService.shared.present(error, window: self.window) }
+            self.reload(keepSelection: self.selectedApp)
+        }
+    }
+
     @objc private func openPressed() {
         guard let app = selectedApp else { return }
         OpenWithService.pins.add(.pinned, RememberedApp(url: app), keys: keys)
         NSWorkspace.shared.open(urls, withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
-        closeWindow()
+        guard let fileType, alwaysBox.state == .on else { return closeWindow() }
+        OpenWithService.setDefault(app, for: fileType) { [weak self] error in
+            if let error, !OpenWithService.isUserCancel(error) { FileOperationService.shared.present(error, window: nil) }
+            self?.closeWindow()
+        }
     }
 
     @objc private func closeWindow() {
