@@ -11,6 +11,8 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     private var draftLanguage: AppLanguage = .system
     private var draftHotKey: HotKeyChoice = .off
     private var draftLoginItem = false
+    private var draftMenuStyle: ContextMenuStyle = .grouped
+    private let menuStylePopup = NSPopUpButton()
     private let hotKeyPopup = NSPopUpButton()
     private let languagePopup = NSPopUpButton()
     private let loginBox = NSButton(checkboxWithTitle: String(localized: "Open Arbor at login"), target: nil, action: nil)
@@ -61,6 +63,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         draftLanguage = Preferences.shared.appLanguage
         draftHotKey = Preferences.shared.hotKey
         draftLoginItem = LoginItem.isEnabled
+        draftMenuStyle = Preferences.shared.contextMenuStyle
         refreshAll()
     }
 
@@ -73,7 +76,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
 
     private var isDirty: Bool {
         draftStart != Preferences.shared.startLocation || draftLanguage != Preferences.shared.appLanguage
-            || draftHotKey != Preferences.shared.hotKey
+            || draftHotKey != Preferences.shared.hotKey || draftMenuStyle != Preferences.shared.contextMenuStyle
             || draftLoginItem != LoginItem.isEnabled || draft.contains { Preferences.shared[$0.key] != $0.value }
     }
 
@@ -82,6 +85,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         if let index = StartLocation.available.firstIndex(of: draftStart) { startPopup.selectItem(at: index) }
         if let index = AppLanguage.allCases.firstIndex(of: draftLanguage) { languagePopup.selectItem(at: index) }
         hotKeyPopup.selectItem(at: HotKeyChoice.allCases.firstIndex(of: draftHotKey) ?? 0)
+        menuStylePopup.selectItem(at: ContextMenuStyle.allCases.firstIndex(of: draftMenuStyle) ?? 0)
         loginBox.state = draftLoginItem ? .on : .off
         applyButton.isEnabled = isDirty
         let handler = NSWorkspace.shared.urlForApplication(toOpen: .folder)
@@ -410,6 +414,16 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             folderButtons,
         ])
 
+        for style in ContextMenuStyle.allCases { menuStylePopup.addItem(withTitle: style.title) }
+        menuStylePopup.target = self
+        menuStylePopup.action = #selector(menuStyleChanged)
+        let styleRow = NSStackView(views: [NSTextField.label(String(localized: "Layout:")), menuStylePopup])
+        styleRow.spacing = 8
+        let rightClick = group(String(localized: "Right-click menu"), symbol: "contextualmenu.and.cursorarrow", [
+            styleRow,
+            note(String(localized: "Open with and Services come from the apps installed on this Mac. Hold ⌥ while right-clicking, or press Shift+F10, for the full menu.")),
+        ])
+
         let list = AdvancedSettingsList()
         list.add(header: String(localized: "Files and Folders"), symbol: "folder.fill", level: 0)
         list.add(check(String(localized: "Always show icons, never thumbnails"), .alwaysShowIcons), level: 1)
@@ -441,7 +455,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
 
         let advancedLabel = NSTextField.label(String(localized: "Advanced settings:"), size: 12, weight: .semibold, color: .labelColor)
         advancedLabel.setContentCompressionResistancePriority(.required, for: .vertical)
-        return page([folderViews, advancedLabel, list], restore: #selector(restoreView), stretchLast: true)
+        return page([folderViews, rightClick, advancedLabel, list], restore: #selector(restoreView), stretchLast: true)
     }
 
     // MARK: Search
@@ -496,7 +510,17 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         restore(FolderOption.generalTab)
     }
 
-    @objc private func restoreView() { restore(FolderOption.viewTab) }
+    @objc private func restoreView() {
+        draftMenuStyle = .grouped
+        restore(FolderOption.viewTab)
+    }
+
+    @objc private func menuStyleChanged() {
+        let choices = ContextMenuStyle.allCases
+        guard choices.indices.contains(menuStylePopup.indexOfSelectedItem) else { return }
+        draftMenuStyle = choices[menuStylePopup.indexOfSelectedItem]
+        refreshAll()
+    }
     @objc private func restoreSearch() { restore(FolderOption.searchTab) }
 
     @objc private func applyPressed() {
@@ -505,6 +529,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             Preferences.shared.appLanguage = draftLanguage
         }
         Preferences.shared.apply(draft, startLocation: draftStart)
+        if draftMenuStyle != Preferences.shared.contextMenuStyle { Preferences.shared.contextMenuStyle = draftMenuStyle }
         if draftHotKey != Preferences.shared.hotKey {
             Preferences.shared.hotKey = draftHotKey
             if !GlobalHotKey.shared.apply(draftHotKey) {

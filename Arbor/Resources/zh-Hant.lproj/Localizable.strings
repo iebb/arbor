@@ -364,6 +364,13 @@
 "TAR Archive (.tar)" = "TAR 封存檔 (.tar)";
 "Compress to" = "壓縮為";
 "Arbor couldn't run “%@”." = "Arbor 無法執行「%@」。";
+"Full menu, Services grouped" = "完整選單,服務歸為一組";
+"Full menu, Services listed" = "完整選單,逐項列出服務";
+"Short menu with Show more options" = "簡短選單,含「顯示更多選項」";
+"Show more options" = "顯示更多選項";
+"Layout:" = "佈局:";
+"Right-click menu" = "右鍵選單";
+"Open with and Services come from the apps installed on this Mac. Hold ⌥ while right-clicking, or press Shift+F10, for the full menu." = "「開啟檔案」和「服務」來自這台 Mac 上安裝的應用程式。按右鍵時按住 ⌥,或按 Shift+F10,可顯示完整選單。";
 "Extract Here" = "解壓縮至此";
 "Extract to…" = "解壓縮至…";
 "Extract…" = "解壓縮…";

@@ -87,6 +87,13 @@
 "Compress" = "Стиснути";
 "Compress to" = "Стиснути в";
 "Arbor couldn't run “%@”." = "Arbor не вдалося виконати «%@».";
+"Full menu, Services grouped" = "Повне меню, служби згруповано";
+"Full menu, Services listed" = "Повне меню, служби списком";
+"Short menu with Show more options" = "Коротке меню з «Показати додаткові параметри»";
+"Show more options" = "Показати додаткові параметри";
+"Layout:" = "Вигляд:";
+"Right-click menu" = "Контекстне меню";
+"Open with and Services come from the apps installed on this Mac. Hold ⌥ while right-clicking, or press Shift+F10, for the full menu." = "«Відкрити за допомогою» і служби надходять із програм, установлених на цьому Mac. Утримуйте ⌥ під час клацання правою кнопкою або натисніть Shift+F10, щоб побачити повне меню.";
 "Compress to ZIP File" = "Стиснути в ZIP-файл";
 "Compress to ZIP file" = "Стиснути в ZIP-файл";
 "Compressed (zipped) Folder" = "Стиснута ZIP-папка";

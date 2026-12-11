@@ -107,6 +107,9 @@ packaging/        homebrew/arbor.rb (cask template)
   folders (cached 30 s), keeps file Services whose required context allows any app, Arbor, or Finder (Arbor
   replaces Finder), and skips ones turned off in the `pbs` domain's `NSServicesStatus`. Don't add app names,
   bundle IDs or app-specific menus; keep parsing and filtering in pure functions so they stay unit-tested.
+- **Right-click menu layout.** `Preferences.contextMenuStyle` picks grouped, classic or compact, and
+  `ContextMenuModel` holds the decisions. The compact menu is filtered from the full one by action selector
+  and menu item `identifier`, so give a new submenu an identifier if it belongs in the short menu.
 - **Explorer keys** are handled by an app-level key monitor only when no text field is editing.
 - **Settings** are `FolderOption` cases (raw value = UserDefaults key). Folder Options edits a draft
   and applies on OK/Apply. Option changes post `.arborPreferencesChanged`.

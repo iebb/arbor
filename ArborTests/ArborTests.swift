@@ -432,6 +432,31 @@ final class MacServicesTests: XCTestCase {
 
 }
 
+final class ContextMenuLayoutTests: XCTestCase {
+    func testServicePlacementFollowsTheStyle() {
+        XCTAssertEqual(ContextMenuModel.servicePlacement(for: .grouped), .submenu)
+        XCTAssertEqual(ContextMenuModel.servicePlacement(for: .classic), .inline)
+        XCTAssertEqual(ContextMenuModel.servicePlacement(for: .compact), .submenu)
+    }
+
+    func testCompactMenuKeepsWindows11Commands() {
+        typealias Row = ContextMenuModel.Row
+        let rows: [Row] = [
+            Row(action: "openSelection:"), Row(identifier: "openWith"), Row(identifier: "services"),
+            Row(isSeparator: true),
+            Row(action: "rotateImageRight:"),
+            Row(isSeparator: true),
+            Row(action: "cut:"), Row(action: "copy:"),
+            Row(isSeparator: true),
+            Row(identifier: "share"), Row(identifier: "tags"),
+            Row(isSeparator: true), Row(isSeparator: true),
+            Row(action: "showProperties:"),
+            Row(isSeparator: true),
+        ]
+        XCTAssertEqual(ContextMenuModel.compactRows(rows), [0, 1, 5, 6, 7, 8, 9, 12, 13])
+    }
+}
+
 final class GroupingTests: XCTestCase {
     private func item(_ name: String, folder: Bool = false, size: Int64? = nil, modified: Date? = nil, kind: String = "File") -> FileItem {
         FileItem(url: URL(fileURLWithPath: "/tmp/\(name)"), name: name, isDirectory: folder, isPackage: false,
