@@ -115,6 +115,7 @@ Explorer shortcuts work alongside standard Mac shortcuts (on a Mac keyboard, Alt
 | --- | --- | --- |
 | Open selected item | `Enter` | `⌘↓` |
 | Open folder in new tab | Middle-click | |
+| Open folder in its top pinned app (Open with) | | `⌥`-double-click |
 | Back / Forward | `⌥←` / `⌥→`, `Backspace` | `⌘[` / `⌘]` |
 | Up one level | `⌥↑` | `⌘↑` |
 | Rename | `F2` | |

@@ -130,6 +130,10 @@ extension BrowserViewController: ItemPresenterDelegate {
         open(items, inNewTab: true)
     }
 
+    func presenter(_ presenter: ItemPresenter, openWithPinnedApp folder: FileItem) {
+        openFolderInPinnedApp(folder)
+    }
+
     func presenter(_ presenter: ItemPresenter, menuFor items: [FileItem]) -> NSMenu? {
         itemMenu(for: items)
     }
