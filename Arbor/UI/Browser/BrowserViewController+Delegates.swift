@@ -47,6 +47,8 @@ extension BrowserViewController {
             FileClipboard.shared.cancelCut()
         case (KeyCode.f2, []):
             renameSelection(nil)
+        case (KeyCode.f10, [.shift]) where inContent:
+            showContextMenuFromKeyboard()
         case (KeyCode.d, [.option]), (KeyCode.f4, [.option]):
             focusAddressBar(nil)
         case (KeyCode.left, [.option]):
@@ -128,6 +130,10 @@ extension BrowserViewController: ItemPresenterDelegate {
 
     func presenter(_ presenter: ItemPresenter, openInNewTab items: [FileItem]) {
         open(items, inNewTab: true)
+    }
+
+    func presenter(_ presenter: ItemPresenter, openWithPinnedApp folder: FileItem) {
+        openFolderInPinnedApp(folder)
     }
 
     func presenter(_ presenter: ItemPresenter, menuFor items: [FileItem]) -> NSMenu? {
