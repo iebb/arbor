@@ -151,6 +151,85 @@ final class DataSafetyTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: entry.item, encoding: .utf8), "from the archive")
     }
 
+    func testAPasswordIsNeverSilentlyDroppedAndNothingIsCreated() throws {
+        try write("docs/a.txt", "secret")
+        let has7z = ArchiveService.sevenZipExecutablePath() != nil
+        var options = ArchiveCompressionOptions(archiveName: "docs.tar.gz", destinationFolder: root, format: .tarGz, password: "pw")
+        XCTAssertThrowsError(try ArchiveService.compress([url("docs")], options: options)) { error in
+            guard case ArchiveError.passwordUnsupported = error else { return XCTFail("\(error)") }
+        }
+        options = ArchiveCompressionOptions(archiveName: "docs.tar", destinationFolder: root, format: .tar, splitVolumeSize: "10m")
+        XCTAssertThrowsError(try ArchiveService.compress([url("docs")], options: options))
+        if !has7z {
+            options = ArchiveCompressionOptions(archiveName: "docs.7z", destinationFolder: root, format: .sevenZip, password: "pw")
+            XCTAssertThrowsError(try ArchiveService.compress([url("docs")], options: options))
+        }
+        XCTAssertEqual(try fm.contentsOfDirectory(atPath: root.path), ["docs"])
+    }
+
+    func testPasswordZipRoundTripsAndUsesAESWhen7ZipIsInstalled() throws {
+        try write("docs/a.txt", "secret")
+        let options = ArchiveCompressionOptions(archiveName: "docs.zip", destinationFolder: root, format: .zip, method: .deflate, password: "pw")
+        let archive = try ArchiveService.compress([url("docs")], options: options)
+        if let bin = ArchiveService.sevenZipExecutablePath() {
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: bin)
+            process.arguments = ["l", "-slt", archive.path]
+            let pipe = Pipe()
+            process.standardOutput = pipe
+            try process.run()
+            let listing = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+            process.waitUntilExit()
+            XCTAssertTrue(listing.contains("AES-256"), listing)
+        }
+        XCTAssertThrowsError(try ArchiveService.extractToStaging(archive, in: root), "no password, no contents")
+        let staging = try ArchiveService.extractToStaging(archive, in: root, password: "pw")
+        XCTAssertEqual(try String(contentsOf: staging.appendingPathComponent("docs/a.txt"), encoding: .utf8), "secret")
+    }
+
+    func testFailedOrCancelledCompressionLeavesNothingBehind() throws {
+        try write("a.txt", "a")
+        // tar fails on a source that doesn't exist; its message reaches the error.
+        let options = ArchiveCompressionOptions(archiveName: "out.tar.gz", destinationFolder: root, format: .tarGz)
+        XCTAssertThrowsError(try ArchiveService.compress([url("a.txt"), url("missing.txt")], options: options)) { error in
+            guard case ArchiveError.toolFailed(let message) = error else { return XCTFail("\(error)") }
+            XCTAssertTrue(message.contains("missing.txt"), message)
+        }
+        XCTAssertEqual(try fm.contentsOfDirectory(atPath: root.path), ["a.txt"], "no half-written archive or staging folder")
+
+        let cancellation = ArchiveCancellation()
+        cancellation.cancel()
+        XCTAssertThrowsError(try ArchiveCancellation.$current.withValue(cancellation) {
+            try ArchiveService.compress([url("a.txt")], options: options)
+        }) { error in
+            XCTAssertEqual((error as? CocoaError)?.code, .userCancelled)
+        }
+        XCTAssertEqual(try fm.contentsOfDirectory(atPath: root.path), ["a.txt"])
+    }
+
+    func testArchiveListingIsReadAgainWhenTheArchiveChanges() async throws {
+        try write("one/a.txt", "a")
+        try write("two/b.txt", "b")
+        let options = ArchiveCompressionOptions(archiveName: "x.zip", destinationFolder: root, format: .zip, level: .maximum, method: .deflate)
+        let archive = try ArchiveService.compress([url("one")], options: options)
+        let first = try await ArchiveService.listItems(in: archive, at: "")
+        XCTAssertEqual(first.map(\.name), ["one"])
+        let inside = try await ArchiveService.listItems(in: archive, at: "one")
+        XCTAssertEqual(inside.map(\.name), ["a.txt"])
+        try fm.removeItem(at: archive)
+        _ = try ArchiveService.compress([url("one"), url("two")], options: options)
+        try fm.setAttributes([.modificationDate: Date().addingTimeInterval(60)], ofItemAtPath: archive.path)
+        let updated = try await ArchiveService.listItems(in: archive, at: "")
+        XCTAssertEqual(updated.map(\.name), ["one", "two"])
+    }
+
+    func testTrashFoldersOnOtherDrivesAreRecognizedFromThePath() {
+        XCTAssertTrue(fm.userTrashURL.isTrashFolder)
+        XCTAssertFalse(URL(fileURLWithPath: "/Volumes/NotMounted-\(UUID().uuidString)/.Trashes/\(getuid())").isTrashFolder)
+        XCTAssertFalse(URL(fileURLWithPath: "/.Trashes/\(getuid())").isTrashFolder, "the startup disk uses ~/.Trash")
+        XCTAssertEqual(TrashService.shared.trashFolders.first, fm.userTrashURL)
+    }
+
     func testFailedExtractionLeavesNoFolderBehind() throws {
         try write("broken.zip", "not really a zip")
         XCTAssertThrowsError(try ArchiveService.extractToNewFolder(url("broken.zip"), in: root))

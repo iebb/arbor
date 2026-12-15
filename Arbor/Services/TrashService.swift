@@ -15,10 +15,26 @@ final class TrashService {
 
     var trashURL: URL { FileManager.default.userTrashURL }
 
-    /// Fast check for whether the user's Trash contains any visible items.
+    /// Every Trash folder, like Explorer's Recycle Bin covering all drives: ~/.Trash first, then
+    /// `.Trashes/<uid>` on each mounted local drive that has one (items deleted from that drive go there).
+    /// Uses the cached drive list; network shares are skipped so a dead server can't stall this.
+    var trashFolders: [URL] {
+        var folders = [trashURL]
+        for volume in VolumeService.mountedVolumes() where !volume.isRoot && !volume.isNetwork {
+            let folder = URL(fileURLWithPath: volume.url.lexicalPathKey + FileManager.volumeTrashSuffix, isDirectory: true)
+            if FileManager.default.fileExists(atPath: folder.path) { folders.append(folder) }
+        }
+        return folders
+    }
+
+    /// Fast check for whether any Trash contains visible items.
     var isEmpty: Bool {
-        // Stops at the first real item instead of listing a Trash that may hold thousands.
-        guard let dir = opendir(trashURL.path) else { return true }
+        trashFolders.allSatisfy(Self.isEmptyFolder)
+    }
+
+    /// Stops at the first real item instead of listing a Trash that may hold thousands.
+    private static func isEmptyFolder(_ folder: URL) -> Bool {
+        guard let dir = opendir(folder.path) else { return true }
         defer { closedir(dir) }
         while let entry = readdir(dir) {
             let name = withUnsafeBytes(of: entry.pointee.d_name) { raw in
@@ -119,14 +135,14 @@ final class TrashService {
         }
     }
 
-    /// Confirms and permanently deletes all items in the user's Trash.
+    /// Confirms and permanently deletes all items in the Trash on every drive.
     @MainActor
     func emptyTrash(window: NSWindow?, confirm: Bool = true, completion: (() -> Void)? = nil) {
-        let items = ((try? FileManager.default.contentsOfDirectory(
-            at: trashURL,
-            includingPropertiesForKeys: nil,
-            options: []
-        )) ?? []).filter { $0.lastPathComponent != ".DS_Store" && $0.lastPathComponent != ".localized" }
+        let folders = trashFolders
+        let items = folders.flatMap { folder in
+            ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil, options: [])) ?? [])
+                .filter { $0.lastPathComponent != ".DS_Store" && $0.lastPathComponent != ".localized" }
+        }
 
         guard !items.isEmpty else {
             completion?()
@@ -143,15 +159,17 @@ final class TrashService {
             guard alert.runModal() == .alertFirstButtonReturn else { return }
         }
 
-        let trash = trashURL
+        // A locked or in-use item doesn't stop the rest from being erased; failures are listed together.
         FileOperationService.shared.run(
             items.map { .remove($0) },
             actionName: String(localized: "Empty Trash"),
             progressTitle: String(localized: "Emptying the Trash…"),
-            window: window
+            window: window,
+            continueOnError: true
         ) { [weak self] _, _ in
-            self?.clearHistory()
-            NotificationCenter.default.post(name: .arborFoldersChanged, object: nil, userInfo: ["folders": [trash]])
+            // Items that couldn't be erased keep their Put Back location.
+            self?.forget(items.filter { !FileManager.default.fileExists(atPath: $0.path) })
+            NotificationCenter.default.post(name: .arborFoldersChanged, object: nil, userInfo: ["folders": folders])
             NotificationCenter.default.post(name: .arborTrashChanged, object: nil)
             completion?()
         }

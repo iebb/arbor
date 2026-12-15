@@ -162,7 +162,6 @@
 "Encryption" = "Mã hóa";
 "Engine: 7-Zip CLI (AES-256 supported)" = "Công cụ: 7-Zip CLI (hỗ trợ AES-256)";
 "Engine: Built-in macOS 7z (install p7zip for passwords)" = "Công cụ: 7z tích hợp macOS (cài đặt p7zip để đặt mật khẩu)";
-"Engine: Native ZIP" = "Công cụ: ZIP gốc";
 "Enter password for “%@”" = "Nhập mật khẩu cho “%@”";
 "Enter password:" = "Nhập mật khẩu:";
 "Everyone" = "Mọi người";
@@ -544,3 +543,14 @@
 "Redoing %@" = "Đang làm lại %@";
 "Moving %@ from %@ to %@" = "Đang di chuyển %@ từ %@ đến %@";
 "Copying %@ from %@ to %@" = "Đang sao chép %@ từ %@ đến %@";
+
+/* Archive errors, permanent delete, default names */
+"This archive format can't be password-protected. Choose ZIP, or install 7-Zip to protect 7z archives." = "Định dạng lưu trữ này không thể bảo vệ bằng mật khẩu. Hãy chọn ZIP hoặc cài đặt 7-Zip để bảo vệ tệp 7z.";
+"This archive format can't be split into volumes." = "Định dạng lưu trữ này không thể chia thành nhiều phần.";
+"The archive tool reported an error." = "Công cụ lưu trữ đã báo lỗi.";
+"Engine: Native ZIP (passwords use weak ZipCrypto; install 7-Zip for AES-256)" = "Công cụ: ZIP gốc (mật khẩu dùng ZipCrypto yếu; cài đặt 7-Zip để dùng AES-256)";
+"Are you sure you want to permanently delete “%@”?" = "Bạn có chắc chắn muốn xóa vĩnh viễn “%@” không?";
+"Are you sure you want to permanently delete these %lld items?" = "Bạn có chắc chắn muốn xóa vĩnh viễn %lld mục này không?";
+"Deleting %@" = "Đang xóa %@";
+"%@ - Copy" = "%@ - Bản sao";
+"New folder" = "Thư mục mới";

@@ -78,12 +78,11 @@ enum NetworkLocations {
     static func mountedURL(for url: URL) -> URL? {
         guard let host = url.host?.lowercased() else { return nil }
         let share = url.path.split(separator: "/").first.map { String($0).lowercased() }
-        let keys: [URLResourceKey] = [.volumeURLForRemountingKey]
-        for volume in FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: keys, options: []) ?? [] {
-            guard let remote = (try? volume.resourceValues(forKeys: Set(keys)))?.volumeURLForRemounting,
-                  remote.host?.lowercased() == host else { continue }
+        // From the cached drive list: asking a dead share for its address could hang the main thread.
+        for volume in VolumeService.mountedVolumes() where volume.isNetwork {
+            guard let remote = volume.remountURL, remote.host?.lowercased() == host else { continue }
             let remoteShare = remote.path.split(separator: "/").first.map { String($0).lowercased() }
-            if share == nil || remoteShare == share { return volume.normalizedFolder }
+            if share == nil || remoteShare == share { return volume.url }
         }
         return nil
     }

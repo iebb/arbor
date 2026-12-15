@@ -91,7 +91,7 @@ final class CompressWindowController: NSWindowController {
         let baseName = sources.count == 1
             ? NameGenerator.split(first.lastPathComponent, isFolder: isFolder).base
             : destinationFolder.lastPathComponent
-        let initialName = NameGenerator.uniqueName(base: baseName.isEmpty ? "Archive" : baseName, ext: defaultFormat.fileExtension) {
+        let initialName = NameGenerator.uniqueName(base: baseName.isEmpty ? String(localized: "Archive") : baseName, ext: defaultFormat.fileExtension) {
             FileManager.default.fileExists(atPath: destinationFolder.appendingPathComponent($0).path)
         }
 
@@ -398,9 +398,9 @@ final class CompressWindowController: NSWindowController {
     @objc private func formatChanged() {
         let fmt = selectedFormat
         let current = archiveField.stringValue.trimmingCharacters(in: .whitespaces)
-        let dummyURL = URL(fileURLWithPath: current.isEmpty ? "Archive" : current)
+        let dummyURL = URL(fileURLWithPath: current.isEmpty ? String(localized: "Archive") : current)
         let base = ArchiveFormat.strippedBaseName(for: dummyURL)
-        archiveField.stringValue = "\(base.isEmpty ? "Archive" : base).\(fmt.fileExtension)"
+        archiveField.stringValue = "\(base.isEmpty ? String(localized: "Archive") : base).\(fmt.fileExtension)"
         populateMethods()
         refreshControls()
     }
@@ -412,9 +412,9 @@ final class CompressWindowController: NSWindowController {
         methodPopup.isEnabled = !isStore && availableMethods.count > 1
         dictPopup.isEnabled = fmt == .sevenZip && !isStore && has7zCLI
         solidCheck.isEnabled = fmt == .sevenZip && !isStore && has7zCLI
-        splitCombo.isEnabled = fmt == .zip || (fmt == .sevenZip && has7zCLI)
+        splitCombo.isEnabled = ArchiveService.supportsSplitVolumes(fmt, has7zCLI: has7zCLI)
 
-        let supportsPassword = fmt == .zip || (fmt == .sevenZip && has7zCLI)
+        let supportsPassword = ArchiveService.supportsPassword(fmt, has7zCLI: has7zCLI)
         passwordSecure.isEnabled = supportsPassword
         passwordPlain.isEnabled = supportsPassword
         confirmSecure.isEnabled = supportsPassword
@@ -427,7 +427,9 @@ final class CompressWindowController: NSWindowController {
                 ? String(localized: "Engine: 7-Zip CLI (AES-256 supported)")
                 : String(localized: "Engine: Built-in macOS 7z (install p7zip for passwords)")
         } else if fmt == .zip {
-            engineNote.stringValue = String(localized: "Engine: Native ZIP")
+            engineNote.stringValue = has7zCLI
+                ? String(localized: "Engine: 7-Zip CLI (AES-256 supported)")
+                : String(localized: "Engine: Native ZIP (passwords use weak ZipCrypto; install 7-Zip for AES-256)")
         } else {
             engineNote.stringValue = String(localized: "TAR formats do not support encryption")
         }
@@ -467,8 +469,11 @@ final class CompressWindowController: NSWindowController {
         let name = archiveField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { NSSound.beep(); return }
 
-        let pw = showPasswordCheck.state == .on ? passwordPlain.stringValue : passwordSecure.stringValue
-        let cf = showPasswordCheck.state == .on ? confirmPlain.stringValue : confirmSecure.stringValue
+        // Only what the chosen format can use: a password typed under ZIP and left behind when switching
+        // to TAR must not reach the archiver (it would be dropped and the archive left unprotected).
+        let usesPassword = passwordSecure.isEnabled
+        let pw = !usesPassword ? "" : (showPasswordCheck.state == .on ? passwordPlain.stringValue : passwordSecure.stringValue)
+        let cf = !usesPassword ? "" : (showPasswordCheck.state == .on ? confirmPlain.stringValue : confirmSecure.stringValue)
         if !pw.isEmpty && pw != cf {
             let alert = NSAlert()
             alert.messageText = String(localized: "Passwords do not match.")
@@ -478,7 +483,7 @@ final class CompressWindowController: NSWindowController {
         }
 
         let dictArg = Self.dictChoices.indices.contains(dictPopup.indexOfSelectedItem) ? Self.dictChoices[dictPopup.indexOfSelectedItem].arg : ""
-        let rawSplit = splitCombo.stringValue.trimmingCharacters(in: .whitespaces)
+        let rawSplit = splitCombo.isEnabled ? splitCombo.stringValue.trimmingCharacters(in: .whitespaces) : ""
         let splitArg: String
         if let preset = Self.splitChoices.first(where: { $0.title == rawSplit }) {
             splitArg = preset.arg

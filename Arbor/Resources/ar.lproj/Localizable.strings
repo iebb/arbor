@@ -162,7 +162,6 @@
 "Encryption" = "التشفير";
 "Engine: 7-Zip CLI (AES-256 supported)" = "المحرك: 7-Zip CLI (يدعم AES-256)";
 "Engine: Built-in macOS 7z (install p7zip for passwords)" = "المحرك: 7z المدمج في macOS (ثبّت p7zip لكلمات السر)";
-"Engine: Native ZIP" = "المحرك: ZIP الأصلي";
 "Enter password for “%@”" = "أدخل كلمة السر لـ “%@”";
 "Enter password:" = "أدخل كلمة السر:";
 "Everyone" = "الجميع";
@@ -544,3 +543,14 @@
 "Redoing %@" = "جارٍ إعادة %@";
 "Moving %@ from %@ to %@" = "جارٍ نقل %@ من %@ إلى %@";
 "Copying %@ from %@ to %@" = "جارٍ نسخ %@ من %@ إلى %@";
+
+/* Archive errors, permanent delete, default names */
+"This archive format can't be password-protected. Choose ZIP, or install 7-Zip to protect 7z archives." = "لا يمكن حماية تنسيق الأرشيف هذا بكلمة مرور. اختر ZIP، أو ثبّت 7-Zip لحماية أرشيفات 7z.";
+"This archive format can't be split into volumes." = "لا يمكن تقسيم تنسيق الأرشيف هذا إلى وحدات تخزين.";
+"The archive tool reported an error." = "أبلغت أداة الأرشفة عن خطأ.";
+"Engine: Native ZIP (passwords use weak ZipCrypto; install 7-Zip for AES-256)" = "المحرك: ZIP الأصلي (تستخدم كلمات المرور تشفير ZipCrypto الضعيف؛ ثبّت 7-Zip لاستخدام AES-256)";
+"Are you sure you want to permanently delete “%@”?" = "هل تريد بالتأكيد حذف “%@” نهائيًا؟";
+"Are you sure you want to permanently delete these %lld items?" = "هل تريد بالتأكيد حذف هذه العناصر (%lld) نهائيًا؟";
+"Deleting %@" = "جارٍ حذف %@";
+"%@ - Copy" = "%@ - نسخة";
+"New folder" = "مجلد جديد";

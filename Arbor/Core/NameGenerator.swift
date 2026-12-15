@@ -31,7 +31,7 @@ enum NameGenerator {
     /// Pasting into the same folder: "report - Copy.txt", then "report - Copy (2).txt" …
     static func copyName(for name: String, isFolder: Bool, exists: (String) -> Bool) -> String {
         let (base, ext) = split(name, isFolder: isFolder)
-        return uniqueName(base: "\(base) - Copy", ext: ext, exists: exists)
+        return uniqueName(base: String(localized: "\(base) - Copy", comment: "Name of a copy pasted into the same folder"), ext: ext, exists: exists)
     }
 
     /// Renaming several items at once: "Holiday (1).jpg", "Holiday (2).png" … each keeps its own extension.

@@ -616,6 +616,10 @@ struct VolumeInfo: Hashable {
     let isRoot: Bool
     let isEjectable: Bool
     let isNetwork: Bool
+    /// For a network share, the server address it was mounted from (smb://server/share).
+    var remountURL: URL? = nil
+    /// A removable drive with nothing on it (for "Hide empty drives"). Read with the rest of the list.
+    var isEmpty = false
 
     var usedFraction: Double {
         guard totalCapacity > 0 else { return 0 }
@@ -631,14 +635,19 @@ enum VolumeService {
         .volumeAvailableCapacityForImportantUsageKey, .volumeIsBrowsableKey, .volumeIsRootFileSystemKey,
         .volumeIsEjectableKey, .volumeIsRemovableKey, .volumeIsLocalKey,
     ]
+    private static let cacheLock = NSLock()
     private static var cached: (volumes: [VolumeInfo], at: Date)?
+    private static var refreshing = false
+    private static let refreshQueue = DispatchQueue(label: "io.github.iebb.arbor.volumes", qos: .utility)
 
     private static let mountLock = NSLock()
     private static var mountPoints: Set<String>?
 
-    static func invalidateCache() {
-        cached = nil
+    /// A drive was mounted, unmounted or renamed: re-reads the list in the background and calls
+    /// `completion` on the main thread when it's ready. Until then callers get the previous list.
+    static func invalidateCache(completion: (() -> Void)? = nil) {
         mountLock.withLock { mountPoints = nil }
+        refresh(completion: completion)
     }
 
     /// Whether `pathKey` (lexical form) is where a drive is mounted. Safe from any thread.
@@ -652,50 +661,99 @@ enum VolumeService {
         }
     }
 
+    /// The mounted drives with their names and free space.
+    ///
+    /// Reading a drive's capacity can hang for a long time on a network share whose server has gone
+    /// away, so this never does it on the caller's thread once a list exists: it returns the last list
+    /// and, when that is over 10 seconds old, re-reads it in the background. Only the very first call
+    /// (at launch) reads synchronously. `forceRefresh` also re-reads in the background.
     static func mountedVolumes(forceRefresh: Bool = false) -> [VolumeInfo] {
-        if !forceRefresh, let cached, Date().timeIntervalSince(cached.at) < 10 {
-            return cached.volumes
+        let current = cacheLock.withLock { cached }
+        guard let current else {
+            let volumes = readVolumes()
+            cacheLock.withLock { if cached == nil { cached = (volumes, Date()) } }
+            return volumes
         }
-        guard let urls = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: keys, options: [.skipHiddenVolumes]) else { return [] }
+        if forceRefresh || Date().timeIntervalSince(current.at) > 10 {
+            refresh(completion: nil)
+        }
+        return current.volumes
+    }
+
+    /// Re-reads the drive list off the main thread, one read at a time. A routine refresh (no
+    /// `completion`) is skipped while one is already waiting, and posts `.arborVolumesChanged` if the set
+    /// of drives changed; a mount or unmount always gets a read of its own that starts after it happened.
+    private static func refresh(completion: (() -> Void)?) {
+        let routine = completion == nil
+        if routine {
+            let start = cacheLock.withLock { () -> Bool in
+                if refreshing { return false }
+                refreshing = true
+                return true
+            }
+            guard start else { return }
+        }
+        refreshQueue.async {
+            let volumes = readVolumes()
+            let previous = cacheLock.withLock { () -> [VolumeInfo]? in
+                let old = cached?.volumes
+                cached = (volumes, Date())
+                if routine { refreshing = false }
+                return old
+            }
+            let changed = previous.map { old in
+                old.map { [$0.url, $0.name] as [AnyHashable] } != volumes.map { [$0.url, $0.name] as [AnyHashable] }
+            } ?? true
+            DispatchQueue.main.async {
+                if let completion {
+                    completion()
+                } else if changed {
+                    NotificationCenter.default.post(name: .arborVolumesChanged, object: nil)
+                }
+            }
+        }
+    }
+
+    private static func readVolumes() -> [VolumeInfo] {
+        let allKeys = keys + [.volumeURLForRemountingKey]
+        guard let urls = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: allKeys, options: [.skipHiddenVolumes]) else { return [] }
         let volumes: [VolumeInfo] = urls.compactMap { url in
-            guard let values = try? url.resourceValues(forKeys: Set(keys)), values.volumeIsBrowsable ?? true else { return nil }
+            guard let values = try? url.resourceValues(forKeys: Set(allKeys)), values.volumeIsBrowsable ?? true else { return nil }
             let important = values.volumeAvailableCapacityForImportantUsage
             let available = important.map { $0 } ?? Int64(values.volumeAvailableCapacity ?? 0)
             let isRoot = values.volumeIsRootFileSystem ?? (url.pathKey == "/")
             let isNetwork = !(values.volumeIsLocal ?? true)
+            let isEjectable = (values.volumeIsEjectable ?? false) || (values.volumeIsRemovable ?? false)
             var displayName = values.volumeLocalizedName ?? url.lastPathComponent
             #if DEBUG
             if DemoRedactor.enabled, !isRoot, !isNetwork { displayName = String(localized: "External SSD") }
             #endif
+            let isEmpty = isEjectable && ((try? FileManager.default.contentsOfDirectory(
+                at: url, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]))?.isEmpty ?? false)
             return VolumeInfo(
                 url: url.normalizedFolder,
                 name: displayName,
                 totalCapacity: Int64(values.volumeTotalCapacity ?? 0),
                 availableCapacity: available,
                 isRoot: isRoot,
-                isEjectable: (values.volumeIsEjectable ?? false) || (values.volumeIsRemovable ?? false),
-                isNetwork: isNetwork
+                isEjectable: isEjectable,
+                isNetwork: isNetwork,
+                remountURL: values.volumeURLForRemounting,
+                isEmpty: isEmpty
             )
         }
-        let sorted = volumes.sorted { a, b in
+        return volumes.sorted { a, b in
             if a.isRoot != b.isRoot { return a.isRoot }
             return a.name.localizedStandardCompare(b.name) == .orderedAscending
         }
-        cached = (sorted, Date())
-        return sorted
     }
 
     /// Drives shown on This Mac and in the tree. "Hide empty drives" hides removable drives with nothing on them.
-    /// Uses the cached list (refreshed every 10 s and whenever a drive mounts or unmounts), so a
-    /// right-click or a tree expansion never waits on a slow or dead network drive.
+    /// Uses the cached list, so a right-click or a tree expansion never waits on a slow or dead network drive.
     static func visibleVolumes(forceRefresh: Bool = false) -> [VolumeInfo] {
         let volumes = mountedVolumes(forceRefresh: forceRefresh)
         guard Preferences.shared[.hideEmptyDrives] else { return volumes }
-        return volumes.filter { volume in
-            guard volume.isEjectable else { return true }
-            let entries = (try? FileManager.default.contentsOfDirectory(at: volume.url, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])) ?? []
-            return !entries.isEmpty
-        }
+        return volumes.filter { !$0.isEmpty }
     }
 
     static func volume(containing url: URL, in volumes: [VolumeInfo]) -> VolumeInfo? {

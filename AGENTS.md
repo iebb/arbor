@@ -20,7 +20,7 @@ adding or removing a source file**, or the new file won't compile.
 
 ```bash
 make run        # xcodegen + Debug build + open
-make test       # unit tests (ArborTests, 72 tests in ArborTests/)
+make test       # unit tests (ArborTests, 77 tests in ArborTests/)
 xcodebuild -project Arbor.xcodeproj -scheme "Arbor App Store" -configuration Release build
 build/DerivedData/Build/Products/Debug/Arbor.app/Contents/MacOS/Arbor /some/folder   # open at a folder
 ```
@@ -76,6 +76,13 @@ packaging/        homebrew/arbor.rb (cask template)
     compare a path that has just been moved with one that still exists.
   - Pass file names to zip/tar/7z through `ArchiveService.fileArguments`; archive entry names through
     `unzipPattern` or after `--`.
+  - Compression writes into a hidden `.arbor-compress-…` folder next to the destination and moves the
+    finished archive (every split part) into place, so a failed or cancelled run leaves nothing. A
+    password or split size the format/engine can't honour throws (`ArchiveError.passwordUnsupported`)
+    instead of being dropped. Password ZIPs use 7-Zip's AES-256 when 7-Zip is installed (extraction then
+    uses 7-Zip too; macOS unzip can't read AES), otherwise ZipCrypto, and the dialog says so.
+  - Archive tools run through `ArchiveService.execute`: Cancel works via `ArchiveCancellation.$current`
+    (a task-local the service reads), and failures carry the tool's own message (`ArchiveError.toolFailed`).
   - Multi-step renames use `applyAllOrNothing` (rolls back on failure). Independent batches (Delete,
     Undo) use `continueOnError` so one bad item doesn't lose the rest.
 - **File operations look and behave like Explorer's** (the maintainer wants Windows UI wherever possible):
@@ -93,6 +100,10 @@ packaging/        homebrew/arbor.rb (cask template)
     "File Conflict" comparison, and a permanent-replace warning on drives without a Trash
     (`FileOpEngine.volumeHasTrash`, which must be given a folder on the drive).
   - Archive passwords on the tools' command lines are accepted by the maintainer as fine.
+  - The Trash covers every drive, like the Recycle Bin: `TrashService.trashFolders` is ~/.Trash plus
+    `<drive>/.Trashes/<uid>` on local drives, `isTrashFolder` recognises both from the path, and the Trash
+    view lists them together. Empty Trash and Shift+Delete use `continueOnError` and keep Put Back
+    records for items they couldn't erase.
 - **Large folders stay fast** (`ArborTests/PerformanceTests.swift`; checked by hand on 20,000 files):
   - Code that runs per selected item or per redraw (command validation, menus, `isTrashFolder`,
     `isVolumeRoot`) must not touch the disk: use `lexicalPathKey`, the cached home/Trash paths,
@@ -102,8 +113,15 @@ packaging/        homebrew/arbor.rb (cask template)
     load at a time plus one queued follow-up. A preference change reloads only when `listingSignature`
     (what decides which files are listed) changed; otherwise it re-presents the items it has.
   - Search results are merged into the sorted list (`merged(with:by:)`), never re-sorted per batch.
+    They aren't watched; `.arborFoldersChanged` re-reads results in the touched folders and drops gone ones.
+  - `VolumeService.mountedVolumes()` reads the drive list synchronously only once; after that it returns
+    the cached list and refreshes in the background (a dead network share can't hang the main thread).
+    Use it, not `mountedVolumeURLs` with resource keys, on the main thread.
+  - Archive listings are cached per archive (keyed by `stat` mtime/size/inode) so folder clicks inside a
+    big archive don't re-run zipinfo/tar.
   - Thumbnail requests return a `Ticket`; cells cancel it when reused or scrolled away.
-- **Explorer keys** are handled by an app-level key monitor only when no text field is editing.
+- **Explorer keys** are handled by an app-level key monitor only when no text field is editing. Every
+  key that runs a command checks `canPerform` first (as the menus do), and the actions check it again.
 - **Settings** are `FolderOption` cases (raw value = UserDefaults key). Folder Options edits a draft
   and applies on OK/Apply. Option changes post `.arborPreferencesChanged`.
 - **Never use `homeDirectoryForCurrentUser` or `urls(for:in: .userDomainMask)` directly** — in the

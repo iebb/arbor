@@ -466,7 +466,6 @@
 "The archive may be damaged, password-protected, or use an unsupported format." = "L’archive est peut-être endommagée, protégée par mot de passe ou dans un format non pris en charge.";
 "Engine: 7-Zip CLI (AES-256 supported)" = "Moteur : 7-Zip CLI (AES-256 pris en charge)";
 "Engine: Built-in macOS 7z (install p7zip for passwords)" = "Moteur : 7z macOS intégré (installez p7zip pour le chiffrement)";
-"Engine: Native ZIP" = "Moteur : ZIP natif";
 "TAR formats do not support encryption" = "Les formats TAR ne prennent pas en charge le chiffrement";
 "Choose a destination folder for “%@”" = "Choisir un dossier de destination pour « %@ »";
 "Compress" = "Compresser";
@@ -544,3 +543,14 @@
 "Redoing %@" = "Rétablissement de %@";
 "Moving %@ from %@ to %@" = "Déplacement de %@ de %@ vers %@";
 "Copying %@ from %@ to %@" = "Copie de %@ de %@ vers %@";
+
+/* Archive errors, permanent delete, default names */
+"This archive format can't be password-protected. Choose ZIP, or install 7-Zip to protect 7z archives." = "Ce format d’archive ne peut pas être protégé par mot de passe. Choisissez ZIP, ou installez 7-Zip pour protéger les archives 7z.";
+"This archive format can't be split into volumes." = "Ce format d’archive ne peut pas être fractionné en volumes.";
+"The archive tool reported an error." = "L’outil d’archivage a signalé une erreur.";
+"Engine: Native ZIP (passwords use weak ZipCrypto; install 7-Zip for AES-256)" = "Moteur : ZIP natif (les mots de passe utilisent ZipCrypto, peu sûr ; installez 7-Zip pour AES-256)";
+"Are you sure you want to permanently delete “%@”?" = "Voulez-vous vraiment supprimer définitivement « %@ » ?";
+"Are you sure you want to permanently delete these %lld items?" = "Voulez-vous vraiment supprimer définitivement ces %lld éléments ?";
+"Deleting %@" = "Suppression de %@";
+"%@ - Copy" = "%@ - Copie";
+"New folder" = "Nouveau dossier";

@@ -178,7 +178,7 @@
 "New" = "新規作成";
 "New Folder" = "新しいフォルダー";
 "New Tab" = "新しいタブ";
-"New Text Document" = "テキスト ドキュメント";
+"New Text Document" = "新しいテキスト ドキュメント";
 "New Window" = "新しいウィンドウ";
 "No" = "いいえ";
 "No folders" = "フォルダーはありません";
@@ -468,7 +468,6 @@
 "The archive may be damaged, password-protected, or use an unsupported format." = "アーカイブが破損しているか、パスワード保護されているか、非対応の形式です。";
 "Engine: 7-Zip CLI (AES-256 supported)" = "エンジン: 7-Zip CLI (AES-256 対応)";
 "Engine: Built-in macOS 7z (install p7zip for passwords)" = "エンジン: macOS 内蔵 7z (暗号化には p7zip が必要)";
-"Engine: Native ZIP" = "エンジン: ネイティブ ZIP";
 "TAR formats do not support encryption" = "TAR 形式は暗号化に対応していません";
 "Choose a destination folder for “%@”" = "“%@” の展開先フォルダーを選択";
 "Compress" = "圧縮";
@@ -546,3 +545,14 @@
 "Redoing %@" = "%@をやり直しています";
 "Moving %@ from %@ to %@" = "%@を %@ から %@ に移動しています";
 "Copying %@ from %@ to %@" = "%@を %@ から %@ にコピーしています";
+
+/* Archive errors, permanent delete, default names */
+"This archive format can't be password-protected. Choose ZIP, or install 7-Zip to protect 7z archives." = "この形式のアーカイブにはパスワードを設定できません。ZIP を選択するか、7z アーカイブを保護するには 7-Zip をインストールしてください。";
+"This archive format can't be split into volumes." = "この形式のアーカイブはボリュームに分割できません。";
+"The archive tool reported an error." = "アーカイブ ツールでエラーが発生しました。";
+"Engine: Native ZIP (passwords use weak ZipCrypto; install 7-Zip for AES-256)" = "エンジン: ネイティブ ZIP (パスワードは強度の低い ZipCrypto を使用します。AES-256 を使うには 7-Zip をインストールしてください)";
+"Are you sure you want to permanently delete “%@”?" = "“%@” を完全に削除してもよろしいですか?";
+"Are you sure you want to permanently delete these %lld items?" = "これらの %lld 個の項目を完全に削除してもよろしいですか?";
+"Deleting %@" = "%@ を削除しています";
+"%@ - Copy" = "%@ - コピー";
+"New folder" = "新しいフォルダー";

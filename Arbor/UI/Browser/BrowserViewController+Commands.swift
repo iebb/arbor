@@ -196,9 +196,18 @@ extension BrowserViewController: NSMenuItemValidation {
                 let target = Location.archive(url: parsed.archive, innerPath: parsed.innerPath)
                 if inNewTab { AppDelegate.shared.openTab(target, from: view.window) } else { navigate(to: target) }
             } else {
+                let window = view.window
+                let name = items[0].name
                 Task.detached(priority: .userInitiated) {
-                    if let extracted = try? ArchiveService.extractSingleEntry(archive: parsed.archive, innerPath: parsed.innerPath) {
+                    do {
+                        let extracted = try ArchiveService.extractSingleEntry(archive: parsed.archive, innerPath: parsed.innerPath)
                         await MainActor.run { _ = NSWorkspace.shared.open(extracted) }
+                    } catch {
+                        let reason = (error as? ArchiveError)?.errorDescription
+                        await MainActor.run {
+                            FileOperationService.shared.showAlert(
+                                message: String(localized: "Arbor couldn't extract “\(name)”."), info: reason, window: window)
+                        }
                     }
                 }
             }
@@ -311,7 +320,9 @@ extension BrowserViewController: NSMenuItemValidation {
     // MARK: Rename
 
     @objc func renameSelection(_ sender: Any?) {
-        guard let presenter, let first = presenter.selectedItems.first else { return }
+        // Every way in (F2, command bar, menus) gets the same check: not in the Trash, not in an
+        // archive, not while the tree has focus.
+        guard canPerform(#selector(renameSelection(_:))), let presenter, let first = presenter.selectedItems.first else { return }
         renameBatch = presenter.selectedItems.count > 1 ? presenter.selectedItems : []
         presenter.beginRename(first.url)
     }
@@ -389,21 +400,21 @@ extension BrowserViewController: NSMenuItemValidation {
     // MARK: New
 
     @objc func newFolder(_ sender: Any?) {
-        guard let folder = location.folderURL,
+        guard canPerform(#selector(newFolder(_:))), let folder = location.folderURL,
               let created = FileOperationService.shared.newFolder(in: folder, window: view.window) else { return }
         presenter?.focusContent()
         selectAfterOperation([created], in: folder, rename: created)
     }
 
     @objc func newTextDocument(_ sender: Any?) {
-        guard let folder = location.folderURL,
+        guard canPerform(#selector(newTextDocument(_:))), let folder = location.folderURL,
               let created = FileOperationService.shared.newTextDocument(in: folder, window: view.window) else { return }
         presenter?.focusContent()
         selectAfterOperation([created], in: folder, rename: created)
     }
 
     @objc func newFromTemplate(_ sender: NSMenuItem) {
-        guard let folder = location.folderURL,
+        guard canPerform(#selector(newFromTemplate(_:))), let folder = location.folderURL,
               let template = sender.representedObject as? NewItemTemplate,
               let created = FileOperationService.shared.newFile(from: template, in: folder, window: view.window) else { return }
         presenter?.focusContent()

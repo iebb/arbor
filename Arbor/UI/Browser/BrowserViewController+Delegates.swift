@@ -46,6 +46,7 @@ extension BrowserViewController {
             guard FileClipboard.shared.isCut else { return false }
             FileClipboard.shared.cancelCut()
         case (KeyCode.f2, []):
+            guard canPerform(#selector(renameSelection(_:))) else { return false }
             renameSelection(nil)
         case (KeyCode.d, [.option]), (KeyCode.f4, [.option]):
             focusAddressBar(nil)
@@ -78,6 +79,7 @@ extension BrowserViewController {
         case (KeyCode.p, [.option, .shift]):
             toggleDetailsPane(nil)
         case (KeyCode.n, [.control, .shift]):
+            guard canPerform(#selector(newFolder(_:))) else { return false }
             newFolder(nil)
         case (KeyCode.space, []):
             if Date().timeIntervalSince(lastTypeSelect) < 1 { return false }  // part of type-to-select

@@ -166,7 +166,15 @@ extension URL {
         return path.count > 1 && path.hasSuffix("/") ? String(path.dropLast()) : path
     }
 
-    var isTrashFolder: Bool { lexicalPathKey == FileManager.trashPathKey }
+    /// The user's Trash: ~/.Trash, or the Trash on another drive (`<drive>/.Trashes/<uid>`, where macOS
+    /// puts items deleted from that drive). Worked out from the path alone.
+    var isTrashFolder: Bool {
+        let key = lexicalPathKey
+        if key == FileManager.trashPathKey { return true }
+        guard key.hasSuffix(FileManager.volumeTrashSuffix) else { return false }
+        let drive = String(key.dropLast(FileManager.volumeTrashSuffix.count))
+        return !drive.isEmpty && VolumeService.isMountPoint(drive)
+    }
 
     /// The root of a mounted drive. Answered from a cached list of mount points (refreshed when drives
     /// mount or unmount), so it never touches the disk.
@@ -208,6 +216,8 @@ extension FileManager {
     private static let cachedTrash = cachedRealHome.appendingPathComponent(".Trash", isDirectory: true).normalizedFolder
     static let homePathKey = cachedRealHome.lexicalPathKey
     static let trashPathKey = cachedTrash.lexicalPathKey
+    /// Where a drive keeps this user's Trash, relative to the drive's root.
+    static let volumeTrashSuffix = "/.Trashes/\(getuid())"
 
     /// ~/Desktop, ~/Documents… in the real home folder (not the sandbox container).
     func userFolderURL(_ directory: SearchPathDirectory) -> URL? {

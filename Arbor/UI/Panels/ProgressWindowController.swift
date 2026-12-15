@@ -11,11 +11,14 @@ import AppKit
 ///     ⌄ More details / ⌃ Fewer details
 ///
 /// It appears only when an operation takes a while. With no `OperationProgress` (archive tools,
-/// which can't report progress) it shows an indeterminate bar and no Pause / Cancel.
+/// which can't report progress) it shows an indeterminate bar, and Cancel only when given `onCancel`.
 final class ProgressWindowController: NSWindowController {
     private static let detailsKey = "ProgressShowsDetails"
 
     private let progress: OperationProgress?
+    /// Cancel for work without an `OperationProgress` (archive tools).
+    private let onCancel: (() -> Void)?
+    private var cancelRequested = false
     private let headerLabel = NSTextField.label("", size: 12, color: .secondaryLabelColor)
     private let percentLabel = NSTextField.label("", size: 17, weight: .regular)
     private let graph = TransferGraphView()
@@ -48,8 +51,9 @@ final class ProgressWindowController: NSWindowController {
         return formatter
     }()
 
-    init(title: String, highlights: [String] = [], progress: OperationProgress?) {
+    init(title: String, highlights: [String] = [], progress: OperationProgress?, onCancel: (() -> Void)? = nil) {
         self.progress = progress
+        self.onCancel = onCancel
         showsDetails = UserDefaults.standard.bool(forKey: Self.detailsKey)
         let panel = NSPanel(
             contentRect: NSRect(x: 0, y: 0, width: 460, height: 160),
@@ -133,7 +137,8 @@ final class ProgressWindowController: NSWindowController {
         togglerBelowDetails = detailsButton.topAnchor.constraint(equalTo: detailsStack.bottomAnchor, constant: 10)
         togglerBelowBar = detailsButton.topAnchor.constraint(equalTo: bar.bottomAnchor, constant: 12)
         if progress == nil {
-            [pauseButton, cancelButton, detailsButton, detailsTitle, detailsStack].forEach { $0?.isHidden = true }
+            [pauseButton, detailsButton, detailsTitle, detailsStack].forEach { $0?.isHidden = true }
+            cancelButton.isHidden = onCancel == nil
             detailsButton.removeFromSuperview()
             detailsTitle.removeFromSuperview()
             detailsStack.removeFromSuperview()
@@ -267,6 +272,13 @@ final class ProgressWindowController: NSWindowController {
     }
 
     @objc private func cancelPressed() {
+        if progress == nil, let onCancel, !cancelRequested {
+            cancelRequested = true
+            cancelButton.isEnabled = false
+            percentLabel.stringValue = String(localized: "Cancelling…")
+            onCancel()
+            return
+        }
         progress?.cancel()
         refresh()
     }

@@ -384,17 +384,17 @@ final class FileOperationService {
         if confirm {
             let alert = NSAlert()
             alert.messageText = urls.count == 1
-                ? "Are you sure you want to permanently delete “\(first.lastPathComponent)”?"
-                : "Are you sure you want to permanently delete these \(urls.count) items?"
+                ? String(localized: "Are you sure you want to permanently delete “\(first.lastPathComponent)”?")
+                : String(localized: "Are you sure you want to permanently delete these \(urls.count) items?")
             alert.informativeText = String(localized: "You can't undo this action.")
             alert.alertStyle = .warning
             alert.addButton(withTitle: String(localized: "Delete"))
             alert.addButton(withTitle: String(localized: "Cancel"))
             guard alert.runModal() == .alertFirstButtonReturn else { return }
         }
-        run(urls.map { .remove($0) }, actionName: "Delete", progressTitle: "Deleting \(Format.items(urls.count))", window: window) { _, _ in
+        run(urls.map { .remove($0) }, actionName: String(localized: "Delete"), progressTitle: String(localized: "Deleting \(Format.items(urls.count))"), window: window, continueOnError: true) { _, _ in
             if urls.contains(where: { $0.parentFolder.isTrashFolder }) {
-                TrashService.shared.forget(urls)
+                TrashService.shared.forget(urls.filter { !FileManager.default.fileExists(atPath: $0.path) })
                 NotificationCenter.default.post(name: .arborTrashChanged, object: self)
             }
             let folders = Array(Set(urls.map { $0.parentFolder.pathKey })).map { URL(fileURLWithPath: $0, isDirectory: true) }
@@ -497,19 +497,19 @@ final class FileOperationService {
     }
 
     func newFolder(in folder: URL, window: NSWindow?) -> URL? {
-        let name = NameGenerator.uniqueName(base: "New folder", ext: nil) {
+        let name = NameGenerator.uniqueName(base: String(localized: "New folder", comment: "Name of a newly created folder"), ext: nil) {
             FileManager.default.fileExists(atPath: folder.appendingPathComponent($0).path)
         }
         let url = folder.appendingPathComponent(name, isDirectory: true)
-        return runNow([.createFolder(url)], actionName: "New Folder", window: window).isEmpty ? nil : url
+        return runNow([.createFolder(url)], actionName: String(localized: "New Folder"), window: window).isEmpty ? nil : url
     }
 
     func newTextDocument(in folder: URL, window: NSWindow?) -> URL? {
-        let name = NameGenerator.uniqueName(base: "New Text Document", ext: "txt") {
+        let name = NameGenerator.uniqueName(base: String(localized: "New Text Document"), ext: "txt") {
             FileManager.default.fileExists(atPath: folder.appendingPathComponent($0).path)
         }
         let url = folder.appendingPathComponent(name)
-        return runNow([.createFile(url)], actionName: "New Text Document", window: window).isEmpty ? nil : url
+        return runNow([.createFile(url)], actionName: String(localized: "New Text Document"), window: window).isEmpty ? nil : url
     }
 
     func newFile(from template: NewItemTemplate, in folder: URL, window: NSWindow?) -> URL? {
@@ -547,12 +547,15 @@ final class FileOperationService {
     func compress(_ urls: [URL], format: ArchiveFormat = .zip, into destinationFolder: URL? = nil, window: NSWindow?, completion: @escaping (URL?) -> Void) {
         guard !urls.isEmpty else { return completion(nil) }
         let title = String(localized: "Compressing \(Format.items(urls.count))")
-        let progressWindow = ProgressWindowController(title: title, progress: nil)
+        let cancellation = ArchiveCancellation()
+        let progressWindow = ProgressWindowController(title: title, progress: nil, onCancel: cancellation.cancel)
         progressWindow.scheduleShow(after: 0.6, over: window)
         Task.detached(priority: .userInitiated) {
             let result: Result<URL, Error>
             do {
-                result = .success(try ArchiveService.compress(urls, format: format, into: destinationFolder))
+                result = .success(try ArchiveCancellation.$current.withValue(cancellation) {
+                    try ArchiveService.compress(urls, format: format, into: destinationFolder)
+                })
             } catch {
                 result = .failure(error)
             }
@@ -563,12 +566,8 @@ final class FileOperationService {
                 case .success(let destination):
                     service.didApply([.created(destination)], actionName: String(localized: "Compress"))
                     completion(destination)
-                case .failure:
-                    service.showAlert(
-                        message: String(localized: "Arbor couldn't create the archive."),
-                        info: nil,
-                        window: window
-                    )
+                case .failure(let error):
+                    service.showArchiveFailure(error, message: String(localized: "Arbor couldn't create the archive."), window: window)
                     completion(nil)
                 }
             }
@@ -580,12 +579,15 @@ final class FileOperationService {
         guard !urls.isEmpty else { return completion(nil) }
         guard prepareArchiveDestination(options.destinationURL, sources: urls, window: window) else { return completion(nil) }
         let title = String(localized: "Compressing \(Format.items(urls.count))")
-        let progressWindow = ProgressWindowController(title: title, progress: nil)
+        let cancellation = ArchiveCancellation()
+        let progressWindow = ProgressWindowController(title: title, progress: nil, onCancel: cancellation.cancel)
         progressWindow.scheduleShow(after: 0.6, over: window)
         Task.detached(priority: .userInitiated) {
             let result: Result<URL, Error>
             do {
-                result = .success(try ArchiveService.compress(urls, options: options))
+                result = .success(try ArchiveCancellation.$current.withValue(cancellation) {
+                    try ArchiveService.compress(urls, options: options)
+                })
             } catch {
                 result = .failure(error)
             }
@@ -599,12 +601,8 @@ final class FileOperationService {
                         service.trash(urls, window: window)
                     }
                     completion(destination)
-                case .failure:
-                    service.showAlert(
-                        message: String(localized: "Arbor couldn't create the archive."),
-                        info: nil,
-                        window: window
-                    )
+                case .failure(let error):
+                    service.showArchiveFailure(error, message: String(localized: "Arbor couldn't create the archive."), window: window)
                     completion(nil)
                 }
             }
@@ -642,14 +640,17 @@ final class FileOperationService {
     func extract(_ archive: URL, to destinationFolder: URL? = nil, createSubfolder: Bool = true, password: String? = nil, window: NSWindow?, completion: @escaping (URL?) -> Void) {
         let title = String(localized: "Extracting “\(archive.lastPathComponent)”")
         let baseDir = destinationFolder ?? archive.parentFolder
-        let progressWindow = ProgressWindowController(title: title, progress: nil)
+        let cancellation = ArchiveCancellation()
+        let progressWindow = ProgressWindowController(title: title, progress: nil, onCancel: cancellation.cancel)
         progressWindow.scheduleShow(after: 0.6, over: window)
         Task.detached(priority: .userInitiated) {
             let result: Result<URL, Error>
             do {
-                result = .success(createSubfolder
-                    ? try ArchiveService.extractToNewFolder(archive, in: baseDir, password: password)
-                    : try ArchiveService.extractToStaging(archive, in: baseDir, password: password))
+                result = .success(try ArchiveCancellation.$current.withValue(cancellation) {
+                    createSubfolder
+                        ? try ArchiveService.extractToNewFolder(archive, in: baseDir, password: password)
+                        : try ArchiveService.extractToStaging(archive, in: baseDir, password: password)
+                })
             } catch {
                 result = .failure(error)
             }
@@ -665,16 +666,19 @@ final class FileOperationService {
                     service.transfer(items, to: baseDir, move: true, stagingFolder: staging, window: window) { _ in
                         completion(baseDir)
                     }
-                case .failure:
+                case .failure(let error):
+                    if Self.isCancellation(error) { return completion(nil) }
                     let format = ArchiveFormat.detect(for: archive)
                     if password == nil, format == .zip || (format == .sevenZip && ArchiveService.sevenZipExecutablePath() != nil),
                        let entered = service.promptArchivePassword(for: archive.lastPathComponent) {
                         service.extract(archive, to: destinationFolder, createSubfolder: createSubfolder, password: entered, window: window, completion: completion)
                         return
                     }
+                    let reason = (error as? ArchiveError)?.errorDescription
                     service.showAlert(
                         message: String(localized: "Arbor couldn't extract “\(archive.lastPathComponent)”."),
-                        info: String(localized: "The archive may be damaged, password-protected, or use an unsupported format."),
+                        info: [reason, String(localized: "The archive may be damaged, password-protected, or use an unsupported format.")]
+                            .compactMap { $0 }.joined(separator: "\n\n"),
                         window: window
                     )
                     completion(nil)
@@ -702,12 +706,15 @@ final class FileOperationService {
     func extractArchiveEntry(archive: URL, innerPath: String, to destinationFolder: URL, window: NSWindow?, completion: @escaping (URL?) -> Void) {
         let entryName = (innerPath as NSString).lastPathComponent
         let title = String(localized: "Extracting “\(entryName)”")
-        let progressWindow = ProgressWindowController(title: title, progress: nil)
+        let cancellation = ArchiveCancellation()
+        let progressWindow = ProgressWindowController(title: title, progress: nil, onCancel: cancellation.cancel)
         progressWindow.scheduleShow(after: 0.6, over: window)
         Task.detached(priority: .userInitiated) {
             let result: Result<(staging: URL, item: URL), Error>
             do {
-                result = .success(try ArchiveService.extractEntryToStaging(archive: archive, innerPath: innerPath, in: destinationFolder))
+                result = .success(try ArchiveCancellation.$current.withValue(cancellation) {
+                    try ArchiveService.extractEntryToStaging(archive: archive, innerPath: innerPath, in: destinationFolder)
+                })
             } catch {
                 result = .failure(error)
             }
@@ -719,12 +726,8 @@ final class FileOperationService {
                     service.transfer([staged.item], to: destinationFolder, move: true, stagingFolder: staged.staging, window: window) { placed in
                         completion(placed.first)
                     }
-                case .failure:
-                    service.showAlert(
-                        message: String(localized: "Arbor couldn't extract “\(entryName)”."),
-                        info: nil,
-                        window: window
-                    )
+                case .failure(let error):
+                    service.showArchiveFailure(error, message: String(localized: "Arbor couldn't extract “\(entryName)”."), window: window)
                     completion(nil)
                 }
             }
@@ -732,6 +735,17 @@ final class FileOperationService {
     }
 
     // MARK: - Alerts
+
+    private static func isCancellation(_ error: Error) -> Bool {
+        (error as? CocoaError)?.code == .userCancelled
+    }
+
+    /// An archive tool failed: says what it reported. Nothing is shown when the user cancelled.
+    private func showArchiveFailure(_ error: Error, message: String, window: NSWindow?) {
+        guard !Self.isCancellation(error) else { return }
+        let reason = (error as? ArchiveError)?.errorDescription ?? (error as NSError).localizedDescription
+        showAlert(message: message, info: reason, window: window)
+    }
 
     func present(_ error: Error, window: NSWindow?) {
         let alert = NSAlert(error: error)

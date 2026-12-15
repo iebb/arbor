@@ -196,9 +196,14 @@ final class BrowserViewController: NSViewController {
             self?.preferencesChanged()
         })
         observers.append(center.addObserver(forName: .arborFoldersChanged, object: nil, queue: .main) { [weak self] note in
-            guard let self, let current = self.location.folderURL else { return }
+            guard let self else { return }
             let folders = note.userInfo?["folders"] as? [URL] ?? []
-            if folders.contains(where: { $0.isSameItem(as: current) }) { self.refreshContents() }
+            if self.location.isSearch {
+                self.updateSearchResults(in: folders)
+            } else if let current = self.location.folderURL,
+                      folders.contains(where: { $0.isSameItem(as: current) || (self.location.isTrash && $0.isTrashFolder) }) {
+                self.refreshContents()
+            }
         })
         observers.append(center.addObserver(forName: .arborClipboardChanged, object: nil, queue: .main) { [weak self] _ in
             guard let self else { return }
@@ -446,6 +451,8 @@ final class BrowserViewController: NSViewController {
             let generation = loadGeneration
             loadTask?.cancel()
             let showHidden = Preferences.shared.showHidden
+            // The Trash view shows the Trash on every drive, like Explorer's Recycle Bin.
+            let otherTrashFolders = url.isTrashFolder ? Array(TrashService.shared.trashFolders.dropFirst()) : []
             folderLoadInFlight = true
             let busyTimer = DispatchWorkItem { [weak self] in
                 if self?.loadGeneration == generation { self?.isBusy = true }
@@ -454,7 +461,11 @@ final class BrowserViewController: NSViewController {
             loadTask = Task { [weak self] in
                 let result: Result<[FileItem], Error>
                 do {
-                    result = .success(try await DirectoryLoader.load(url, showHidden: showHidden))
+                    var loaded = try await DirectoryLoader.load(url, showHidden: showHidden)
+                    for folder in otherTrashFolders {
+                        loaded += (try? await DirectoryLoader.load(folder, showHidden: showHidden)) ?? []
+                    }
+                    result = .success(loaded)
                 } catch {
                     result = .failure(error)
                 }
@@ -495,9 +506,11 @@ final class BrowserViewController: NSViewController {
                     self.rawItems = loaded
                     self.contentHost.setMessage(nil)
                     self.applyItems(scrollToTop: scrollToTop)
-                case .failure:
+                case .failure(let error):
                     self.rawItems = []
-                    self.contentHost.setMessage(String(localized: "Arbor couldn't read this archive."))
+                    let reason = (error as? ArchiveError)?.errorDescription
+                    self.contentHost.setMessage([String(localized: "Arbor couldn't read this archive."), reason]
+                        .compactMap { $0 }.joined(separator: "\n"))
                     self.applyItems()
                 }
             }
@@ -568,6 +581,17 @@ final class BrowserViewController: NSViewController {
     }
 
     /// Sorts the loaded items and hands them to the current view.
+    /// Search results aren't watched like a folder. After Arbor changes files (delete, move, rename,
+    /// tags…), results from the folders it touched are read again, and ones that are gone are dropped.
+    private func updateSearchResults(in folders: [URL]) {
+        let changed = Set(folders.map(\.lexicalPathKey))
+        guard !changed.isEmpty, rawItems.contains(where: { changed.contains($0.url.deletingLastPathComponent().lexicalPathKey) }) else { return }
+        rawItems = rawItems.compactMap { item in
+            changed.contains(item.url.deletingLastPathComponent().lexicalPathKey) ? FileItem(url: item.url) : item
+        }
+        applyItems()
+    }
+
     func applyItems(scrollToTop: Bool = false, alreadySorted: Bool = false) {
         items = alreadySorted ? rawItems : rawItems.sorted(by: viewSettings.sort)
         itemsByPath = Dictionary(items.map { ($0.url.path, $0) }, uniquingKeysWith: { first, _ in first })
