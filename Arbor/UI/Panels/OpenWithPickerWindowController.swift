@@ -10,12 +10,29 @@ final class OpenWithPickerWindowController: NSWindowController, NSWindowDelegate
         case app(URL)
     }
 
-    private static var open: [OpenWithPickerWindowController] = []
+    /// An app with its name and path key worked out once, so searching never asks the disk.
+    private struct AppEntry {
+        let url: URL
+        let key: String
+        let name: String
 
-    /// Shows the picker as a sheet on `parent` (or as its own window) for `urls`.
-    static func present(for urls: [URL], over parent: NSWindow?, completion: (() -> Void)? = nil) {
+        init(_ url: URL) {
+            self.url = url
+            key = url.pathKey
+            name = OpenWithService.displayName(of: url)
+        }
+    }
+
+    private static var open: [OpenWithPickerWindowController] = []
+    /// Every installed app, sorted by name (other copies of Arbor left out). Kept between pickers and
+    /// re-read in the background each time one opens, so opening never waits on a disk scan.
+    private static var installedCache: [AppEntry]?
+
+    /// Shows the picker as a sheet on `parent` (or as its own window) for `urls`. `isFolder` answers from
+    /// what the caller already knows, so a big selection isn't checked on disk item by item.
+    static func present(for urls: [URL], over parent: NSWindow?, isFolder: (URL) -> Bool = OpenWithService.isFolder, completion: (() -> Void)? = nil) {
         guard !urls.isEmpty else { return }
-        let controller = OpenWithPickerWindowController(urls: urls)
+        let controller = OpenWithPickerWindowController(urls: urls, isFolder: isFolder)
         controller.completion = completion
         open.append(controller)
         if let parent, parent.attachedSheet == nil, let sheet = controller.window {
@@ -31,12 +48,16 @@ final class OpenWithPickerWindowController: NSWindowController, NSWindowDelegate
     private let keys: [String]
     private let fileType: UTType?
     private var completion: (() -> Void)?
-    private var extraApps: [URL] = []
+    private var extraApps: [AppEntry] = [] { didSet { rebuildOtherApps() } }
+    private var installed: [AppEntry] = OpenWithPickerWindowController.installedCache ?? [] { didSet { rebuildOtherApps() } }
+    /// `extraApps` and `installed` in name order, sorted only when one of them changes.
+    private var otherApps: [AppEntry] = []
     private var rows: [Row] = []
-    private lazy var installed: [URL] = OpenWithService.installedApps()
     private let typeSamples: [URL]
     /// Asked once, not on every keystroke in the search field.
-    private lazy var registered: [URL] = OpenWithService.sortedByName(OpenWithService.registeredApps(for: typeSamples))
+    private lazy var registered: [AppEntry] = OpenWithService.sortedByName(OpenWithService.registeredApps(for: typeSamples)).map(AppEntry.init)
+    /// The macOS default for `fileType`, read once per reload rather than once per row.
+    private var currentDefaultKey: String?
 
     private let tableView = NSTableView()
     private let searchField = NSSearchField()
@@ -45,10 +66,10 @@ final class OpenWithPickerWindowController: NSWindowController, NSWindowDelegate
     private let defaultNote = NSTextField.label("", size: 11, color: .secondaryLabelColor)
     private let openButton = NSButton(title: String(localized: "Open"), target: nil, action: nil)
 
-    private init(urls: [URL]) {
+    private init(urls: [URL], isFolder: (URL) -> Bool) {
         self.urls = urls
         // One item per type is enough for every question below (see `representatives`).
-        let samples = OpenWithService.representatives(for: urls).map(\.url)
+        let samples = OpenWithService.representatives(for: urls, isFolder: isFolder).map(\.url)
         typeSamples = samples
         keys = OpenWithService.typeKeys(for: samples)
         fileType = OpenWithService.canChangeDefaults ? OpenWithService.commonFileType(for: samples) : nil
@@ -59,8 +80,29 @@ final class OpenWithPickerWindowController: NSWindowController, NSWindowDelegate
         panel.delegate = self
         panel.title = String(localized: "Open with")
         build()
+        rebuildOtherApps()
         reload(keepSelection: nil)
-        selectFirstApp()
+        loadInstalledApps()
+    }
+
+    private func loadInstalledApps() {
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let entries = OpenWithService.installedApps()
+                .filter { !OpenWithService.isOtherCopyOfArbor($0) }
+                .map(AppEntry.init)
+                .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            DispatchQueue.main.async { [weak self] in
+                Self.installedCache = entries
+                guard let self else { return }
+                self.installed = entries
+                self.reload(keepSelection: self.selectedApp)
+            }
+        }
+    }
+
+    private func rebuildOtherApps() {
+        otherApps = extraApps.isEmpty ? installed
+            : (extraApps + installed).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
@@ -159,24 +201,23 @@ final class OpenWithPickerWindowController: NSWindowController, NSWindowDelegate
     private func reload(keepSelection selected: URL?) {
         let pins = OpenWithService.pins
         let query = searchField.stringValue.trimmingCharacters(in: .whitespaces)
-        let matchesQuery: (URL) -> Bool = { query.isEmpty || OpenWithService.displayName(of: $0).localizedCaseInsensitiveContains(query) }
         let own = Bundle.main.bundleURL.pathKey
         var seen: Set<String> = [own]
-        func take(_ apps: [URL]) -> [URL] {
-            apps.filter { seen.insert($0.pathKey).inserted && matchesQuery($0) && !OpenWithService.isOtherCopyOfArbor($0) }
+        func take(_ apps: [AppEntry]) -> [URL] {
+            apps.filter { seen.insert($0.key).inserted && (query.isEmpty || $0.name.localizedCaseInsensitiveContains(query)) }.map(\.url)
         }
 
-        let pinned = take(pins.common(.pinned, keys: keys).compactMap(OpenWithService.resolve))
-        var suggestedSource: [URL] = []
-        if !urls.isEmpty {
-            suggestedSource = registered
-            if let fileType, let current = OpenWithService.currentDefault(for: fileType) {
-                suggestedSource.removeAll { $0.pathKey == current.pathKey }
-                suggestedSource.insert(current, at: 0)
-            }
+        let current = fileType.flatMap(OpenWithService.currentDefault(for:))
+        currentDefaultKey = current?.pathKey
+        let pinned = take(pins.common(.pinned, keys: keys).compactMap(OpenWithService.resolve)
+            .filter { !OpenWithService.isOtherCopyOfArbor($0) }.map(AppEntry.init))
+        var suggestedSource = registered.filter { !OpenWithService.isOtherCopyOfArbor($0.url) }
+        if let current {
+            suggestedSource.removeAll { $0.key == currentDefaultKey }
+            suggestedSource.insert(AppEntry(current), at: 0)
         }
         let suggested = take(suggestedSource)
-        let other = take(OpenWithService.sortedByName(extraApps + installed))
+        let other = take(otherApps)
 
         rows = []
         for (title, apps) in [(String(localized: "Pinned"), pinned), (String(localized: "Suggested"), suggested), (String(localized: "Other apps"), other)] where !apps.isEmpty {
@@ -184,16 +225,15 @@ final class OpenWithPickerWindowController: NSWindowController, NSWindowDelegate
             rows += apps.map(Row.app)
         }
         tableView.reloadData()
-        if let selected, let index = rows.firstIndex(where: { if case .app(let url) = $0 { return url.pathKey == selected.pathKey }; return false }) {
+        // Keep the app that was selected; if the search hid it, select the first match instead, so
+        // Return never opens whichever app moved into the old row.
+        let selectedKey = selected?.pathKey
+        let keep = selectedKey.flatMap { key in rows.firstIndex { if case .app(let url) = $0 { return url.pathKey == key }; return false } }
+        if let index = keep ?? rows.firstIndex(where: { if case .app = $0 { return true }; return false }) {
             tableView.selectRowIndexes([index], byExtendingSelection: false)
             tableView.scrollRowToVisible(index)
-        }
-        selectionOrOptionChanged()
-    }
-
-    private func selectFirstApp() {
-        if let index = rows.firstIndex(where: { if case .app = $0 { return true }; return false }) {
-            tableView.selectRowIndexes([index], byExtendingSelection: false)
+        } else {
+            tableView.deselectAll(nil)
         }
         selectionOrOptionChanged()
     }
@@ -234,7 +274,7 @@ final class OpenWithPickerWindowController: NSWindowController, NSWindowDelegate
         icon.widthAnchor.constraint(equalToConstant: 22).isActive = true
         icon.heightAnchor.constraint(equalToConstant: 22).isActive = true
         var name = OpenWithService.displayName(of: app)
-        if let fileType, OpenWithService.currentDefault(for: fileType)?.pathKey == app.pathKey {
+        if currentDefaultKey != nil, currentDefaultKey == app.pathKey {
             name = String(localized: "\(name) (default)")
         }
         let label = NSTextField.label(name, color: isHidden ? .secondaryLabelColor : .labelColor)
@@ -285,7 +325,7 @@ final class OpenWithPickerWindowController: NSWindowController, NSWindowDelegate
         guard let window else { return }
         panel.beginSheetModal(for: window) { [weak self] response in
             guard let self, response == .OK, let app = panel.url else { return }
-            self.extraApps.append(app)
+            self.extraApps.append(AppEntry(app))
             self.searchField.stringValue = ""
             self.reload(keepSelection: app)
         }

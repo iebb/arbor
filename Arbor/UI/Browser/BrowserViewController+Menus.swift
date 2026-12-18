@@ -12,7 +12,7 @@ extension BrowserViewController {
     }
 
     /// Folder or not, from the loaded listing when the item is in it (menus mustn't stat every item).
-    private func isKnownFolder(_ url: URL) -> Bool {
+    func isKnownFolder(_ url: URL) -> Bool {
         if let item = knownItem(for: url) { return item.isFolder }
         return OpenWithService.isFolder(url)
     }
@@ -64,18 +64,24 @@ extension BrowserViewController {
             let entry = NSMenuItem(title: service.title, action: #selector(runService(_:)), keyEquivalent: "")
             entry.target = self
             entry.representedObject = (urls, service)
-            entry.image = NSWorkspace.shared.icon(forFile: service.providerURL.path).menuSized
             return entry
+        }
+        func addIcons() {
+            for (entry, service) in zip(entries, services) {
+                entry.image = NSWorkspace.shared.icon(forFile: service.providerURL.path).menuSized
+            }
         }
         switch ContextMenuModel.servicePlacement(for: Preferences.shared.contextMenuStyle) {
         case .submenu:
+            // The app icons are looked up only if the submenu is opened.
             let item = NSMenuItem(title: String(localized: "Services"), action: nil, keyEquivalent: "")
             item.image = NSImage.symbol("gearshape.2")
-            let submenu = NSMenu()
+            let submenu = LazyMenu { _ in addIcons() }
             entries.forEach(submenu.addItem)
             item.submenu = submenu
             menu.addItem(item)
         case .inline:
+            addIcons()
             menu.addItem(.separator())
             entries.forEach(menu.addItem)
             menu.addItem(.separator())
@@ -300,13 +306,27 @@ extension BrowserViewController {
         let item = NSMenuItem(title: String(localized: "Open with"), action: nil, keyEquivalent: "")
         item.identifier = NSUserInterfaceItemIdentifier("openWith")
         item.image = NSImage.symbol("square.grid.3x3.square")
-        let submenu = NSMenu()
+        // Launch Services, app names and icons are asked only when the submenu is opened, not on every
+        // right-click. "Choose another app…" is there from the start, so the submenu is never empty.
+        let submenu = LazyMenu { [weak self] submenu in self?.addOpenWithApps(to: submenu, for: urls) }
+        submenu.addItem(menuItem(String(localized: "Choose another app…"), #selector(showOpenWithPicker(_:)), urls: urls))
+        item.submenu = submenu
+        return item
+    }
+
+    /// Puts the apps above "Choose another app…".
+    private func addOpenWithApps(to submenu: NSMenu, for urls: [URL]) {
+        var position = 0
+        func insert(_ item: NSMenuItem) {
+            submenu.insertItem(item, at: position)
+            position += 1
+        }
         var previous: OpenWithService.Entry.Role?
         for entry in OpenWithService.entries(for: urls, isFolder: isKnownFolder).prefix(16) {
             if previous == nil, entry.role == .pinned {
-                submenu.addItem(.sectionHeader(title: String(localized: "Pinned")))
+                insert(.sectionHeader(title: String(localized: "Pinned")))
             } else if previous == .pinned, entry.role != .pinned {
-                submenu.addItem(.separator())
+                insert(.separator())
             }
             var title = OpenWithService.displayName(of: entry.appURL)
             if entry.role == .defaultApp { title = String(localized: "\(title) (default)") }
@@ -314,13 +334,10 @@ extension BrowserViewController {
             app.target = self
             app.representedObject = [entry.appURL] + urls
             app.image = NSWorkspace.shared.icon(forFile: entry.appURL.path).menuSized
-            submenu.addItem(app)
+            insert(app)
             previous = entry.role
         }
-        if previous != nil { submenu.addItem(.separator()) }
-        submenu.addItem(menuItem(String(localized: "Choose another app…"), #selector(showOpenWithPicker(_:)), urls: urls))
-        item.submenu = submenu
-        return item
+        if previous != nil { insert(.separator()) }
     }
 
     // MARK: Background context menu
@@ -648,6 +665,25 @@ extension BrowserViewController {
             menu.addItem(item)
         }
         return menu
+    }
+}
+
+/// A submenu whose items are made the first time it's about to open.
+final class LazyMenu: NSMenu, NSMenuDelegate {
+    private var fill: ((NSMenu) -> Void)?
+
+    init(fill: @escaping (NSMenu) -> Void) {
+        self.fill = fill
+        super.init(title: "")
+        delegate = self
+    }
+
+    required init(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        guard let fill else { return }
+        self.fill = nil
+        fill(self)
     }
 }
 

@@ -52,15 +52,16 @@ enum MacServices {
         case let many as [[String: Any]]: contexts = many
         default: contexts = []
         }
-        for context in contexts {
-            let apps: [String]
+        // An array of contexts means any one of them may match (Apple's Services rules). A context that
+        // names no app doesn't limit which app shows the Service.
+        let allowed = contexts.isEmpty || contexts.contains { context in
             switch context["NSApplicationIdentifier"] {
-            case let one as String: apps = [one]
-            case let many as [String]: apps = many
-            default: continue
+            case let one as String: return allowedContexts.contains(one)
+            case let many as [String]: return many.contains(where: allowedContexts.contains)
+            default: return true
             }
-            if !apps.contains(where: allowedContexts.contains) { return nil }
         }
+        guard allowed else { return nil }
         return FileService(serviceName: name, bundleID: bundleID, message: message, providerURL: providerURL, fileTypes: fileTypes)
     }
 
@@ -107,11 +108,22 @@ enum MacServices {
     }
 
     /// Keys of Services turned off for right-click menus in System Settings.
-    static func disabledServiceKeys(status: [String: Any]? = UserDefaults(suiteName: "pbs")?.dictionary(forKey: "NSServicesStatus")) -> Set<String> {
+    static func disabledServiceKeys(status: [String: Any]? = servicesStatus()) -> Set<String> {
         Set((status ?? [:]).compactMap { key, value in
             guard let flags = value as? [String: Any], let enabled = flags["enabled_context_menu"] as? Bool else { return nil }
             return enabled ? nil : key
         })
+    }
+
+    /// System Settings' Services switches. The sandboxed edition can't open the `pbs` domain through
+    /// UserDefaults (it would read its own container), so it reads the preferences file itself, which the
+    /// disk access the user granted covers.
+    static func servicesStatus() -> [String: Any]? {
+        if Edition.isAppStore {
+            let file = FileManager.default.realHomeDirectory.appendingPathComponent("Library/Preferences/pbs.plist")
+            return (NSDictionary(contentsOf: file) as? [String: Any])?["NSServicesStatus"] as? [String: Any]
+        }
+        return UserDefaults(suiteName: "pbs")?.dictionary(forKey: "NSServicesStatus")
     }
 
     // Touched on the main thread only; the scan itself runs in the background.

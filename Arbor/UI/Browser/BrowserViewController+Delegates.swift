@@ -24,31 +24,65 @@ extension BrowserViewController {
         case (KeyCode.f5, []):
             refresh(nil)
             return true
-        case (KeyCode.f6, []):
-            (view.window?.windowController as? BrowserWindowController)?.focusOtherPane()
+        case (KeyCode.f6, []), (KeyCode.f6, [.shift]):
+            // Dual pane: swap between the two file lists. Otherwise Explorer's F6: address bar →
+            // navigation pane → file list (Shift+F6 goes the other way).
+            if let controller = view.window?.windowController as? BrowserWindowController, controller.isDualPaneVisible {
+                controller.focusOtherPane()
+            } else {
+                cycleFocus(backward: flags == [.shift])
+            }
             return true
         default:
             break
         }
         guard !editingText else { return false }
 
+        // Letter shortcuts go by the letter the keyboard layout types, not the key's position.
+        if let letter = KeyCode.letter(of: event) {
+            switch (letter, flags) {
+            case ("x", [.command]):
+                guard canPerform(#selector(cut(_:))) else { return false }
+                cut(nil)
+                return true
+            case ("c", [.command]):
+                guard canPerform(#selector(copy(_:))) else { return false }
+                copy(nil)
+                return true
+            case ("v", [.command]):
+                guard canPerform(#selector(paste(_:))) else { return false }
+                paste(nil)
+                return true
+            case ("d", [.option]):
+                focusAddressBar(nil)
+                return true
+            case ("p", [.option]):
+                togglePreviewPane(nil)
+                return true
+            case ("p", [.option, .shift]):
+                toggleDetailsPane(nil)
+                return true
+            case ("n", [.control, .shift]):
+                guard canPerform(#selector(newFolder(_:))) else { return false }
+                newFolder(nil)
+                return true
+            default:
+                break
+            }
+        }
+
+        if location.isThisMac, inContent, flags.isEmpty, thisMacController.handleNavigationKey(code) {
+            return true
+        }
+
         switch (code, flags) {
-        case (KeyCode.x, [.command]):
-            guard canPerform(#selector(cut(_:))) else { return false }
-            cut(nil)
-        case (KeyCode.c, [.command]):
-            guard canPerform(#selector(copy(_:))) else { return false }
-            copy(nil)
-        case (KeyCode.v, [.command]):
-            guard canPerform(#selector(paste(_:))) else { return false }
-            paste(nil)
         case (KeyCode.escape, []):
             guard FileClipboard.shared.isCut else { return false }
             FileClipboard.shared.cancelCut()
         case (KeyCode.f2, []):
             guard canPerform(#selector(renameSelection(_:))) else { return false }
             renameSelection(nil)
-        case (KeyCode.d, [.option]), (KeyCode.f4, [.option]):
+        case (KeyCode.f4, [.option]):
             focusAddressBar(nil)
         case (KeyCode.left, [.option]):
             goBack()
@@ -68,19 +102,12 @@ extension BrowserViewController {
             } else if inContent {
                 open(selectedContentItems)
             } else if navigationPane.hasFocus {
-                presenter?.focusContent()
+                if location.isThisMac { thisMacController.focusContent() } else { presenter?.focusContent() }
             } else {
                 return false
             }
         case (KeyCode.returnKey, [.option]):
             showProperties(nil)
-        case (KeyCode.p, [.option]):
-            togglePreviewPane(nil)
-        case (KeyCode.p, [.option, .shift]):
-            toggleDetailsPane(nil)
-        case (KeyCode.n, [.control, .shift]):
-            guard canPerform(#selector(newFolder(_:))) else { return false }
-            newFolder(nil)
         case (KeyCode.space, []):
             if Date().timeIntervalSince(lastTypeSelect) < 1 { return false }  // part of type-to-select
             guard !selectedContentItems.isEmpty else { return false }
@@ -115,6 +142,10 @@ extension BrowserViewController {
                     }
                     return true
                 }
+                if location.isThisMac {
+                    thisMacController.typeSelect(characters)
+                    return true
+                }
                 lastTypeSelect = Date()
             }
             return false
@@ -123,9 +154,45 @@ extension BrowserViewController {
     }
 }
 
-// MARK: - Shift+F10 and ⌘-scroll
+// MARK: - F6, Shift+F10 and ⌘-scroll
+
+/// The parts of a window F6 moves between, in Explorer's order.
+enum FocusArea: CaseIterable {
+    case addressBar, navigationPane, content
+
+    /// The next area after `current`, skipping ones that can't take focus now.
+    static func next(after current: FocusArea?, backward: Bool, available: Set<FocusArea>) -> FocusArea? {
+        let order = backward ? allCases.reversed() : allCases
+        guard let current, let start = order.firstIndex(of: current) else { return order.first { available.contains($0) } }
+        for step in 1...order.count {
+            let area = order[(start + step) % order.count]
+            if available.contains(area) { return area }
+        }
+        return nil
+    }
+}
 
 extension BrowserViewController {
+    var focusedArea: FocusArea? {
+        if navigationPane.hasFocus { return .navigationPane }
+        if let responder = view.window?.firstResponder as? NSView, responder.isDescendant(of: addressBar) { return .addressBar }
+        if presenter?.containsFirstResponder == true { return .content }
+        if location.isThisMac, let responder = view.window?.firstResponder as? NSView, responder.isDescendant(of: thisMacController.view) { return .content }
+        return nil
+    }
+
+    func cycleFocus(backward: Bool) {
+        var available: Set<FocusArea> = [.addressBar, .content]
+        if !navigationSplitItem.isCollapsed { available.insert(.navigationPane) }
+        switch FocusArea.next(after: focusedArea, backward: backward, available: available) {
+        case .addressBar: focusAddressBar(nil)
+        case .navigationPane: view.window?.makeFirstResponder(navigationPane.outlineView)
+        case .content:
+            if location.isThisMac { thisMacController.focusContent() } else { presenter?.focusContent() }
+        case nil: break
+        }
+    }
+
     /// Shift+F10: the full right-click menu for the selection (never the short one), opened at the
     /// selected item (or at the top left of the view for the folder's own menu), as in Explorer.
     func showContextMenuForSelection() {

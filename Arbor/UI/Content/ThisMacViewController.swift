@@ -12,10 +12,14 @@ final class ThisMacViewController: NSViewController {
     private let stack = NSStackView()
     private var tiles: [TileView] = []
     private(set) var selectedURL: URL?
+    /// Read from disk once per selection: commands and the status bar ask for it constantly, and a
+    /// network drive that has gone away must not stall every one of those checks.
+    private(set) var selectedItem: FileItem?
+    private let document = FlippedView()
+    private var typedPrefix = ""
+    private var lastTyped = Date.distantPast
 
     var itemCount: Int { tiles.count }
-
-    var selectedItem: FileItem? { selectedURL.flatMap(FileItem.init(url:)) }
 
     override func loadView() {
         stack.orientation = .vertical
@@ -24,8 +28,8 @@ final class ThisMacViewController: NSViewController {
         stack.edgeInsets = NSEdgeInsets(top: 12, left: 14, bottom: 18, right: 14)
         stack.translatesAutoresizingMaskIntoConstraints = false
 
-        let document = FlippedView()
         document.translatesAutoresizingMaskIntoConstraints = false
+        document.acceptsFocus = true
         document.addSubview(stack)
         document.onBackgroundClick = { [weak self] in self?.select(nil) }
 
@@ -92,7 +96,10 @@ final class ThisMacViewController: NSViewController {
             addSection(String(localized: "Favorites (\(favTiles.count))"), tiles: favTiles, tileSize: NSSize(width: Self.columnWidth, height: 58))
         }
 
-        if let selectedURL, !tiles.contains(where: { Self.same($0.url, selectedURL) }) { self.selectedURL = nil }
+        if let selectedURL, !tiles.contains(where: { Self.same($0.url, selectedURL) }) {
+            self.selectedURL = nil
+            selectedItem = nil
+        }
         for tile in tiles { tile.isSelected = selectedURL.map { Self.same(tile.url, $0) } ?? false }
     }
 
@@ -139,9 +146,49 @@ final class ThisMacViewController: NSViewController {
     }
 
     func select(_ url: URL?) {
+        let changed = url.map { new in selectedURL.map { Self.same($0, new) } != true } ?? (selectedURL != nil)
         selectedURL = url
-        for tile in tiles { tile.isSelected = url.map { Self.same(tile.url, $0) } ?? false }
+        if changed { selectedItem = url.flatMap(FileItem.init(url:)) }
+        for tile in tiles {
+            tile.isSelected = url.map { Self.same(tile.url, $0) } ?? false
+            if tile.isSelected { tile.scrollToVisible(tile.bounds) }
+        }
         delegate?.thisMacSelectionDidChange(self)
+    }
+
+    /// Makes the page the window's focus (F6, or Return from the navigation pane), selecting the first tile.
+    func focusContent() {
+        view.window?.makeFirstResponder(document)
+        if selectedURL == nil, let first = tiles.first { select(first.url) }
+    }
+
+    /// Arrow keys, Home and End move between tiles, as in Explorer's This PC. Returns false for other keys.
+    func handleNavigationKey(_ code: UInt16) -> Bool {
+        let direction: TileNavigation.Direction
+        switch code {
+        case KeyCode.left: direction = .left
+        case KeyCode.right: direction = .right
+        case KeyCode.up: direction = .up
+        case KeyCode.down: direction = .down
+        case KeyCode.home: direction = .first
+        case KeyCode.end: direction = .last
+        default: return false
+        }
+        let frames = tiles.map { $0.convert($0.bounds, to: document) }
+        let current = selectedURL.flatMap { url in tiles.firstIndex { Self.same($0.url, url) } }
+        if let next = TileNavigation.next(from: current, frames: frames, direction: direction) {
+            select(tiles[next].url)
+        }
+        return true
+    }
+
+    /// Type-to-select: letters typed within a second of each other pick the first tile starting with them.
+    func typeSelect(_ characters: String) {
+        typedPrefix = Date().timeIntervalSince(lastTyped) < 1 ? typedPrefix + characters : characters
+        lastTyped = Date()
+        if let tile = tiles.first(where: { $0.title.range(of: typedPrefix, options: [.caseInsensitive, .diacriticInsensitive, .anchored]) != nil }) {
+            select(tile.url)
+        }
     }
 
     func openSelection() {
@@ -152,8 +199,39 @@ final class ThisMacViewController: NSViewController {
 
 final class FlippedView: NSView {
     var onBackgroundClick: (() -> Void)?
+    /// Set on This Mac's page so keyboard focus can rest on it (its keys come through the app's key monitor).
+    var acceptsFocus = false
     override var isFlipped: Bool { true }
-    override func mouseDown(with event: NSEvent) { onBackgroundClick?() }
+    override var acceptsFirstResponder: Bool { acceptsFocus }
+    override func mouseDown(with event: NSEvent) {
+        if acceptsFocus { window?.makeFirstResponder(self) }
+        onBackgroundClick?()
+    }
+}
+
+/// Which tile the arrow keys move to on the This Mac page (frames in flipped coordinates, in tile order).
+enum TileNavigation {
+    enum Direction { case left, right, up, down, first, last }
+
+    static func next(from current: Int?, frames: [CGRect], direction: Direction) -> Int? {
+        guard !frames.isEmpty else { return nil }
+        guard let current, frames.indices.contains(current) else { return direction == .last ? frames.count - 1 : 0 }
+        switch direction {
+        case .first: return 0
+        case .last: return frames.count - 1
+        case .left: return max(current - 1, 0)
+        case .right: return min(current + 1, frames.count - 1)
+        case .up, .down:
+            let from = frames[current]
+            let candidates = frames.indices.filter { index in
+                direction == .down ? frames[index].minY >= from.maxY - 1 : frames[index].maxY <= from.minY + 1
+            }
+            // The nearest row in that direction, then the tile in it closest to the same column.
+            guard let rowY = (direction == .down ? candidates.map { frames[$0].minY }.min() : candidates.map { frames[$0].maxY }.max()) else { return current }
+            let row = candidates.filter { abs((direction == .down ? frames[$0].minY : frames[$0].maxY) - rowY) < 1 }
+            return row.min { abs(frames[$0].midX - from.midX) < abs(frames[$1].midX - from.midX) } ?? current
+        }
+    }
 }
 
 /// Lays out fixed-size tiles left to right, wrapping into rows.
@@ -197,7 +275,9 @@ final class TileView: NSView {
     static let iconInset: CGFloat = 10
     static let iconSize: CGFloat = 48
     let url: URL
+    let title: String
     let volume: VolumeInfo?
+    private let spokenLabel: String
     var onClick: ((Int) -> Void)?
     var menuProvider: (() -> NSMenu?)?
     var isSelected = false { didSet { needsDisplay = true } }
@@ -205,7 +285,9 @@ final class TileView: NSView {
 
     init(url: URL, title: String, subtitle: String?, volume: VolumeInfo?, icon customIcon: NSImage? = nil) {
         self.url = url
+        self.title = title
         self.volume = volume
+        spokenLabel = [title, subtitle].compactMap { $0 }.joined(separator: ", ")
         super.init(frame: .zero)
         let icon = NSImageView(image: customIcon ?? IconCache.icon(for: url))
         icon.imageScaling = .scaleProportionallyUpOrDown
@@ -250,6 +332,17 @@ final class TileView: NSView {
         super.updateTrackingAreas()
         trackingAreas.forEach(removeTrackingArea)
         addTrackingArea(NSTrackingArea(rect: bounds, options: [.mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect], owner: self))
+    }
+
+    // VoiceOver: each tile is one button ("Macintosh HD, 120 GB free of 500 GB") that opens on press.
+    override func isAccessibilityElement() -> Bool { true }
+    override func accessibilityRole() -> NSAccessibility.Role? { .button }
+    override func accessibilityLabel() -> String? { spokenLabel }
+    override func isAccessibilitySelected() -> Bool { isSelected }
+    override func accessibilityChildren() -> [Any]? { [] }
+    override func accessibilityPerformPress() -> Bool {
+        onClick?(2)
+        return true
     }
 
     override func mouseEntered(with event: NSEvent) { isHovered = true }

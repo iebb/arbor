@@ -674,8 +674,12 @@ final class BrowserViewController: NSViewController {
     /// Reflects a rename in the list right away, so a quick F2 never edits a stale name.
     func applyLocalRenames(_ pairs: [(from: URL, to: URL)]) {
         var changed = false
+        // One lookup table instead of a scan per pair: renaming thousands of files in a big folder
+        // would otherwise compare every pair with every item (and rebuild both paths each time).
+        let indexByPath = PathIndex.make(rawItems.map(\.url))
         for pair in pairs {
-            guard let index = rawItems.firstIndex(where: { $0.url.isSameItem(as: pair.from) }),
+            guard let index = indexByPath[pair.from.lexicalPathKey]
+                    ?? (pairs.count == 1 ? rawItems.firstIndex(where: { $0.url.isSameItem(as: pair.from) }) : nil),
                   let renamed = FileItem(url: pair.to) else { continue }
             rawItems[index] = renamed
             changed = true

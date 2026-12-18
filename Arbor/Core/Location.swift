@@ -225,3 +225,15 @@ extension FileManager {
         return realHomeDirectory.appendingPathComponent(containerURL.lastPathComponent, isDirectory: true)
     }
 }
+
+/// Finds a listed item by path in constant time (paths compared lexically, never touching the disk).
+enum PathIndex {
+    /// `lexicalPathKey` → position of the first URL with that path.
+    static func make(_ urls: [URL]) -> [String: Int] {
+        var index = [String: Int](minimumCapacity: urls.count)
+        for (position, url) in urls.enumerated() where index[url.lexicalPathKey] == nil {
+            index[url.lexicalPathKey] = position
+        }
+        return index
+    }
+}

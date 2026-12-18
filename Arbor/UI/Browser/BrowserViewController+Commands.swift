@@ -264,7 +264,7 @@ extension BrowserViewController: NSMenuItemValidation {
 
     @objc func showOpenWithPicker(_ sender: Any?) {
         let urls = targetURLs(sender).filter { $0.scheme != ArchiveService.entryScheme }
-        OpenWithPickerWindowController.present(for: urls, over: view.window)
+        OpenWithPickerWindowController.present(for: urls, over: view.window, isFolder: isKnownFolder)
     }
 
     /// ⌥-double-click on a folder: open it in the app pinned first for folders, or browse into it.

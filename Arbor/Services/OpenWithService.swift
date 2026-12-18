@@ -123,8 +123,11 @@ enum OpenWithService {
         return name.hasSuffix(".app") ? String(name.dropLast(4)) : name
     }
 
+    /// Names are read once per app, not once per comparison.
     static func sortedByName(_ apps: [URL]) -> [URL] {
-        apps.sorted { displayName(of: $0).localizedStandardCompare(displayName(of: $1)) == .orderedAscending }
+        apps.map { (url: $0, name: displayName(of: $0)) }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            .map(\.url)
     }
 
     /// Where a remembered app is now: its saved path, else wherever macOS finds its bundle ID.

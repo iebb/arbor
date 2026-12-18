@@ -553,6 +553,7 @@ final class BreadcrumbView: NSView {
             button.showsBorderOnlyWhileMouseInside = true
             button.tag = index
             button.toolTip = String(localized: "Show folders")
+            button.setAccessibilityLabel(String(localized: "Show folders"))
             addSubview(button)
             return button
         }

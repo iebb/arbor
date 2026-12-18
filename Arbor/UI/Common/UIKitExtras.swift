@@ -91,6 +91,8 @@ final class HoverButton: NSButton {
         self.showsBorderOnlyWhileMouseInside = true
         self.setButtonType(.momentaryPushIn)
         self.toolTip = toolTip
+        // VoiceOver reads the image-only buttons by this name ("Cut"), not as a bare "button".
+        if title == nil { setAccessibilityLabel(Self.spokenName(fromToolTip: toolTip)) }
         self.target = target
         self.action = action
         self.font = .systemFont(ofSize: 12.5)
@@ -99,6 +101,18 @@ final class HoverButton: NSButton {
             widthAnchor.constraint(greaterThanOrEqualToConstant: height < 24 ? 26 : 30).isActive = true
         }
         heightAnchor.constraint(equalToConstant: height).isActive = true
+    }
+
+    /// The tooltip without its trailing shortcut: "Cut (⌘X)" → "Cut", "Refresh (F5)" → "Refresh".
+    static func spokenName(fromToolTip tip: String) -> String {
+        guard let open = tip.lastIndex(where: { $0 == "(" || $0 == "（" }),
+              let last = tip.last, last == ")" || last == "）" else { return tip }
+        let inside = tip[tip.index(after: open)..<tip.index(before: tip.endIndex)]
+        let isShortcut = inside.contains(where: { "⌘⌥⌃⇧⌫←→↑↓".contains($0) })
+            || inside.range(of: #"^F\d+$"#, options: .regularExpression) != nil
+        guard isShortcut else { return tip }
+        let name = tip[..<open].trimmingCharacters(in: .whitespaces)
+        return name.isEmpty ? tip : name
     }
 
     func popUp(_ menu: NSMenu) {
@@ -264,18 +278,40 @@ enum KeyCode {
     static let f4: UInt16 = 118
     static let f5: UInt16 = 96
     static let f6: UInt16 = 97
-    static let d: UInt16 = 2
-    static let x: UInt16 = 7
-    static let c: UInt16 = 8
-    static let v: UInt16 = 9
-    static let n: UInt16 = 45
-    static let p: UInt16 = 35
     static let equal: UInt16 = 24
     static let minus: UInt16 = 27
     static let numpadPlus: UInt16 = 69
     static let numpadMinus: UInt16 = 78
     /// Number row 1…8.
     static let digits: [UInt16] = [18, 19, 20, 21, 23, 22, 26, 28]
+
+    /// Where each letter sits on a US keyboard; used only when the layout types no Latin letter.
+    private static let qwertyLetters: [UInt16: Character] = [
+        0: "a", 11: "b", 8: "c", 2: "d", 14: "e", 3: "f", 5: "g", 4: "h", 34: "i", 38: "j", 40: "k", 37: "l", 46: "m",
+        45: "n", 31: "o", 35: "p", 12: "q", 15: "r", 1: "s", 17: "t", 32: "u", 9: "v", 13: "w", 7: "x", 16: "y", 6: "z",
+    ]
+
+    /// The letter a shortcut key stands for, lowercased, as the menu bar would read it: the letter the
+    /// keyboard layout types (so ⌘C is Copy on Dvorak or AZERTY too). With ⌘ held, `characters` comes
+    /// first, which is what "Dvorak – QWERTY ⌘" style layouts change. Layouts without Latin letters
+    /// (Russian, Greek…) fall back to the key's US position, as macOS does for their shortcuts.
+    static func letter(characters: String?, charactersIgnoringModifiers: String?, command: Bool, keyCode: UInt16) -> Character? {
+        let candidates = command ? [characters, charactersIgnoringModifiers] : [charactersIgnoringModifiers]
+        for text in candidates {
+            guard let text, text.count == 1, let char = text.lowercased().first,
+                  char.isASCII, char.isLetter else { continue }
+            return char
+        }
+        let typesLetter = [characters, charactersIgnoringModifiers].contains { text in
+            text?.unicodeScalars.contains { CharacterSet.letters.contains($0) } == true
+        }
+        return typesLetter ? qwertyLetters[keyCode] : nil
+    }
+
+    static func letter(of event: NSEvent) -> Character? {
+        letter(characters: event.characters, charactersIgnoringModifiers: event.charactersIgnoringModifiers,
+               command: event.modifierFlags.contains(.command), keyCode: event.keyCode)
+    }
 }
 
 func functionKey(_ code: Int) -> String {

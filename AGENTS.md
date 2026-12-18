@@ -20,7 +20,7 @@ adding or removing a source file**, or the new file won't compile.
 
 ```bash
 make run        # xcodegen + Debug build + open
-make test       # unit tests (ArborTests, 107 tests in ArborTests/)
+make test       # unit tests (ArborTests, 115 tests in ArborTests/)
 xcodebuild -project Arbor.xcodeproj -scheme "Arbor App Store" -configuration Release build
 build/DerivedData/Build/Products/Debug/Arbor.app/Contents/MacOS/Arbor /some/folder   # open at a folder
 ```
@@ -152,11 +152,17 @@ packaging/        homebrew/arbor.rb (cask template)
   `ContextMenuModel` holds the decisions. The compact menu is filtered from the full one by action selector
   and menu item `identifier`, so give a new submenu an identifier if it belongs in the short menu.
 - **Open with and Services in menus** ask Launch Services once per distinct type in the selection
-  (`OpenWithService.representatives`), never once per item, so right-clicking 20,000 files stays instant.
+  (`OpenWithService.representatives`), never once per item, so right-clicking 20,000 files stays instant. Their
+  submenus are `LazyMenu`s: apps and icons are looked up only when the submenu opens. Icon-only buttons get
+  their VoiceOver name from the tooltip (`HoverButton.spokenName`).
 - **Explorer keys** are handled by an app-level key monitor only when no text field is editing. Every
   key that runs a command checks `canPerform` first (as the menus do), and the actions check it again.
   Home/End/Page Up/Page Down (Shift extends from an anchor) go through `SelectionMove`; Shift+F10 opens
   the context menu at the selection; ⌘-scroll steps through layouts (Explorer's Ctrl+wheel).
+  Letter shortcuts match the letter the layout types (`KeyCode.letter`), never the key position, so
+  Dvorak/AZERTY work; only layouts without Latin letters fall back to the US position. F6 swaps panes in
+  dual pane, otherwise cycles address bar → navigation pane → file list (`FocusArea`). This Mac's tiles
+  take arrow keys and type-to-select (`TileNavigation`) and are VoiceOver buttons.
 - **Settings** are `FolderOption` cases (raw value = UserDefaults key). Folder Options edits a draft
   and applies on OK/Apply. Option changes post `.arborPreferencesChanged`.
 - **Never use `homeDirectoryForCurrentUser` or `urls(for:in: .userDomainMask)` directly** — in the
