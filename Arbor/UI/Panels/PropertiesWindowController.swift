@@ -214,8 +214,21 @@ final class PropertiesWindowController: NSWindowController, NSWindowDelegate {
         var typePairs: [(String, NSView)] = []
         if let single, let item = items.first {
             typePairs.append((String(localized: "Type of file"), textValue(item.isFolder ? String(localized: "File folder") : "\(item.kind)\(item.fileExtension.isEmpty ? "" : " (.\(item.fileExtension))")")))
-            if !item.isFolder, let app = NSWorkspace.shared.urlForApplication(toOpen: single) {
-                typePairs.append((String(localized: "Opens with"), textValue(fm.displayName(atPath: app.path))))
+            if !item.isFolder {
+                // Explorer's "Opens with: … Change…".
+                let appName = textValue("")
+                let refresh: () -> Void = { [weak appName] in
+                    appName?.stringValue = NSWorkspace.shared.urlForApplication(toOpen: single).map(OpenWithService.displayName(of:)) ?? "—"
+                }
+                refresh()
+                let change = ClosureButton(title: String(localized: "Change…")) { [weak self] in
+                    OpenWithPickerWindowController.present(for: [single], over: self?.window, completion: refresh)
+                }
+                change.controlSize = .small
+                change.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+                let row = NSStackView(views: [appName, change])
+                row.spacing = 8
+                typePairs.append((String(localized: "Opens with"), row))
             }
         } else {
             typePairs.append((String(localized: "Type"), textValue(files > 0 && folders > 0 ? String(localized: "Multiple types") : (folders > 0 ? String(localized: "All of type File folder") : String(localized: "Multiple files")))))

@@ -177,6 +177,18 @@ final class ExplorerParityTests: XCTestCase {
         XCTAssertTrue(fm.fileExists(atPath: notOurs.path), "only Arbor's own working folders are removed")
     }
 
+    // MARK: Open with
+
+    func testOpenWithAsksAboutEachTypeOnlyOnce() {
+        let urls = (0..<20_000).map { URL(fileURLWithPath: "/nowhere/photo\($0).\($0 % 2 == 0 ? "JPG" : "png")") }
+            + [URL(fileURLWithPath: "/nowhere/Folder")]
+        let start = Date()
+        let reps = OpenWithService.representatives(for: urls, isFolder: { $0.lastPathComponent == "Folder" })
+        XCTAssertEqual(reps.map(\.key), ["jpg", "png", OpenWithTypeKey.folder])
+        XCTAssertEqual(reps.map(\.url.lastPathComponent), ["photo0.JPG", "photo1.png", "Folder"])
+        XCTAssertLessThan(Date().timeIntervalSince(start), 1)
+    }
+
     // MARK: Drives
 
     func testFoldersOnAnEjectedDriveAreRecognizedWithoutTouchingTheDisk() {

@@ -126,12 +126,12 @@ extension BrowserViewController {
 // MARK: - Shift+F10 and ⌘-scroll
 
 extension BrowserViewController {
-    /// Shift+F10: the right-click menu for the selection, opened at the selected item (or at the top
-    /// left of the view for the folder's own menu), as in Explorer.
+    /// Shift+F10: the full right-click menu for the selection (never the short one), opened at the
+    /// selected item (or at the top left of the view for the folder's own menu), as in Explorer.
     func showContextMenuForSelection() {
         guard let presenter else { return }
         let items = presenter.selectedItems
-        let menu = itemMenu(for: items)
+        let menu = items.isEmpty ? fullBackgroundMenu() : fullItemMenu(for: items)
         let rect = items.isEmpty ? nil : presenter.selectionRect()
         let point = rect.map { NSPoint(x: $0.minX + 24, y: $0.midY) } ?? NSPoint(x: 24, y: presenter.view.bounds.maxY - 24)
         DispatchQueue.main.async { menu.popUp(positioning: nil, at: point, in: presenter.view) }
@@ -172,6 +172,10 @@ extension BrowserViewController: ItemPresenterDelegate {
 
     func presenter(_ presenter: ItemPresenter, openInNewTab items: [FileItem]) {
         open(items, inNewTab: true)
+    }
+
+    func presenter(_ presenter: ItemPresenter, openWithPinnedApp folder: FileItem) {
+        openFolderInPinnedApp(folder)
     }
 
     func presenter(_ presenter: ItemPresenter, menuFor items: [FileItem]) -> NSMenu? {

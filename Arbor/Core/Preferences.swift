@@ -243,6 +243,12 @@ final class Preferences {
         set { defaults.set(newValue.rawValue, forKey: "GlobalHotKey"); changed() }
     }
 
+    /// Right-click menu layout: grouped (default), classic or compact.
+    var contextMenuStyle: ContextMenuStyle {
+        get { ContextMenuStyle(rawValue: defaults.string(forKey: "ContextMenuStyle") ?? "") ?? .grouped }
+        set { defaults.set(newValue.rawValue, forKey: "ContextMenuStyle"); changed() }
+    }
+
     var startLocation: StartLocation {
         get { StartLocation(rawValue: defaults.string(forKey: Self.startLocationKey) ?? "") ?? .home }
         set { defaults.set(newValue.rawValue, forKey: Self.startLocationKey); changed() }

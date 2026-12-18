@@ -20,7 +20,7 @@ adding or removing a source file**, or the new file won't compile.
 
 ```bash
 make run        # xcodegen + Debug build + open
-make test       # unit tests (ArborTests, 91 tests in ArborTests/)
+make test       # unit tests (ArborTests, 107 tests in ArborTests/)
 xcodebuild -project Arbor.xcodeproj -scheme "Arbor App Store" -configuration Release build
 build/DerivedData/Build/Products/Debug/Arbor.app/Contents/MacOS/Arbor /some/folder   # open at a folder
 ```
@@ -90,6 +90,9 @@ packaging/        homebrew/arbor.rb (cask template)
     (a task-local the service reads), and failures carry the tool's own message (`ArchiveError.toolFailed`).
   - Multi-step renames use `applyAllOrNothing` (rolls back on failure). Independent batches (Delete,
     Undo) use `continueOnError` so one bad item doesn't lose the rest.
+- **Default file manager.** `DefaultFileManager` sets the global `NSFileViewer` default (what other apps'
+  "Show in Finder" opens) and asks Launch Services to open `public.folder` with Arbor. Recent macOS refuses
+  the folder part with `paramErr` (-50), so treat that as expected, not as an error.
 - **File operations look and behave like Explorer's** (the maintainer wants Windows UI wherever possible):
   - `FileOperationService.run` measures the work first, then shows `ProgressWindowController`
     ("34% complete", Pause / Cancel, More details with a speed graph, time and items remaining).
@@ -136,6 +139,15 @@ packaging/        homebrew/arbor.rb (cask template)
   re-compressed; other formats go through `sips`. The new file is swapped in with `rename`.
 - **Mouse buttons 4/5 and trackpad swipes** go Back/Forward (local event monitor in `AppDelegate`).
   Drops on the Trash view trash the items; archive entries can't be dropped onto archive-view folders.
+- **Services come from installed apps.** `MacServices` scans `NSServices` in the Services and Applications
+  folders (cached; re-read in the background at most every 30 s, so a right-click never waits on it), keeps file Services whose required context allows any app, Arbor, or Finder (Arbor
+  replaces Finder), and skips ones turned off in the `pbs` domain's `NSServicesStatus`. Don't add app names,
+  bundle IDs or app-specific menus; keep parsing and filtering in pure functions so they stay unit-tested.
+- **Right-click menu layout.** `Preferences.contextMenuStyle` picks grouped, classic or compact, and
+  `ContextMenuModel` holds the decisions. The compact menu is filtered from the full one by action selector
+  and menu item `identifier`, so give a new submenu an identifier if it belongs in the short menu.
+- **Open with and Services in menus** ask Launch Services once per distinct type in the selection
+  (`OpenWithService.representatives`), never once per item, so right-clicking 20,000 files stays instant.
 - **Explorer keys** are handled by an app-level key monitor only when no text field is editing. Every
   key that runs a command checks `canPerform` first (as the menus do), and the actions check it again.
   Home/End/Page Up/Page Down (Shift extends from an anchor) go through `SelectionMove`; Shift+F10 opens
@@ -145,6 +157,13 @@ packaging/        homebrew/arbor.rb (cask template)
 - **Never use `homeDirectoryForCurrentUser` or `urls(for:in: .userDomainMask)` directly** — in the
   sandboxed build they point into the app container. Use `FileManager.realHomeDirectory` and
   `userFolderURL(_:)`.
+- **No special knowledge of any app.** Right-click actions come only from what installed apps declare to
+  macOS (Launch Services document types for Open with). Don't add app names, bundle IDs or app-specific
+  menus. `OpenWithService` builds the Open with list; keep its decisions in pure functions like `merge` so
+  they stay unit-tested. Pinned and hidden apps are kept per type key (lowercased extension, type
+  identifier without one, `folder`) in `OpenWithPins`, matched by bundle ID so they survive an app moving.
+  macOS can't clear a default app, so the default a type had before Arbor first changed it is kept in
+  `DefaultAppRecords`, and "Remove default" switches back to it.
 - **Localization:** wrap every visible string in `String(localized:)` and add it to
   `Arbor/Resources/ja.lproj/Localizable.strings`. Keys use `%@` for String values and `%lld` for
   integers (match what Swift generates); reorder with `%1$@`. Japanese follows Windows 11 Explorer's
