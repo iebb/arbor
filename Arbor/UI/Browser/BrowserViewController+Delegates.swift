@@ -85,10 +85,16 @@ extension BrowserViewController {
             if Date().timeIntervalSince(lastTypeSelect) < 1 { return false }  // part of type-to-select
             guard !selectedContentItems.isEmpty else { return false }
             quickLook(nil)
-        case (KeyCode.home, []) where inContent:
-            presenter?.selectEdge(last: false)
-        case (KeyCode.end, []) where inContent:
-            presenter?.selectEdge(last: true)
+        case (KeyCode.home, []) where inContent, (KeyCode.home, [.shift]) where inContent:
+            presenter?.moveSelection(.first, extend: flags == [.shift])
+        case (KeyCode.end, []) where inContent, (KeyCode.end, [.shift]) where inContent:
+            presenter?.moveSelection(.last, extend: flags == [.shift])
+        case (KeyCode.pageUp, []) where inContent, (KeyCode.pageUp, [.shift]) where inContent:
+            presenter?.moveSelection(.pageUp(page: 0), extend: flags == [.shift])
+        case (KeyCode.pageDown, []) where inContent, (KeyCode.pageDown, [.shift]) where inContent:
+            presenter?.moveSelection(.pageDown(page: 0), extend: flags == [.shift])
+        case (KeyCode.f10, [.shift]) where inContent:
+            showContextMenuForSelection()
         case (KeyCode.equal, [.command]), (KeyCode.equal, [.command, .shift]), (KeyCode.numpadPlus, [.command]):
             zoomInLayout(nil)
         case (KeyCode.minus, [.command]), (KeyCode.numpadMinus, [.command]):
@@ -112,6 +118,42 @@ extension BrowserViewController {
                 lastTypeSelect = Date()
             }
             return false
+        }
+        return true
+    }
+}
+
+// MARK: - Shift+F10 and ⌘-scroll
+
+extension BrowserViewController {
+    /// Shift+F10: the right-click menu for the selection, opened at the selected item (or at the top
+    /// left of the view for the folder's own menu), as in Explorer.
+    func showContextMenuForSelection() {
+        guard let presenter else { return }
+        let items = presenter.selectedItems
+        let menu = itemMenu(for: items)
+        let rect = items.isEmpty ? nil : presenter.selectionRect()
+        let point = rect.map { NSPoint(x: $0.minX + 24, y: $0.midY) } ?? NSPoint(x: 24, y: presenter.view.bounds.maxY - 24)
+        DispatchQueue.main.async { menu.popUp(positioning: nil, at: point, in: presenter.view) }
+    }
+
+    /// Explorer's Ctrl+mouse wheel (⌘ on the Mac, where Control+scroll zooms the screen): changes the
+    /// layout step by step. A trackpad sends many small deltas, so they're added up first.
+    func handleZoomScroll(_ event: NSEvent) -> Bool {
+        guard let presenter, !location.isThisMac,
+              presenter.view.bounds.contains(presenter.view.convert(event.locationInWindow, from: nil)) else { return false }
+        if event.phase == .began || (event.phase.isEmpty && event.momentumPhase.isEmpty && !event.hasPreciseScrollingDeltas) {
+            zoomScrollAccumulator = 0
+        }
+        guard event.momentumPhase.isEmpty else { return true }  // ignore the trackpad's coasting
+        zoomScrollAccumulator += event.scrollingDeltaY
+        let step: CGFloat = event.hasPreciseScrollingDeltas ? 40 : 0.5
+        if zoomScrollAccumulator >= step {
+            zoomScrollAccumulator = 0
+            zoomInLayout(nil)
+        } else if zoomScrollAccumulator <= -step {
+            zoomScrollAccumulator = 0
+            zoomOutLayout(nil)
         }
         return true
     }
@@ -157,10 +199,44 @@ extension BrowserViewController: ItemPresenterDelegate {
     func acceptDrop(_ info: NSDraggingInfo, into destination: URL) -> Bool {
         let operation = DragDrop.operation(for: info, destination: destination)
         let urls = DragDrop.fileURLs(from: info)
-        guard operation != [], !urls.isEmpty else { return false }
+        guard operation != [] else { return false }
+        if urls.isEmpty { return receivePromisedFiles(DragDrop.promises(from: info), into: destination) }
         // Defer so any conflict prompt doesn't run inside the drag session.
         DispatchQueue.main.async { [weak self] in
             FileOperationService.shared.transfer(urls, to: destination, move: operation == .move, window: self?.view.window) { created in
+                self?.selectAfterOperation(created, in: destination)
+            }
+        }
+        return true
+    }
+
+    /// Files promised by an archive view or another app are written into a hidden staging folder in
+    /// the destination, then moved into place like a paste (conflict prompts, Undo removes them).
+    private func receivePromisedFiles(_ promises: [NSFilePromiseReceiver], into destination: URL) -> Bool {
+        guard !promises.isEmpty else { return false }
+        let staging = destination.appendingPathComponent(ArchiveService.stagingPrefix + UUID().uuidString, isDirectory: true)
+        guard (try? FileManager.default.createDirectory(at: staging, withIntermediateDirectories: false)) != nil else { return false }
+        let group = DispatchGroup()
+        let lock = NSLock()
+        var received: [URL] = []
+        var failure: Error?
+        for promise in promises {
+            group.enter()
+            promise.receivePromisedFiles(atDestination: staging, options: [:], operationQueue: .main) { url, error in
+                lock.withLock {
+                    if let error { failure = error } else { received.append(url) }
+                }
+                group.leave()
+            }
+        }
+        group.notify(queue: .main) { [weak self] in
+            let window = self?.view.window
+            guard !received.isEmpty else {
+                try? FileManager.default.removeItem(at: staging)
+                if let failure { FileOperationService.shared.present(failure, window: window) }
+                return
+            }
+            FileOperationService.shared.transfer(received, to: destination, move: true, stagingFolder: staging, window: window) { created in
                 self?.selectAfterOperation(created, in: destination)
             }
         }
@@ -186,7 +262,7 @@ extension BrowserViewController: NavigationPaneDelegate {
     func navigationPane(_ pane: NavigationPaneController, dropOperationFor info: NSDraggingInfo, into folder: URL) -> NSDragOperation {
         if folder.isTrashFolder {
             let urls = DragDrop.fileURLs(from: info)
-            guard !urls.isEmpty, urls.allSatisfy({ !$0.parentFolder.isTrashFolder && !$0.isTrashFolder && !$0.isVolumeRoot }) else { return [] }
+            guard !urls.isEmpty, urls.allSatisfy({ !$0.parentFolder.isTrashFolder && !DragDrop.isProtected($0) }) else { return [] }
             return .move
         }
         return DragDrop.operation(for: info, destination: folder)
@@ -194,7 +270,7 @@ extension BrowserViewController: NavigationPaneDelegate {
 
     func navigationPane(_ pane: NavigationPaneController, acceptDrop info: NSDraggingInfo, into folder: URL) -> Bool {
         if folder.isTrashFolder {
-            let urls = DragDrop.fileURLs(from: info).filter { !$0.parentFolder.isTrashFolder && !$0.isTrashFolder && !$0.isVolumeRoot }
+            let urls = DragDrop.fileURLs(from: info).filter { !$0.parentFolder.isTrashFolder && !DragDrop.isProtected($0) }
             guard !urls.isEmpty else { return false }
             DispatchQueue.main.async { [weak self] in
                 FileOperationService.shared.trash(urls, window: self?.view.window)

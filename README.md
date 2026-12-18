@@ -160,7 +160,7 @@ Arbor builds two editions from the same codebase:
 
 ```bash
 make run      # generate Arbor.xcodeproj, build Debug, and launch Arbor
-make test     # run all 47 unit tests
+make test     # run all unit tests
 make app      # build Release Arbor.app into build/
 ```
 

@@ -117,7 +117,7 @@ final class DetailsViewController: NSViewController, ItemPresenter, NSTableViewD
         tableView.delegate = self
         tableView.target = self
         tableView.doubleAction = #selector(doubleClicked)
-        tableView.registerForDraggedTypes([.fileURL])
+        tableView.registerForDraggedTypes(DragDrop.draggedTypes)
         tableView.setDraggingSourceOperationMask([.copy, .move, .generic, .link], forLocal: false)
         tableView.setDraggingSourceOperationMask([.copy, .move, .generic, .link], forLocal: true)
         tableView.draggingDestinationFeedbackStyle = .regular
@@ -307,9 +307,31 @@ final class DetailsViewController: NSViewController, ItemPresenter, NSTableViewD
     }
 
     func selectEdge(last: Bool) {
-        guard let row = last ? itemRows.last : itemRows.first else { return }
-        tableView.selectRowIndexes([row], byExtendingSelection: false)
-        tableView.scrollRowToVisible(row)
+        moveSelection(last ? .last : .first, extend: false)
+    }
+
+    /// Anchor for Shift+Home/End/Page moves, as a position in `itemRows`.
+    private var selectionAnchor: Int?
+
+    func moveSelection(_ move: SelectionMove, extend: Bool) {
+        let rowsWithItems = itemRows
+        let positionOfRow = Dictionary(uniqueKeysWithValues: rowsWithItems.enumerated().map { ($1, $0) })
+        let selected = tableView.selectedRowIndexes.compactMap { positionOfRow[$0] }
+        let visible = tableView.rows(in: tableView.visibleRect).length
+        var resolved = move
+        if case .pageDown = move { resolved = .pageDown(page: visible) }
+        if case .pageUp = move { resolved = .pageUp(page: visible) }
+        guard let result = resolved.apply(count: rowsWithItems.count, selected: selected, anchor: extend ? selectionAnchor : nil, extend: extend) else { return }
+        selectionAnchor = result.anchor
+        tableView.selectRowIndexes(IndexSet(result.selection.map { rowsWithItems[$0] }), byExtendingSelection: false)
+        tableView.scrollRowToVisible(rowsWithItems[result.focus])
+    }
+
+    func selectionRect() -> NSRect? {
+        guard let row = tableView.selectedRowIndexes.first else { return nil }
+        let rect = tableView.rect(ofRow: row)
+        guard tableView.visibleRect.intersects(rect) else { return nil }
+        return view.convert(rect, from: tableView)
     }
 
     func focusContent() {
@@ -557,7 +579,8 @@ final class DetailsViewController: NSViewController, ItemPresenter, NSTableViewD
     // MARK: Drag and drop
 
     func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> NSPasteboardWriting? {
-        item(row).map { $0.url as NSURL }
+        guard renamingURL == nil, let item = item(row) else { return nil }  // no drag while renaming
+        return DragDrop.pasteboardWriter(for: item)
     }
 
     private func dropTarget(row: Int, operation: NSTableView.DropOperation) -> FileItem? {

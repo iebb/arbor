@@ -1,4 +1,5 @@
 import AppKit
+import UniformTypeIdentifiers
 
 extension NSImage {
     /// A 16 pt copy for menus (never resize a shared cached image in place).
@@ -255,6 +256,9 @@ enum KeyCode {
     static let up: UInt16 = 126
     static let home: UInt16 = 115
     static let end: UInt16 = 119
+    static let pageUp: UInt16 = 116
+    static let pageDown: UInt16 = 121
+    static let f10: UInt16 = 109
     static let f2: UInt16 = 120
     static let f3: UInt16 = 99
     static let f4: UInt16 = 118
@@ -280,19 +284,65 @@ func functionKey(_ code: Int) -> String {
 
 /// Shared drag-and-drop rules: same drive moves, other drive copies; ⌥ forces copy, ⌘ forces move.
 enum DragDrop {
+    /// Types every drop target registers: files, and files promised by another app (Mail, Photos) or by
+    /// an Arbor archive view.
+    static var draggedTypes: [NSPasteboard.PasteboardType] { [.fileURL] + NSFilePromiseReceiver.readableDraggedTypes.map { NSPasteboard.PasteboardType($0) } }
+
     static func fileURLs(from info: NSDraggingInfo) -> [URL] {
         info.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
     }
 
+    static func promises(from info: NSDraggingInfo) -> [NSFilePromiseReceiver] {
+        info.draggingPasteboard.readObjects(forClasses: [NSFilePromiseReceiver.self], options: nil) as? [NSFilePromiseReceiver] ?? []
+    }
+
+    /// The item for dragging `item` out of a view: the file itself, or for an entry inside an archive a
+    /// file promise that extracts it where it's dropped (as Explorer does from a zipped folder).
+    static func pasteboardWriter(for item: FileItem) -> NSPasteboardWriting? {
+        if item.isArchiveEntry { return ArchiveEntryPromiseProvider(item: item) }
+        return item.url as NSURL
+    }
+
+    /// Folders that a slip of the mouse must never move: the home folder, Trash, drives, and the
+    /// standard folders in the home folder. Holding ⌥ (copy) still works.
+    static func isProtected(_ url: URL) -> Bool {
+        let key = url.lexicalPathKey
+        if key == FileManager.homePathKey || url.isTrashFolder || url.isVolumeRoot { return true }
+        return protectedFolderKeys.contains(key)
+    }
+
+    private static let protectedFolderKeys: Set<String> = {
+        let home = FileManager.default.realHomeDirectory
+        return Set(["Desktop", "Documents", "Downloads", "Pictures", "Music", "Movies", "Library", "Public", "Applications"]
+            .map { home.appendingPathComponent($0).lexicalPathKey } + ["/Applications", "/Library", "/System", "/Users"])
+    }()
+
+    /// The answer for one drag over one folder is worked out once: AppKit asks again on every mouse
+    /// move, and a drag of thousands of files would otherwise read the disk for each of them each time.
+    private static var cached: (sequence: Int, destination: String, operation: NSDragOperation, mask: NSDragOperation)?
+
     static func operation(for info: NSDraggingInfo, destination: URL) -> NSDragOperation {
+        let mask = info.draggingSourceOperationMask
+        if let cached, cached.sequence == info.draggingSequenceNumber, cached.destination == destination.path, cached.mask == mask {
+            return cached.operation
+        }
+        let result = computeOperation(for: info, destination: destination, mask: mask)
+        cached = (info.draggingSequenceNumber, destination.path, result, mask)
+        return result
+    }
+
+    private static func computeOperation(for info: NSDraggingInfo, destination: URL, mask: NSDragOperation) -> NSDragOperation {
         let urls = fileURLs(from: info)
-        guard !urls.isEmpty else { return [] }
+        guard !urls.isEmpty else {
+            // Promised files (from an archive view or another app) are always copied in.
+            return promises(from: info).isEmpty ? [] : .copy
+        }
         for url in urls where url.refersToSameFile(as: destination) || destination.isWithin(url) {
             return []
         }
-        let mask = info.draggingSourceOperationMask
-        let allInPlace = urls.allSatisfy { $0.parentFolder.refersToSameFile(as: destination) }
         if mask == .copy { return .copy }
+        if urls.contains(where: isProtected) { return [] }
+        let allInPlace = urls.allSatisfy { $0.parentFolder.refersToSameFile(as: destination) }
         if allInPlace { return [] }
         if mask == .generic { return .move }
         if sameVolume(urls[0], destination), mask.contains(.move) || mask.contains(.generic) { return .move }
@@ -304,5 +354,44 @@ enum DragDrop {
         guard let x = (try? a.resourceValues(forKeys: [.volumeIdentifierKey]))?.volumeIdentifier as? NSObject,
               let y = (try? b.resourceValues(forKeys: [.volumeIdentifierKey]))?.volumeIdentifier as? NSObject else { return false }
         return x.isEqual(y)
+    }
+}
+
+/// Dragging an entry out of an archive view: the entry is extracted where it's dropped (Finder, the
+/// Desktop, or another Arbor folder) instead of putting a fake URL on the pasteboard.
+final class ArchiveEntryPromiseProvider: NSFilePromiseProvider, NSFilePromiseProviderDelegate {
+    private let archive: URL
+    private let innerPath: String
+    private let name: String
+    private static let queue: OperationQueue = {
+        let queue = OperationQueue()
+        queue.qualityOfService = .userInitiated
+        return queue
+    }()
+
+    init?(item: FileItem) {
+        guard let parsed = ArchiveService.parseEntryURL(item.url) else { return nil }
+        archive = parsed.archive
+        innerPath = parsed.innerPath
+        name = item.name
+        super.init()
+        fileType = parsed.isDirectory ? UTType.folder.identifier : (item.contentType ?? .data).identifier
+        delegate = self
+    }
+
+    func filePromiseProvider(_ filePromiseProvider: NSFilePromiseProvider, fileNameForType fileType: String) -> String { name }
+
+    func operationQueue(for filePromiseProvider: NSFilePromiseProvider) -> OperationQueue { Self.queue }
+
+    func filePromiseProvider(_ filePromiseProvider: NSFilePromiseProvider, writePromiseTo url: URL, completionHandler: @escaping (Error?) -> Void) {
+        let fm = FileManager.default
+        do {
+            let staged = try ArchiveService.extractEntryToStaging(archive: archive, innerPath: innerPath, in: url.deletingLastPathComponent())
+            defer { try? fm.removeItem(at: staged.staging) }
+            try fm.moveItem(at: staged.item, to: url)  // fails rather than replacing anything
+            completionHandler(nil)
+        } catch {
+            completionHandler(error)
+        }
     }
 }

@@ -18,6 +18,8 @@ final class ThumbnailProvider {
     /// Requests in flight, by cache key, with everyone waiting for the result.
     private var inFlight: [NSString: (request: QLThumbnailGenerator.Request, waiters: [Int: (NSImage) -> Void])] = [:]
     private var nextWaiter = 0
+    /// Cache keys made for each file (every size), so `forget(_:)` can drop them. Main thread only.
+    private var keysByPath: [String: Set<NSString>] = [:]
 
     /// Identifies one caller's interest in a thumbnail, for `cancel(_:)`.
     struct Ticket {
@@ -75,10 +77,18 @@ final class ThumbnailProvider {
                 guard let image else { return }
                 let pixels = image.representations.first.map { $0.pixelsWide * $0.pixelsHigh } ?? Int(size * size * scale * scale)
                 self.cache.setObject(image, forKey: cacheKey, cost: max(pixels, 1) * 4)
+                self.keysByPath[url.path, default: []].insert(cacheKey)
                 entry.waiters.values.forEach { $0(image) }
             }
         }
         return Ticket(key: cacheKey, waiter: waiter)
+    }
+
+    /// Forgets cached thumbnails of files whose picture changed (for example after Rotate).
+    func forget(_ urls: [URL]) {
+        for url in urls {
+            for key in keysByPath.removeValue(forKey: url.path) ?? [] { cache.removeObject(forKey: key) }
+        }
     }
 
     /// Drops one caller's interest; the request itself is cancelled once nobody is waiting for it.

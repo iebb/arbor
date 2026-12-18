@@ -482,7 +482,8 @@ enum ArchiveService {
         guard let format = ArchiveFormat.detect(for: archive) else { throw CocoaError(.fileReadCorruptFile) }
         let staging = try makeStagingFolder(in: baseDir)
         do {
-            try extractEntry(format: format, archive: archive, innerPath: innerPath, into: staging)
+            let isFolder = parseEntryFolderFlag(archive: archive, innerPath: innerPath)
+            try extractEntry(format: format, archive: archive, innerPath: innerPath, isDirectory: isFolder, into: staging)
             let item = staging.appendingPathComponent(innerPath)
             guard FileManager.default.fileExists(atPath: item.path) else { throw CocoaError(.fileNoSuchFile) }
             return (staging, item)
@@ -546,10 +547,12 @@ enum ArchiveService {
 
     /// Entry names come from the archive, so they're passed so that no tool reads one as an option
     /// or a wildcard (an entry named "-o/elsewhere" must not change where 7z extracts to).
-    private static func extractEntry(format: ArchiveFormat, archive: URL, innerPath: String, into target: URL) throws {
+    private static func extractEntry(format: ArchiveFormat, archive: URL, innerPath: String, isDirectory: Bool = false, into target: URL) throws {
         switch format {
         case .zip:
-            try run("/usr/bin/unzip", ["-qq", "-o", archive.path, unzipPattern(innerPath), "-d", target.path])
+            // A folder is everything below it (ZIPs often have no entry for the folder itself).
+            let pattern = isDirectory ? unzipPattern(innerPath) + "/*" : unzipPattern(innerPath)
+            try run("/usr/bin/unzip", ["-qq", "-o", archive.path, pattern, "-d", target.path])
         case .sevenZip:
             if let bin = sevenZipExecutablePath() {
                 try run(bin, ["x", "-y", "-p", "-o\(target.path)", "--", archive.path, innerPath])
@@ -558,6 +561,19 @@ enum ArchiveService {
             }
         case .tar, .tarGz, .tarBz2, .tarXz:
             try run("/usr/bin/tar", ["-xf", archive.path, "-C", target.path, "--", innerPath])
+        }
+    }
+
+    /// Whether `innerPath` is a folder in the archive, from the cached listing (an entry ends in "/"
+    /// or has entries below it).
+    private static func parseEntryFolderFlag(archive: URL, innerPath: String) -> Bool {
+        guard let format = ArchiveFormat.detect(for: archive),
+              let entries = try? cachedEntries(archive: archive, format: format) else { return false }
+        let path = normalizeInnerPath(innerPath)
+        return entries.contains { entry in
+            var name = entry.path
+            while name.hasPrefix("./") { name = String(name.dropFirst(2)) }
+            return name == path + "/" || name.hasPrefix(path + "/")
         }
     }
 

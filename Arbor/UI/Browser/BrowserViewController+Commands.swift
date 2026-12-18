@@ -524,23 +524,14 @@ extension BrowserViewController: NSMenuItemValidation {
     @objc func rotateImageRight(_ sender: Any?) { rotateImages(targetURLs(sender), degrees: 90) }
     @objc func rotateImageLeft(_ sender: Any?) { rotateImages(targetURLs(sender), degrees: 270) }
 
+    /// Lossless where the format allows (see `ImageRotator`), undoable, and errors are shown.
     private func rotateImages(_ urls: [URL], degrees: Int) {
         guard !urls.isEmpty else { return }
-        Task.detached(priority: .userInitiated) {
-            for url in urls {
-                let process = Process()
-                process.executableURL = URL(fileURLWithPath: "/usr/bin/sips")
-                process.arguments = ["-r", "\(degrees)", url.path]
-                process.standardOutput = FileHandle.nullDevice
-                process.standardError = FileHandle.nullDevice
-                try? process.run()
-                process.waitUntilExit()
-            }
-            let folders = Array(Set(urls.map { $0.parentFolder.pathKey })).map { URL(fileURLWithPath: $0, isDirectory: true) }
-            await MainActor.run {
-                IconCache.invalidate()
-                NotificationCenter.default.post(name: .arborFoldersChanged, object: nil, userInfo: ["folders": folders])
-            }
+        let title = degrees == 90 ? String(localized: "Rotate right") : String(localized: "Rotate left")
+        FileOperationService.shared.run(urls.map { .rotate($0, degrees: degrees) }, actionName: title, progressTitle: title,
+                                        window: view.window, continueOnError: true) { _, _ in
+            IconCache.invalidate()
+            ThumbnailProvider.shared.forget(urls)
         }
     }
 

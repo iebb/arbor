@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private var closedTabLocations: [Location] = []
     private var settingsController: SettingsWindowController?
     private var keyMonitor: Any?
+    private var scrollMonitor: Any?
     private var pendingOpenURLs: [URL] = []
     private var didFinishLaunching = false
 
@@ -294,6 +295,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             guard let controller = event.window?.windowController as? BrowserWindowController,
                   event.window?.attachedSheet == nil else { return event }
             return controller.activeBrowser.handleKeyDown(event) ? nil : event
+        }
+        scrollMonitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { event in
+            guard event.modifierFlags.intersection([.command, .option, .control, .shift]) == [.command],
+                  let controller = event.window?.windowController as? BrowserWindowController,
+                  event.window?.attachedSheet == nil else { return event }
+            return controller.activeBrowser.handleZoomScroll(event) ? nil : event
         }
     }
 

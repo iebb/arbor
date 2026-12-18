@@ -20,7 +20,7 @@ adding or removing a source file**, or the new file won't compile.
 
 ```bash
 make run        # xcodegen + Debug build + open
-make test       # unit tests (ArborTests, 77 tests in ArborTests/)
+make test       # unit tests (ArborTests, 83 tests in ArborTests/)
 xcodebuild -project Arbor.xcodeproj -scheme "Arbor App Store" -configuration Release build
 build/DerivedData/Build/Products/Debug/Arbor.app/Contents/MacOS/Arbor /some/folder   # open at a folder
 ```
@@ -120,8 +120,18 @@ packaging/        homebrew/arbor.rb (cask template)
   - Archive listings are cached per archive (keyed by `stat` mtime/size/inode) so folder clicks inside a
     big archive don't re-run zipinfo/tar.
   - Thumbnail requests return a `Ticket`; cells cancel it when reused or scrolled away.
+  - `DragDrop.operation` is computed once per drag session and folder (AppKit asks on every mouse move).
+- **Drag and drop** (`DragDrop` in `UIKitExtras.swift`): the home folder, Trash, drives and the standard
+  home folders (`DragDrop.isProtected`) can't be dragged into a move or to the Trash; ⌥ (copy) still works.
+  Entries in an archive view are dragged as file promises (`ArchiveEntryPromiseProvider`) that extract
+  where they're dropped; promised files dropped on Arbor go through a staging folder and `transfer`.
+- **Rotate** is a `FileOp` (`.rotate`, undoable). JPEG/HEIC/TIFF only get a new orientation tag
+  (`ImageRotator`, set through `CGImageMetadata`; a plain dictionary is rejected) so nothing is
+  re-compressed; other formats go through `sips`. The new file is swapped in with `rename`.
 - **Explorer keys** are handled by an app-level key monitor only when no text field is editing. Every
   key that runs a command checks `canPerform` first (as the menus do), and the actions check it again.
+  Home/End/Page Up/Page Down (Shift extends from an anchor) go through `SelectionMove`; Shift+F10 opens
+  the context menu at the selection; ⌘-scroll steps through layouts (Explorer's Ctrl+wheel).
 - **Settings** are `FolderOption` cases (raw value = UserDefaults key). Folder Options edits a draft
   and applies on OK/Apply. Option changes post `.arborPreferencesChanged`.
 - **Never use `homeDirectoryForCurrentUser` or `urls(for:in: .userDomainMask)` directly** — in the
@@ -141,7 +151,8 @@ packaging/        homebrew/arbor.rb (cask template)
 | Updates | Sparkle (only if built with `SPARKLE_PUBLIC_KEY`) | App Store; Sparkle not linked |
 | Compile flag | — | `APPSTORE` (`Edition.isAppStore`) |
 
-Both share bundle ID `io.github.iebb.arbor` and display name "Arbor". The store target has a
+The download uses bundle ID `io.github.iebb.arbor`; the store edition is `ad.neko.arbor` (its App Store
+Connect record and the "Arbor Files Mac App Store" profile). Both show the name "Arbor". The store target has a
 different *product* name on purpose: when both were `Arbor.app`, Xcode 26's test runner launched the
 store build as the unit-test host and CI failed with "Could not launch ArborTests … no such file".
 `ArborTests` sets `TEST_HOST` explicitly.
@@ -151,10 +162,14 @@ store build as the unit-test host and CI failed with "Could not launch ArborTest
 - Signing team: **Kitta Ltd (7P8CLHDH5G)**, using its existing *Developer ID Application* certificate.
   The private key and the App Store Connect API key live only on the maintainer's Mac and in GitHub
   secrets.
-- `.github/workflows/ci.yml`: every push/PR runs the tests and builds both editions.
+- `.github/workflows/ci.yml`: every push/PR runs the tests and builds both editions, and fails if Arbor's
+  own sources produce a compiler warning.
+- `.github/workflows/testflight.yml`: on a `v*` tag, archives the store edition, uploads it and submits it
+  to the "Public Beta" external TestFlight group for beta review (`scripts/testflight-distribute.py`).
 - `.github/workflows/release.yml`: on a `v*` tag, it tests, builds with `MARKETING_VERSION` from the tag,
   then (if the secrets exist) signs, notarizes, staples, signs the zip for Sparkle and publishes
-  `Arbor-X.Y.Z.zip`, `.sha256` and `appcast.xml`. Without secrets it falls back to ad-hoc builds.
+  `Arbor-X.Y.Z.zip`, `.sha256` and `appcast.xml`. The build number comes from the tag
+  (X*1000000 + Y*1000 + Z), and the appcast is published only for a notarized build. Without secrets it falls back to ad-hoc builds.
 - Repository secrets: `DEVELOPER_ID_P12`, `DEVELOPER_ID_P12_PASSWORD`, `NOTARY_KEY`, `NOTARY_KEY_ID`,
   `NOTARY_ISSUER`, `SPARKLE_PRIVATE_KEY`. Variables: `SIGN_IDENTITY`, `SPARKLE_PUBLIC_KEY`.
 - Sparkle feed: `https://github.com/iebb/arbor/releases/latest/download/appcast.xml`. The Sparkle
@@ -168,5 +183,6 @@ store build as the unit-test host and CI failed with "Could not launch ArborTest
 ## Open work
 
 1. **Homebrew tap (`iebb/homebrew-tap`):** Live at `iebb/homebrew-tap` (`brew install --cask iebb/tap/arbor`), synced automatically via `.github/workflows/update-arbor.yml` (scheduled every 30 min + immediate dispatch if `HOMEBREW_TAP_TOKEN` is set in `iebb/arbor`).
-2. **Never tested by hand:** drag and drop (within Arbor and with Finder), right-click menus, Properties window, mounting a real SMB/AFP share, Sparkle updating from one signed release to the next.
+2. **Never tested by hand:** drag and drop (within Arbor and with Finder, including dragging out of an
+   archive), the Trash on an external drive, right-click menus, Properties window, mounting a real SMB/AFP share, Sparkle updating from one signed release to the next.
 3. Future ideas: PowerRename regex batch dialog, async subfolder sizes column, Git status badges.

@@ -96,7 +96,7 @@ final class NavigationPaneController: NSViewController, NSOutlineViewDataSource,
         column.minWidth = 120
         outlineView.dataSource = self
         outlineView.delegate = self
-        outlineView.registerForDraggedTypes([.fileURL])
+        outlineView.registerForDraggedTypes(DragDrop.draggedTypes)
         outlineView.setDraggingSourceOperationMask([.copy, .move, .generic, .link], forLocal: false)
         outlineView.setDraggingSourceOperationMask([.copy, .move, .generic, .link], forLocal: true)
         outlineView.menuProvider = { [weak self] node in

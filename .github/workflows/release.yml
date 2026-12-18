@@ -24,6 +24,13 @@ jobs:
       HAS_DEVELOPER_ID: ${{ secrets.DEVELOPER_ID_P12 != '' }}
       HAS_SPARKLE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY != '' }}
     steps:
+      - name: Build number from the tag
+        # vX.Y.Z → X*1000000 + Y*1000 + Z, so re-running an old tag can never outrank a newer release
+        # in Sparkle (the run number would). Releases up to v0.8.0 used run numbers ≤ 8, all lower.
+        run: |
+          IFS=. read -r MAJOR MINOR PATCH <<< "${TAG#v}"
+          echo "BUILD_NUMBER=$(( 10#${MAJOR:-0} * 1000000 + 10#${MINOR:-0} * 1000 + 10#${PATCH%%[!0-9]*} ))" >> "$GITHUB_ENV"
+
       - uses: actions/checkout@v5
         with:
           ref: ${{ env.TAG }}
@@ -54,7 +61,7 @@ jobs:
             -destination 'platform=macOS' \
             -derivedDataPath build/DerivedData \
             MARKETING_VERSION="$VERSION" \
-            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
             SPARKLE_PUBLIC_KEY="$SPARKLE_PUBLIC_KEY"
           ditto -c -k --sequesterRsrc --keepParent build/DerivedData/Build/Products/Release/Arbor.app "build/Arbor-$VERSION.zip"
 
@@ -91,11 +98,12 @@ jobs:
           # Write the bare file name so `shasum -c` works next to the downloaded zip.
           (cd build && shasum -a 256 "Arbor-$VERSION.zip" | tee "Arbor-$VERSION.zip.sha256")
 
-      # Runs only when the Sparkle private key is set: signs the zip and writes the update feed.
+      # Runs only for a notarized build with the Sparkle key set: an ad-hoc build must never be offered
+      # as an update to people running the Developer ID release.
       - name: Sparkle appcast
         env:
           SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
-        if: env.HAS_SPARKLE_KEY == 'true'
+        if: env.HAS_SPARKLE_KEY == 'true' && steps.notarize.outputs.notarized == 'true'
         run: |
           VERSION="${TAG#v}"
           SIGN_UPDATE=$(find build/DerivedData/SourcePackages/artifacts -name sign_update -type f | head -1)
@@ -107,7 +115,7 @@ jobs:
               <title>Arbor</title>
               <item>
                 <title>Arbor $VERSION</title>
-                <sparkle:version>${{ github.run_number }}</sparkle:version>
+                <sparkle:version>$BUILD_NUMBER</sparkle:version>
                 <sparkle:shortVersionString>$VERSION</sparkle:shortVersionString>
                 <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
                 <sparkle:releaseNotesLink>https://github.com/iebb/arbor/releases/tag/$TAG</sparkle:releaseNotesLink>

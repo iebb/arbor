@@ -161,6 +161,31 @@ final class PointToSelect {
     }
 }
 
+/// Explorer's Home / End / Page Up / Page Down, with Shift extending the selection from its anchor.
+/// Works on positions 0..<count in display order; each view maps them to its rows or cells.
+enum SelectionMove: Equatable {
+    case first, last
+    /// `page` is how many items fit on screen.
+    case pageUp(page: Int), pageDown(page: Int)
+
+    /// The new selection (a contiguous range of positions), the item to scroll to, and the anchor
+    /// for the next Shift move. Nil when there's nothing to select.
+    func apply(count: Int, selected: [Int], anchor: Int?, extend: Bool) -> (selection: ClosedRange<Int>, focus: Int, anchor: Int)? {
+        guard count > 0 else { return nil }
+        let sorted = selected.filter { (0..<count).contains($0) }.sorted()
+        let target: Int
+        switch self {
+        case .first: target = 0
+        case .last: target = count - 1
+        case .pageDown(let page): target = min(count - 1, (sorted.last ?? -1) + max(page - 1, 1))
+        case .pageUp(let page): target = max(0, (sorted.first ?? count) - max(page - 1, 1))
+        }
+        guard extend else { return (target...target, target, target) }
+        let start = anchor.flatMap { (0..<count).contains($0) ? $0 : nil } ?? sorted.first ?? target
+        return (min(start, target)...max(start, target), target, start)
+    }
+}
+
 /// A view of a folder's items (Details table or icon grid). The browser talks to both the same way.
 protocol ItemPresenter: NSViewController {
     var delegate: ItemPresenterDelegate? { get set }
@@ -176,6 +201,10 @@ protocol ItemPresenter: NSViewController {
     func selectNoItems()
     func invertSelection()
     func selectEdge(last: Bool)
+    /// Home / End / Page Up / Page Down (Shift extends).
+    func moveSelection(_ move: SelectionMove, extend: Bool)
+    /// Where the first selected item is drawn, in `view`'s coordinates (for Shift+F10's menu).
+    func selectionRect() -> NSRect?
     func beginRename(_ url: URL)
     func focusContent()
 }

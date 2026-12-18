@@ -66,6 +66,13 @@ jobs:
             -derivedDataPath build/DerivedData \
             | tee build/appstore.log
 
+      - name: No compiler warnings in Arbor's own code
+        run: |
+          if grep -hE "/Arbor(Tests)?/[^ ]+\.swift:[0-9]+:[0-9]+: warning:" build/test.log build/release.log build/appstore.log | sort -u | tee build/warnings.txt | grep -q .; then
+            echo "::error::Arbor must build with zero warnings (see above)."
+            exit 1
+          fi
+
       - name: Upload app
         uses: actions/upload-artifact@v4
         with:

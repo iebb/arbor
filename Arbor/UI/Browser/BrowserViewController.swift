@@ -28,6 +28,8 @@ final class BrowserViewController: NSViewController {
     var pendingRename: URL?
     var renameBatch: [FileItem] = []
     var lastTypeSelect = Date.distantPast
+    /// ⌘-scroll deltas added up until they make one layout step.
+    var zoomScrollAccumulator: CGFloat = 0
     var quickLookURLs: [URL] = []
     var sharePicker: NSSharingServicePicker?
 

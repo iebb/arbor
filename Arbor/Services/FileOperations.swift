@@ -1,4 +1,6 @@
 import Foundation
+import ImageIO
+import UniformTypeIdentifiers
 
 /// One primitive change to the file system.
 enum FileOp {
@@ -10,10 +12,13 @@ enum FileOp {
     case remove(URL)
     /// Removes a folder only if it's empty (what's left of a source folder after a merge-move).
     case removeEmptyFolder(URL)
+    /// Turns a picture clockwise by 90, 180 or 270 degrees (see `ImageRotator`).
+    case rotate(URL, degrees: Int)
 
     var itemName: String {
         switch self {
-        case .copy(let url, _), .move(let url, _), .trash(let url), .createFolder(let url), .createFile(let url), .remove(let url), .removeEmptyFolder(let url):
+        case .copy(let url, _), .move(let url, _), .trash(let url), .createFolder(let url), .createFile(let url), .remove(let url),
+             .removeEmptyFolder(let url), .rotate(let url, _):
             return url.lastPathComponent
         }
     }
@@ -26,6 +31,7 @@ enum FileChange {
     case trashed(original: URL, trashURL: URL?)
     case created(URL)
     case removedEmptyFolder(URL)
+    case rotated(URL, degrees: Int)
 
     /// The operation that reverses this change (nil when it can't be undone).
     var inverse: FileOp? {
@@ -35,6 +41,7 @@ enum FileChange {
         case .trashed(let original, let trashURL): return trashURL.map { .move($0, original) }
         case .created(let url): return .trash(url)
         case .removedEmptyFolder(let url): return .createFolder(url)
+        case .rotated(let url, let degrees): return .rotate(url, degrees: (360 - degrees) % 360)
         }
     }
 
@@ -43,7 +50,7 @@ enum FileChange {
         switch self {
         case .copied(_, let to), .moved(_, let to): return to
         case .created(let url): return url
-        case .trashed, .removedEmptyFolder: return nil
+        case .trashed, .removedEmptyFolder, .rotated: return nil
         }
     }
 
@@ -51,7 +58,7 @@ enum FileChange {
         switch self {
         case .copied(let from, let to), .moved(let from, let to): return [from.parentFolder, to.parentFolder]
         case .trashed(let original, _): return [original.parentFolder]
-        case .created(let url), .removedEmptyFolder(let url): return [url.parentFolder]
+        case .created(let url), .removedEmptyFolder(let url), .rotated(let url, _): return [url.parentFolder]
         }
     }
 }
@@ -113,6 +120,9 @@ struct FileOpEngine {
             guard leftovers.allSatisfy({ $0 == ".DS_Store" }) else { return nil }
             try fileManager.removeItem(at: url)
             return .removedEmptyFolder(url)
+        case let .rotate(url, degrees):
+            try ImageRotator.rotate(url, degrees: degrees)
+            return .rotated(url, degrees: degrees)
         }
     }
 
@@ -354,3 +364,83 @@ final class OperationProgress: @unchecked Sendable {
 }
 
 extension FileOp: Equatable {}
+
+/// Rotate right / Rotate left, as Explorer does for pictures.
+///
+/// JPEG, HEIC and TIFF photos are turned by changing their orientation tag only: the picture data is
+/// copied as it is, so nothing is re-compressed and quality never drops however often it's rotated.
+/// Other formats (PNG, GIF, BMP…) are redrawn with `sips`, which is lossless for them. The new file is
+/// written next to the original and swapped in, so a failure leaves the picture as it was.
+enum ImageRotator {
+    static func rotate(_ url: URL, degrees: Int) throws {
+        let turns = ((degrees % 360) + 360) % 360 / 90
+        guard turns > 0 else { return }
+        let type = (try? url.resourceValues(forKeys: [.contentTypeKey]))?.contentType
+        if let type, [UTType.jpeg, .heic, .heif, .tiff].contains(where: type.conforms(to:)) {
+            try rotateByOrientationTag(url, turns: turns)
+        } else {
+            try rotateWithSips(url, degrees: turns * 90)
+        }
+    }
+
+    /// EXIF orientation after turning a picture 90° clockwise (1…8; 2, 4, 5 and 7 are mirrored).
+    static func orientation(_ value: Int, turnedClockwise turns: Int) -> Int {
+        let clockwise = [1: 6, 6: 3, 3: 8, 8: 1, 2: 7, 7: 4, 4: 5, 5: 2]
+        var result = (1...8).contains(value) ? value : 1
+        for _ in 0..<(turns % 4) { result = clockwise[result] ?? 1 }
+        return result
+    }
+
+    private static func rotateByOrientationTag(_ url: URL, turns: Int) throws {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil), let type = CGImageSourceGetType(source) else {
+            throw CocoaError(.fileReadCorruptFile, userInfo: [NSFilePathErrorKey: url.path])
+        }
+        let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+        let current = properties?[kCGImagePropertyOrientation] as? Int ?? 1
+        let next = orientation(current, turnedClockwise: turns)
+        let temp = url.deletingLastPathComponent().appendingPathComponent(".arbor-rotate-\(UUID().uuidString)-" + url.lastPathComponent)
+        defer { try? FileManager.default.removeItem(at: temp) }
+        // The destination is written and released (closing the new file) before it's swapped in.
+        try autoreleasepool {
+            guard let destination = CGImageDestinationCreateWithURL(temp as CFURL, type, 1, nil) else {
+                throw CocoaError(.fileWriteUnknown, userInfo: [NSFilePathErrorKey: url.path])
+            }
+            let metadata = CGImageMetadataCreateMutable()
+            CGImageMetadataSetValueMatchingImageProperty(metadata, kCGImagePropertyTIFFDictionary, kCGImagePropertyTIFFOrientation, next as CFNumber)
+            let options: [CFString: Any] = [kCGImageDestinationMetadata: metadata, kCGImageDestinationMergeMetadata: true]
+            var error: Unmanaged<CFError>?
+            guard CGImageDestinationCopyImageSource(destination, source, options as CFDictionary, &error) else {
+                throw (error?.takeRetainedValue() as Error?) ?? CocoaError(.fileWriteUnknown, userInfo: [NSFilePathErrorKey: url.path])
+            }
+        }
+        try swapIn(temp, for: url)
+    }
+
+    private static func rotateWithSips(_ url: URL, degrees: Int) throws {
+        let temp = url.deletingLastPathComponent().appendingPathComponent(".arbor-rotate-\(UUID().uuidString)-" + url.lastPathComponent)
+        defer { try? FileManager.default.removeItem(at: temp) }
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/sips")
+        process.arguments = ["-r", "\(degrees)", url.path, "--out", temp.path]
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        try process.run()
+        process.waitUntilExit()
+        guard process.terminationStatus == 0, FileManager.default.fileExists(atPath: temp.path) else {
+            throw CocoaError(.fileWriteUnknown, userInfo: [NSFilePathErrorKey: url.path])
+        }
+        try swapIn(temp, for: url)
+    }
+
+    /// Puts the rewritten picture in place of the original in one step, keeping the original's
+    /// permissions, dates, tags and other extended attributes.
+    private static func swapIn(_ temp: URL, for url: URL) throws {
+        _ = copyfile(url.path, temp.path, nil, copyfile_flags_t(COPYFILE_SECURITY | COPYFILE_XATTR))
+        if let created = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.creationDate] {
+            try? FileManager.default.setAttributes([.creationDate: created], ofItemAtPath: temp.path)
+        }
+        guard rename(temp.path, url.path) == 0 else {
+            throw CocoaError(.fileWriteUnknown, userInfo: [NSFilePathErrorKey: url.path, NSUnderlyingErrorKey: NSError(domain: NSPOSIXErrorDomain, code: Int(errno))])
+        }
+    }
+}

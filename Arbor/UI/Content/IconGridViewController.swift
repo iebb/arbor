@@ -74,7 +74,7 @@ final class IconGridViewController: NSViewController, ItemPresenter, NSCollectio
         collectionView.delegate = self
         collectionView.register(IconItem.self, forItemWithIdentifier: IconItem.identifier)
         collectionView.register(GridGroupHeader.self, forSupplementaryViewOfKind: NSCollectionView.elementKindSectionHeader, withIdentifier: GridGroupHeader.identifier)
-        collectionView.registerForDraggedTypes([.fileURL])
+        collectionView.registerForDraggedTypes(DragDrop.draggedTypes)
         collectionView.setDraggingSourceOperationMask([.copy, .move, .generic, .link], forLocal: false)
         collectionView.setDraggingSourceOperationMask([.copy, .move, .generic, .link], forLocal: true)
         collectionView.onDoubleClick = { [weak self] indexPath in
@@ -337,11 +337,30 @@ final class IconGridViewController: NSViewController, ItemPresenter, NSCollectio
     }
 
     func selectEdge(last: Bool) {
-        guard !items.isEmpty else { return }
-        let target = path(last ? items.count - 1 : 0)
-        collectionView.selectionIndexPaths = [target]
-        collectionView.scrollToItems(at: [target], scrollPosition: .nearestHorizontalEdge)
+        moveSelection(last ? .last : .first, extend: false)
+    }
+
+    /// Anchor for Shift+Home/End/Page moves, as a flat item index.
+    private var selectionAnchor: Int?
+
+    func moveSelection(_ move: SelectionMove, extend: Bool) {
+        let selected = collectionView.selectionIndexPaths.map(flat)
+        let visible = max(collectionView.indexPathsForVisibleItems().count, 1)
+        var resolved = move
+        if case .pageDown = move { resolved = .pageDown(page: visible) }
+        if case .pageUp = move { resolved = .pageUp(page: visible) }
+        guard let result = resolved.apply(count: items.count, selected: selected, anchor: extend ? selectionAnchor : nil, extend: extend) else { return }
+        selectionAnchor = result.anchor
+        collectionView.selectionIndexPaths = Set(result.selection.map(path))
+        collectionView.scrollToItems(at: [path(result.focus)], scrollPosition: .nearestHorizontalEdge)
         delegate?.presenterSelectionDidChange(self)
+    }
+
+    func selectionRect() -> NSRect? {
+        guard let first = collectionView.selectionIndexPaths.min(by: { flat($0) < flat($1) }),
+              let frame = collectionView.layoutAttributesForItem(at: first)?.frame,
+              collectionView.visibleRect.intersects(frame) else { return nil }
+        return view.convert(frame, from: collectionView)
     }
 
     func focusContent() {
@@ -525,7 +544,7 @@ final class IconGridViewController: NSViewController, ItemPresenter, NSCollectio
     }
 
     func collectionView(_ collectionView: NSCollectionView, pasteboardWriterForItemAt indexPath: IndexPath) -> NSPasteboardWriting? {
-        items.indices.contains(flat(indexPath)) ? items[flat(indexPath)].url as NSURL : nil
+        items.indices.contains(flat(indexPath)) ? DragDrop.pasteboardWriter(for: items[flat(indexPath)]) : nil
     }
 
     private func dropTarget(_ indexPath: IndexPath, _ operation: NSCollectionView.DropOperation) -> FileItem? {
