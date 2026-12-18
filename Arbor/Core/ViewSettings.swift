@@ -11,7 +11,7 @@ enum ViewMode: String, CaseIterable {
         case .mediumIcons: return String(localized: "Medium icons")
         case .smallIcons: return String(localized: "Small icons")
         case .list: return String(localized: "List")
-        case .details: return String(localized: "Details")
+        case .details: return String(localized: "viewMode.details", defaultValue: "Details")  // not the Properties tab's "Details"
         case .tiles: return String(localized: "Tiles")
         case .content: return String(localized: "Content")
         }

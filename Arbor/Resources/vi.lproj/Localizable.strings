@@ -201,7 +201,7 @@
 "Folders (%lld)" = "Thư mục (%lld)";
 "Folders opened from other apps currently open in %@." = "Các thư mục mở từ ứng dụng khác hiện đang mở trong %@.";
 "Folders: %@" = "Thư mục: %@";
-"Forward" = "Tiếp theo";
+"Forward" = "Chuyển tiếp";
 "Forward (⌥→)" = "Tiếp theo (⌥→)";
 "General" = "Chung";
 "Gigantic (> 4 GB)" = "Khổng lồ (> 4 GB)";
@@ -589,3 +589,4 @@
 "caption.maximize" = "Phóng to";
 "caption.restore" = "Khôi phục xuống";
 "caption.close" = "Đóng";
+"viewMode.details" = "Chi tiết";

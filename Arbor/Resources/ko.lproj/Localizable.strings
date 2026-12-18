@@ -589,3 +589,4 @@
 "caption.maximize" = "최대화";
 "caption.restore" = "이전 크기로 복원";
 "caption.close" = "닫기";
+"viewMode.details" = "자세히";

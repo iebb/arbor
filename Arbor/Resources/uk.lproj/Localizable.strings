@@ -132,7 +132,7 @@
 "Descending" = "За спаданням";
 "Desktop" = "Робочий стіл";
 "Desktop (create alias)" = "Робочий стіл (створити псевдонім)";
-"Details" = "Таблиця";
+"Details" = "Докладно";
 "Details (⌃⇧6)" = "Таблиця (⌃⇧6)";
 "Details Pane" = "Область відомостей";
 "Details pane" = "Область відомостей";
@@ -589,3 +589,4 @@
 "caption.maximize" = "Розгорнути";
 "caption.restore" = "Відновити вниз";
 "caption.close" = "Закрити";
+"viewMode.details" = "Таблиця";

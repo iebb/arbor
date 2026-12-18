@@ -590,3 +590,4 @@
 "caption.maximize" = "最大化";
 "caption.restore" = "元に戻す (縮小)";
 "caption.close" = "閉じる";
+"viewMode.details" = "詳細";

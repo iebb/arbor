@@ -173,6 +173,10 @@ packaging/        homebrew/arbor.rb (cask template)
   `Arbor/Resources/ja.lproj/Localizable.strings`. Keys use `%@` for String values and `%lld` for
   integers (match what Swift generates); reorder with `%1$@`. Japanese follows Windows 11 Explorer's
   Japanese wording (新規作成, 切り取り, 貼り付け, 一覧, フォルダー オプション…).
+  When one English word needs two translations (the Details *layout* vs the Properties *tab*, Windows'
+  window-button names), use a context key with a default: `String(localized: "viewMode.details",
+  defaultValue: "Details")`. The README is translated into all 19 languages in `docs/i18n/`; update
+  them when README.md changes (UI names there must match each `Localizable.strings`).
 
 ## Two editions
 

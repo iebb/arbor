@@ -496,7 +496,7 @@
 "Green" = "أخضر";
 "Orange" = "برتقالي";
 "Purple" = "بنفسجي";
-"Put Back" = "إعادة";
+"Put Back" = "استعادة";
 "Red" = "أحمر";
 "Remove All Tags" = "إزالة جميع الوسوم";
 "Restore" = "استعادة";
@@ -589,3 +589,4 @@
 "caption.maximize" = "تكبير";
 "caption.restore" = "استعادة لأسفل";
 "caption.close" = "إغلاق";
+"viewMode.details" = "تفاصيل";

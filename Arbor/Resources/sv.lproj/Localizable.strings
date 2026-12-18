@@ -132,7 +132,7 @@
 "Descending" = "Fallande";
 "Desktop" = "Skrivbord";
 "Desktop (create alias)" = "Skrivbord (skapa alias)";
-"Details" = "Detaljerad lista";
+"Details" = "Information";
 "Details (⌃⇧6)" = "Detaljerad lista (⌃⇧6)";
 "Details Pane" = "Informationsfönster";
 "Details pane" = "Informationsfönster";
@@ -589,3 +589,4 @@
 "caption.maximize" = "Maximera";
 "caption.restore" = "Återställ nedåt";
 "caption.close" = "Stäng";
+"viewMode.details" = "Detaljerad lista";

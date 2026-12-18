@@ -323,7 +323,7 @@
 "Use smb://, afp://, nfs://, ftp:// or webdav://, or \\\\server\\share." = "Use smb://, afp://, nfs://, ftp:// ou webdav://, ou \\\\servidor\\compartilhamento.";
 "Utilities" = "Utilitários";
 "Various folders" = "Várias pastas";
-"View" = "Visualizar";
+"View" = "Exibir";
 "Warning" = "Aviso";
 "When searching non-indexed locations" = "Ao pesquisar locais não indexados";
 "When typing into list view" = "Ao digitar no modo de exibição de lista";
@@ -589,3 +589,4 @@
 "caption.maximize" = "Maximizar";
 "caption.restore" = "Restaurar Tamanho";
 "caption.close" = "Fechar";
+"viewMode.details" = "Detalhes";

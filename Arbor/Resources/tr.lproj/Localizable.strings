@@ -318,7 +318,7 @@
 "Passwords do not match." = "Parolalar eşleşmiyor.";
 "Paste" = "Yapıştır";
 "Paste (⌘V)" = "Yapıştır (⌘V)";
-"Paste alias" = "Arma yapıştır";
+"Paste alias" = "Kısayol yapıştır";
 "Path" = "Yol";
 "Permissions" = "İzinler";
 "Pin to Quick Access" = "Hızlı Erişime Sabitle";
@@ -589,3 +589,4 @@
 "caption.maximize" = "Ekranı kapla";
 "caption.restore" = "Aşağı geri getir";
 "caption.close" = "Kapat";
+"viewMode.details" = "Ayrıntılar";

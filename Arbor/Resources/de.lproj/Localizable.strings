@@ -589,3 +589,4 @@
 "caption.maximize" = "Maximieren";
 "caption.restore" = "Verkleinern";
 "caption.close" = "Schließen";
+"viewMode.details" = "Details";

@@ -85,7 +85,7 @@
 "Delete Permanently…" = "Удалить безвозвратно…";
 "Descending" = "По убыванию";
 "Desktop" = "Рабочий стол";
-"Details" = "Таблица";
+"Details" = "Подробно";
 "Details (⌃⇧6)" = "Таблица (⌃⇧6)";
 "Details Pane" = "Область сведений";
 "Details pane" = "Область сведений";
@@ -589,3 +589,4 @@
 "caption.maximize" = "Развернуть";
 "caption.restore" = "Свернуть в окно";
 "caption.close" = "Закрыть";
+"viewMode.details" = "Таблица";
