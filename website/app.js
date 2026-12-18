@@ -5,10 +5,10 @@
   const I18N = {
     en: {
       nav_addr: "Address Bar", nav_gallery: "Screenshots", nav_features: "Features", nav_shortcuts: "Shortcuts", nav_download: "Download", nav_star: "Star", nav_get: "Get Arbor",
-      hero_badge: "v0.6.0 · Pure Swift & AppKit · 20 Languages · Open Source",
+      hero_badge: "v0.9.0 · Pure Swift & AppKit · 20 Languages · Open Source",
       hero_t1: "File Explorer muscle memory.", hero_t2: "Built natively for macOS.",
       hero_sub: "Click the address bar to type paths or launch <span class=\"inline-code\">zsh</span>. Cut actually moves. Enter opens. F2 renames. Double-click <span class=\"inline-code\">.7z</span> &amp; <span class=\"inline-code\">.zip</span> archives to browse inside — in a 2.1 MB native Mac app.",
-      hero_dl: "Download for macOS", hero_tf: "Join TestFlight", hero_gh: "Star on GitHub",
+      hero_dl: "Download for macOS", hero_tf: "Join the public beta", hero_gh: "Star on GitHub",
       hero_meta: "Notarized by Apple · macOS 14+ · Apple Silicon & Intel · MIT License",
       sim_prompt: "Try it right here:", sim_addr: "⌘L / F4 Direct Path", sim_cut: "⌘X Cut & Paste", sim_f2: "F2 Rename", sim_zip: "Browse .zip", sim_new: "+ New Folder",
       addr_hint: "Click or F4 to type path…",
@@ -30,7 +30,7 @@
       tab_details: "Details + Pane", tab_dark: "Large Icons (Dark)", tab_grouped: "Collapsible Groups", tab_thismac: "This Mac", tab_settings: "Folder Options", tab_properties: "Properties",
       ft_eb: "Full Explorer Experience", ft_h2: "Everything you missed from Windows, plus macOS superpowers.",
       f1_h: "True Cut, Merge & Undo", f1_p: "<span class=\"code\">⌘X</span> dims items and moves on <span class=\"code\">⌘V</span> (<span class=\"code\">Esc</span> cancels). Folder copies merge subfolders cleanly, and app-wide <span class=\"code\">⌘Z</span> undoes moves, renames, deletes, and archives.",
-      f2_h: "Dual-Pane, Tabs & Menu Bar", f2_p: "Split any window with <span class=\"code\">⌥⌘2</span> (<span class=\"code\">F6</span> jumps focus). Use native tabs with <span class=\"code\">⇧⌘T</span> reopen &amp; <span class=\"code\">⇧⌘D</span> duplicate — or turn tabs off and enable the classic in-window menu bar.",
+      f2_h: "Dual-Pane, Tabs & Menu Bar", f2_p: "Split any window with <span class=\"code\">⌥⌘2</span> (<span class=\"code\">F6</span> jumps focus). Use native tabs with <span class=\"code\">⇧⌘T</span> reopen and duplicate tabs — or turn tabs off and enable the classic in-window menu bar.",
       f3_h: "Built-In 7z, ZIP & TAR Manager", f3_p: "Compress to <span class=\"code\">.7z</span>, <span class=\"code\">.zip</span>, <span class=\"code\">.tar.gz</span>, <span class=\"code\">.tar.bz2</span>, <span class=\"code\">.tar.xz</span>, or <span class=\"code\">.tar</span> with a 7-Zip–style Add to Archive dialog (levels, LZMA2, split volumes, encryption), and double-click archives to browse inside.",
       f4_h: "Smart “New ▸” & Empty-Space UX", f4_p: "Always-ready <span class=\"code\">.txt</span>, <span class=\"code\">.md</span>, <span class=\"code\">.rtf</span>, <span class=\"code\">.sh</span>, <span class=\"code\">.zip</span>, plus auto-detected Word, Excel, PowerPoint, LibreOffice &amp; WPS templates only when installed. Right-click past the last column for the folder menu &amp; marquee drag.",
       f5_h: "Spotlight Filters & Direct Input", f5_p: "Search with <span class=\"code\">kind:image</span>, <span class=\"code\">ext:pdf</span>, <span class=\"code\">size:&gt;10MB</span>, or <span class=\"code\">modified:week</span>. Click the address bar or press <span class=\"code\">F4</span> to type paths directly or run <span class=\"code\">cmd</span> / <span class=\"code\">zsh</span>.",
@@ -44,11 +44,11 @@
       k6_t: "Properties & Quick Look", k6_d: "Works even on files inside .zip / .7z archives",
       k7_t: "Direct address bar & Search", k7_d: "Autocomplete paths, cmd/zsh, filter syntax",
       k8_t: "8 Layouts & smooth zoom", k8_d: "Step cleanly from Details to Extra Large",
-      dl_ver: "Version 0.6.0 · Signed & Notarized · 20 Languages · MIT Open Source",
-      dl_zip: "Download ZIP (v0.6.0)", dl_tf: "Join TestFlight Beta", dl_rel: "All Releases",
+      dl_ver: "Version 0.9.0 · Signed & Notarized · 20 Languages · MIT Open Source",
+      dl_zip: "Download ZIP (v0.9.0)", dl_tf: "Join the TestFlight public beta", dl_rel: "All Releases",
       dl_req: "Requires macOS 14.0 Sonoma or later · Universal binary (Apple Silicon & Intel) · Zero telemetry",
       ed1_n: "Direct Download", ed1_b: "Recommended", ed1_d: "Apple notarized, Sparkle EdDSA auto-updates, full 7z CLI integration, and default folder viewer support.",
-      ed2_n: "Arbor Files (App Store)", ed2_d: "Fully App Sandboxed edition with one-time security-scoped disk access grant.",
+      ed2_n: "Arbor Files (App Store)", ed2_d: "Passed Apple's beta review — open to everyone on TestFlight. Fully App Sandboxed, with a one-time disk access grant.",
       dl_langs: "20 Languages:", copy: "Copy", copied: "Copied",
       faq_h2: "Questions & Answers",
       q1: "How is Arbor different from Finder?",
@@ -59,13 +59,20 @@
       a3: "Yes! Open Settings (⌘,) to switch between 20 languages, turn tabs on or off, or enable the classic in-window menu bar under the title bar. Drop any custom file into ~/Library/Application Support/Arbor/Templates/ to extend the “New ▸” menu.",
       q4: "Is Arbor free, private, and open source?",
       a4: "Completely. Arbor is MIT-licensed on GitHub with zero accounts, zero subscriptions, and zero analytics.",
+      ed2_b: "Public beta",
+      f7_h: "Open With, Services &amp; Default Apps",
+      f7_p: "Open with works for files, folders and mixed selections. Pin or hide apps, set or remove the macOS default, and run the Services and Quick Actions your installed apps offer — right from the right-click menu.",
+      f8_h: "Windows Through and Through",
+      f8_p: "Optional <strong>– □ ×</strong> window buttons on the right, Windows 11's short right-click menu with Show more options, <span class=\"code\">⇧F10</span>, and mouse Back / Forward buttons.",
+      f9_h: "Explorer-Style Copy Dialogs",
+      f9_p: "Copies show percent complete, a speed graph, time and items remaining, with Pause and Cancel. Replace or Skip and side-by-side File Conflict dialogs, plus split <span class=\"code\">.7z.001</span> / <span class=\"code\">.z01</span> archives.",
     },
     zh: {
       nav_addr: "地址栏", nav_gallery: "截图", nav_features: "功能", nav_shortcuts: "快捷键", nav_download: "下载", nav_star: "Star", nav_get: "下载 Arbor",
-      hero_badge: "v0.6.0 · 纯 Swift & AppKit · 20 种语言 · 免费开源",
+      hero_badge: "v0.9.0 · 纯 Swift & AppKit · 20 种语言 · 免费开源",
       hero_t1: "熟悉的资源管理器手感，", hero_t2: "为 macOS 原生重生。",
       hero_sub: "点击地址栏直接输入路径或启动 <span class=\"inline-code\">zsh</span>；⌘X 真正剪切移动，回车打开，F2 重命名，双击直接浏览 <span class=\"inline-code\">.7z</span> / <span class=\"inline-code\">.zip</span> —— 仅 2.1 MB 的纯原生 Mac 应用。",
-      hero_dl: "下载 macOS 版", hero_tf: "加入 TestFlight", hero_gh: "GitHub 开源",
+      hero_dl: "下载 macOS 版", hero_tf: "加入公测", hero_gh: "GitHub 开源",
       hero_meta: "Apple 官方公证 · macOS 14+ · Apple Silicon & Intel 通用 · MIT 开源",
       sim_prompt: "直接在这里试试：", sim_addr: "⌘L / F4 地址栏直输", sim_cut: "⌘X 剪切粘贴", sim_f2: "F2 重命名", sim_zip: "浏览 .zip", sim_new: "+ 新建文件夹",
       addr_hint: "点击或按 F4 输入路径…",
@@ -87,7 +94,7 @@
       tab_details: "详细信息 + 窗格", tab_dark: "深色大图标", tab_grouped: "可折叠分组", tab_thismac: "此 Mac", tab_settings: "文件夹选项", tab_properties: "属性",
       ft_eb: "完整资源管理器体验", ft_h2: "你怀念的 Windows 顺手体验，加上 macOS 原生能力。",
       f1_h: "真剪切、智能合并与全局撤销", f1_p: "<span class=\"code\">⌘X</span> 半透明高亮，<span class=\"code\">⌘V</span> 直接移动（<span class=\"code\">Esc</span> 取消）。同名文件夹静默合并子目录，全局 <span class=\"code\">⌘Z</span> 一键撤销。",
-      f2_h: "双栏视图、标签页与窗口菜单栏", f2_p: "按 <span class=\"code\">⌥⌘2</span> 开启左右双栏（<span class=\"code\">F6</span> 切换焦点）；支持 <span class=\"code\">⇧⌘T</span> 恢复关闭标签与 <span class=\"code\">⇧⌘D</span> 复制标签，也可关闭标签或开启标题栏下方菜单栏。",
+      f2_h: "双栏视图、标签页与窗口菜单栏", f2_p: "按 <span class=\"code\">⌥⌘2</span> 开启左右双栏（<span class=\"code\">F6</span> 切换焦点）；支持 <span class=\"code\">⇧⌘T</span> 恢复关闭的标签，也可复制标签，也可关闭标签或开启标题栏下方菜单栏。",
       f3_h: "内置 7z / ZIP / TAR 压缩浏览器", f3_p: "支持 <span class=\"code\">.7z</span>、<span class=\"code\">.zip</span>、<span class=\"code\">.tar.gz</span>、<span class=\"code\">.tar.bz2</span>、<span class=\"code\">.tar.xz</span>、<span class=\"code\">.tar</span>，配备 7-Zip 风格“添加到压缩包”高级对话框，并支持双击直接浏览压缩包内部。",
       f4_h: "智能“新建 ▸”与列外空白交互", f4_p: "内置 <span class=\"code\">.txt</span>、<span class=\"code\">.md</span>、<span class=\"code\">.rtf</span>、<span class=\"code\">.sh</span>、<span class=\"code\">.zip</span>，并仅在安装了 Word / Excel / PowerPoint / LibreOffice / WPS 时显示对应模板；最后一列外支持右键目录菜单与拉框多选。",
       f5_h: "Spotlight 筛选与地址栏直输", f5_p: "支持 <span class=\"code\">kind:image</span>、<span class=\"code\">ext:pdf</span>、<span class=\"code\">size:&gt;10MB</span>、<span class=\"code\">modified:week</span>；轻点地址栏或按 <span class=\"code\">F4</span> 即可直接输入路径或启动 <span class=\"code\">cmd</span> / <span class=\"code\">zsh</span>。",
@@ -101,11 +108,11 @@
       k6_t: "属性与 Quick Look 预览", k6_d: "在 .zip / .7z 压缩包内部同样支持空格预览",
       k7_t: "地址栏直输与 Spotlight 搜索", k7_d: "路径自动补全、cmd/zsh 启动终端与筛选语法",
       k8_t: "8 种视图与平滑缩放", k8_d: "在详细信息与超大图标间自由步进",
-      dl_ver: "版本 0.6.0 · Apple 签名公证 · 20 种语言 · MIT 开源",
-      dl_zip: "下载 ZIP (v0.6.0)", dl_tf: "加入 TestFlight 公测", dl_rel: "全部版本",
+      dl_ver: "版本 0.9.0 · Apple 签名公证 · 20 种语言 · MIT 开源",
+      dl_zip: "下载 ZIP (v0.9.0)", dl_tf: "加入 TestFlight 公测", dl_rel: "全部版本",
       dl_req: "需要 macOS 14.0 Sonoma 或更高版本 · Apple Silicon & Intel 通用 · 零追踪",
       ed1_n: "GitHub 直装版", ed1_b: "推荐", ed1_d: "Apple 公证，Sparkle EdDSA 自动更新，支持完整 7z CLI 与设为默认文件夹查看器。",
-      ed2_n: "Arbor Files (App Store)", ed2_d: "完整 App Sandbox 沙盒版，通过安全作用域书签一次授权磁盘访问。",
+      ed2_n: "Arbor Files (App Store)", ed2_d: "已通过 Apple 测试版审核，所有人都可通过 TestFlight 加入。完整 App Sandbox 沙盒，只需首次授权磁盘访问。",
       dl_langs: "支持 20 种语言：", copy: "复制", copied: "已复制",
       faq_h2: "常见问题",
       q1: "Arbor 和 macOS 访达有什么不同？",
@@ -116,13 +123,20 @@
       a3: "都可以！在设置 (⌘,) 中可自由切换 20 种语言、开关标签页、开启标题栏下方菜单栏；将任意文件放入 ~/Library/Application Support/Arbor/Templates/ 即可扩展“新建 ▸”菜单。",
       q4: "Arbor 真的完全免费且开源吗？",
       a4: "是的，Arbor 以 MIT 协议开源于 GitHub，无账号、无订阅、无任何数据收集。",
+      ed2_b: "公测中",
+      f7_h: "打开方式、服务与默认应用",
+      f7_p: "文件、文件夹及混合选择都可使用“打开方式”。可固定或隐藏应用、设置或移除 macOS 默认应用，并直接在右键菜单中运行已安装应用提供的服务与快速操作。",
+      f8_h: "彻底的 Windows 体验",
+      f8_p: "可选右侧 <strong>– □ ×</strong> 窗口按钮、带“显示更多选项”的 Windows 11 简洁右键菜单、<span class=\"code\">⇧F10</span>，以及鼠标后退 / 前进键。",
+      f9_h: "资源管理器式复制对话框",
+      f9_p: "复制时显示完成百分比、速度曲线、剩余时间与项目，可暂停或取消。提供“替换或跳过”与并排对比的文件冲突对话框，并支持 <span class=\"code\">.7z.001</span> / <span class=\"code\">.z01</span> 分卷压缩包。",
     },
     ja: {
       nav_addr: "アドレスバー", nav_gallery: "スクリーンショット", nav_features: "機能", nav_shortcuts: "ショートカット", nav_download: "ダウンロード", nav_star: "Star", nav_get: "入手",
-      hero_badge: "v0.6.0 · 純粋な Swift & AppKit · 20 言語対応 · オープンソース",
+      hero_badge: "v0.9.0 · 純粋な Swift & AppKit · 20 言語対応 · オープンソース",
       hero_t1: "エクスプローラーの操作感を、", hero_t2: "macOS ネイティブで。",
       hero_sub: "アドレスバーをクリックしてパス直接入力や <span class=\"inline-code\">zsh</span> 起動。⌘X で切り取り移動、Enter で開く、F2 でリネーム、<span class=\"inline-code\">.7z</span> / <span class=\"inline-code\">.zip</span> もそのまま閲覧 —— わずか 2.1 MB のネイティブ Mac アプリ。",
-      hero_dl: "macOS 版をダウンロード", hero_tf: "TestFlight に参加", hero_gh: "GitHub でスター",
+      hero_dl: "macOS 版をダウンロード", hero_tf: "パブリックベータに参加", hero_gh: "GitHub でスター",
       hero_meta: "Apple 公証済み · macOS 14+ · Apple Silicon & Intel 対応 · MIT ライセンス",
       sim_prompt: "ここで試してみる：", sim_addr: "⌘L / F4 パス直接入力", sim_cut: "⌘X 切り取り＆貼り付け", sim_f2: "F2 名前変更", sim_zip: ".zip を閲覧", sim_new: "+ 新規フォルダー",
       addr_hint: "クリック / F4 でパスを入力…",
@@ -144,7 +158,7 @@
       tab_details: "詳細 + ペイン", tab_dark: "大アイコン (ダーク)", tab_grouped: "折りたたみグループ", tab_thismac: "この Mac", tab_settings: "フォルダー オプション", tab_properties: "プロパティ",
       ft_eb: "完全なエクスプローラー体験", ft_h2: "Windows の快適さと、macOS の底力をひとつに。",
       f1_h: "本当の切り取り・統合・元に戻す", f1_p: "<span class=\"code\">⌘X</span> で半透明表示、<span class=\"code\">⌘V</span> で移動（<span class=\"code\">Esc</span> で取消）。フォルダー統合やアプリ全体の <span class=\"code\">⌘Z</span> に対応。",
-      f2_h: "デュアルペイン・タブ・メニューバー", f2_p: "<span class=\"code\">⌥⌘2</span> で左右分割（<span class=\"code\">F6</span> でフォーカス移動）。<span class=\"code\">⇧⌘T</span> 復元・<span class=\"code\">⇧⌘D</span> 複製、タブ無効化やウィンドウ内メニューバー表示も自在。",
+      f2_h: "デュアルペイン・タブ・メニューバー", f2_p: "<span class=\"code\">⌥⌘2</span> で左右分割（<span class=\"code\">F6</span> でフォーカス移動）。<span class=\"code\">⇧⌘T</span> で復元、タブの複製も可能、タブ無効化やウィンドウ内メニューバー表示も自在。",
       f3_h: "内蔵 7z / ZIP / TAR アーカイブ管理", f3_p: "<span class=\"code\">.7z</span> / <span class=\"code\">.zip</span> / <span class=\"code\">.tar.gz</span> / <span class=\"code\">.tar.bz2</span> / <span class=\"code\">.tar.xz</span> / <span class=\"code\">.tar</span> に対応。7-Zip 風「アーカイブに追加」ダイアログとアーカイブ内閲覧を搭載。",
       f4_h: "スマート「新規作成 ▸」＆余白操作", f4_p: "<span class=\"code\">.txt</span> / <span class=\"code\">.md</span> / <span class=\"code\">.rtf</span> / <span class=\"code\">.sh</span> / <span class=\"code\">.zip</span> は常時利用でき、Office / LibreOffice / WPS は導入時のみ表示。最終列の外側は空白領域として機能します。",
       f5_h: "Spotlight フィルター＆直接入力", f5_p: "<span class=\"code\">kind:image</span>、<span class=\"code\">ext:pdf</span>、<span class=\"code\">size:&gt;10MB</span>、<span class=\"code\">modified:week</span> に対応。アドレスバーや <span class=\"code\">F4</span> でパス直接入力や <span class=\"code\">cmd</span> / <span class=\"code\">zsh</span> 起動。",
@@ -158,11 +172,11 @@
       k6_t: "プロパティ＆Quick Look", k6_d: ".zip / .7z アーカイブ内のファイルも Space でプレビュー",
       k7_t: "アドレスバー直接入力＆検索", k7_d: "パス補完・cmd/zsh・フィルター検索対応",
       k8_t: "8 種類のレイアウト＆ズーム", k8_d: "詳細表示から特大アイコンまで滑らかに切替",
-      dl_ver: "バージョン 0.6.0 · 署名・Apple 公証済み · 20 言語 · MIT オープンソース",
-      dl_zip: "ZIP をダウンロード (v0.6.0)", dl_tf: "TestFlight ベータに参加", dl_rel: "すべてのリリース",
+      dl_ver: "バージョン 0.9.0 · 署名・Apple 公証済み · 20 言語 · MIT オープンソース",
+      dl_zip: "ZIP をダウンロード (v0.9.0)", dl_tf: "TestFlight パブリックベータに参加", dl_rel: "すべてのリリース",
       dl_req: "macOS 14.0 Sonoma 以降 · Universal (Apple Silicon & Intel) · テレメトリゼロ",
       ed1_n: "ダイレクト版 (GitHub)", ed1_b: "おすすめ", ed1_d: "Apple 公証済み、Sparkle 自動更新、7z CLI 連携、既定のフォルダービューアー設定に対応。",
-      ed2_n: "Arbor Files (App Store)", ed2_d: "完全 App Sandbox 対応版。初回に一度だけディスクアクセスを許可します。",
+      ed2_n: "Arbor Files (App Store)", ed2_d: "Apple のベータ審査を通過し、TestFlight で誰でも参加できます。完全 App Sandbox 対応で、ディスクアクセスの許可は初回の一度だけです。",
       dl_langs: "対応 20 言語：", copy: "コピー", copied: "コピーしました",
       faq_h2: "よくある質問",
       q1: "Finder とどう違いますか？",
@@ -173,6 +187,13 @@
       a3: "はい。設定 (⌘,) で 20 言語の切替、タブのオン/オフ、タイトルバー直下のメニューバー表示を設定できます。~/Library/Application Support/Arbor/Templates/ に任意のテンプレートを追加可能です。",
       q4: "本当に無料・オープンソースですか？",
       a4: "はい。MIT ライセンスで GitHub に公開されており、アカウント登録・サブスクリプション・解析送信は一切ありません。",
+      ed2_b: "パブリックベータ",
+      f7_h: "プログラムから開く・サービス・既定のアプリ",
+      f7_p: "ファイル、フォルダー、混在した選択のどれにも「プログラムから開く」を表示。アプリのピン留めや非表示、macOS の既定アプリの設定と解除、インストール済みアプリのサービスやクイックアクションも右クリックから実行できます。",
+      f8_h: "とことん Windows 流",
+      f8_p: "右側の <strong>– □ ×</strong> ウィンドウ ボタン (オプション)、「その他のオプションを表示」付きの Windows 11 短縮メニュー、<span class=\"code\">⇧F10</span>、マウスの戻る / 進むボタンに対応。",
+      f9_h: "エクスプローラー流のコピー ダイアログ",
+      f9_p: "コピー中は完了率、速度グラフ、残り時間と項目数を表示し、一時停止とキャンセルが可能。「ファイルの置換またはスキップ」と並べて比べるファイルの競合ダイアログ、<span class=\"code\">.7z.001</span> / <span class=\"code\">.z01</span> 分割アーカイブにも対応。",
     },
   };
 
@@ -219,7 +240,7 @@
       items: [
         { id: "projects", name: "Projects", folder: true, icon: "📁", mod: "Today 12:40", type: "File folder", size: "" },
         { id: "photos", name: "Photos", folder: true, icon: "🖼️", mod: "Today 10:15", type: "File folder", size: "" },
-        { id: "release_zip", name: "Arbor-0.6.0.zip", archive: true, icon: "🗜️", mod: "Today 11:02", type: "ZIP Archive", size: "2,620 KB", meta: "14 entries · Browse as folder" },
+        { id: "release_zip", name: "Arbor-0.9.0.zip", archive: true, icon: "🗜️", mod: "Today 11:02", type: "ZIP Archive", size: "2,620 KB", meta: "14 entries · Browse as folder" },
         { id: "roadmap", name: "Roadmap.md", icon: "📝", mod: "Yesterday", type: "Markdown Document", size: "14 KB", meta: "UTF-8 · 182 lines" },
         { id: "spec", name: "Architecture.pdf", icon: "📄", mod: "Nov 26", type: "PDF Document", size: "842 KB", meta: "12 pages · Quick Look ready" },
       ],
@@ -258,9 +279,9 @@
       ],
     },
     release_zip: {
-      title: "Arbor-0.6.0.zip",
-      path: "/Users/alex/Arbor-0.6.0.zip",
-      crumbs: ["This Mac", "Macintosh HD", "Users", "alex", "Arbor-0.6.0.zip"],
+      title: "Arbor-0.9.0.zip",
+      path: "/Users/alex/Arbor-0.9.0.zip",
+      crumbs: ["This Mac", "Macintosh HD", "Users", "alex", "Arbor-0.9.0.zip"],
       parent: "home",
       isArchive: true,
       items: [
@@ -286,7 +307,7 @@
     { value: "/Users/alex/Projects", desc: "Folder · Projects" },
     { value: "/Users/alex/Projects/Arbor", desc: "Folder · Swift source" },
     { value: "/Users/alex/Photos", desc: "Folder · Photos" },
-    { value: "~/Arbor-0.6.0.zip", desc: "Archive · Browse inside" },
+    { value: "~/Arbor-0.9.0.zip", desc: "Archive · Browse inside" },
     { value: "zsh", desc: "Shell · Open Terminal here" },
     { value: "cmd", desc: "Shell · Open Terminal here" },
     { value: "\\\\nas\\media", desc: "Network · Mount SMB share" },
@@ -424,8 +445,8 @@
       "arbor": "arbor_src",
       "/users/alex/photos": "photos",
       "photos": "photos",
-      "/users/alex/arbor-0.6.0.zip": "release_zip",
-      "arbor-0.6.0.zip": "release_zip",
+      "/users/alex/arbor-0.9.0.zip": "release_zip",
+      "arbor-0.9.0.zip": "release_zip",
       "/users/alex/projects/assets.7z": "pkg_tar",
       "assets.7z": "pkg_tar",
     };
@@ -486,7 +507,7 @@
     const tabDefs = [
       { key: "home", icon: "🏠", label: "alex" },
       { key: "projects", icon: "📁", label: "Projects" },
-      { key: "release_zip", icon: "🗜️", label: "Arbor-0.6.0.zip" },
+      { key: "release_zip", icon: "🗜️", label: "Arbor-0.9.0.zip" },
     ];
     elTabs.innerHTML = tabDefs
       .map((t) => `<button class="aw-tab ${simDir === t.key ? "active" : ""}" data-tab="${t.key}" type="button"><span>${t.icon}</span><span>${t.label}</span></button>`)
@@ -515,7 +536,7 @@
       { key: "home", icon: "🏠", label: "Home" },
       { key: "projects", icon: "📁", label: "Projects" },
       { key: "photos", icon: "🖼️", label: "Photos" },
-      { key: "release_zip", icon: "🗜️", label: "Arbor-0.6.0.zip" },
+      { key: "release_zip", icon: "🗜️", label: "Arbor-0.9.0.zip" },
     ];
     elSidebar.innerHTML =
       `<div class="aw-side-sec">Quick access</div>` +
@@ -694,7 +715,7 @@
   });
   document.getElementById("tryZipBtn").addEventListener("click", () => {
     simVisit("release_zip");
-    toast("Opened Arbor-0.6.0.zip directly as a virtual folder");
+    toast("Opened Arbor-0.9.0.zip directly as a virtual folder");
   });
   document.getElementById("tryNewBtn").addEventListener("click", doNewFolder);
 
@@ -770,12 +791,39 @@
   }
   gtabs.forEach((b) => b.addEventListener("click", () => renderShot(b.dataset.shot, true)));
 
+  // The page names the release it was written for; the latest GitHub release replaces it once known.
+  const SHIPPED_VERSION = "0.9.0";
+  let latestVersion = SHIPPED_VERSION;
+  const VERSIONED_KEYS = new Set(["hero_badge", "dl_ver", "dl_zip"]);
+
+  function applyLatestRelease() {
+    document.querySelectorAll("[data-release-dl]").forEach((a) => {
+      a.href = `https://github.com/iebb/arbor/releases/download/v${latestVersion}/Arbor-${latestVersion}.zip`;
+    });
+  }
+
+  async function loadLatestRelease() {
+    try {
+      const res = await fetch("https://api.github.com/repos/iebb/arbor/releases/latest", {
+        headers: { Accept: "application/vnd.github+json" },
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      const version = String(data.tag_name || "").replace(/^v/, "");
+      const hasZip = (data.assets || []).some((asset) => asset.name === `Arbor-${version}.zip`);
+      if (!/^\d+\.\d+(\.\d+)?$/.test(version) || !hasZip) return;
+      latestVersion = version;
+      applyLatestRelease();
+      applyLang();
+    } catch {}
+  }
+
   function applyLang() {
     const dict = I18N[lang];
     document.documentElement.lang = lang === "zh" ? "zh-Hans" : lang;
     document.querySelectorAll("[data-i18n]").forEach((el) => {
       const k = el.getAttribute("data-i18n");
-      if (dict[k] !== undefined) el.innerHTML = dict[k];
+      if (dict[k] !== undefined) el.innerHTML = VERSIONED_KEYS.has(k) ? dict[k].split(SHIPPED_VERSION).join(latestVersion) : dict[k];
     });
     const nextLabel = LANG_LABELS[LANGS[(LANGS.indexOf(lang) + 1) % LANGS.length]];
     document.getElementById("langBtn").textContent = nextLabel;
@@ -855,4 +903,5 @@
   renderSim();
   applyLang();
   loadGitHubStars();
+  loadLatestRelease();
 })();
