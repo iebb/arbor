@@ -170,15 +170,20 @@ enum SelectionMove: Equatable {
 
     /// The new selection (a contiguous range of positions), the item to scroll to, and the anchor
     /// for the next Shift move. Nil when there's nothing to select.
-    func apply(count: Int, selected: [Int], anchor: Int?, extend: Bool) -> (selection: ClosedRange<Int>, focus: Int, anchor: Int)? {
+    ///
+    /// `anchor` and `focus` come from the previous move and are nil after any other selection change
+    /// (a click, the arrow keys, Select All, another folder), so a move then starts from the selection.
+    /// Page moves go from `focus`, the item the last move ended on, as Explorer's do.
+    func apply(count: Int, selected: [Int], anchor: Int?, focus: Int? = nil, extend: Bool) -> (selection: ClosedRange<Int>, focus: Int, anchor: Int)? {
         guard count > 0 else { return nil }
         let sorted = selected.filter { (0..<count).contains($0) }.sorted()
+        let current = focus.flatMap { (0..<count).contains($0) ? $0 : nil }
         let target: Int
         switch self {
         case .first: target = 0
         case .last: target = count - 1
-        case .pageDown(let page): target = min(count - 1, (sorted.last ?? -1) + max(page - 1, 1))
-        case .pageUp(let page): target = max(0, (sorted.first ?? count) - max(page - 1, 1))
+        case .pageDown(let page): target = min(count - 1, (current ?? sorted.last ?? -1) + max(page - 1, 1))
+        case .pageUp(let page): target = max(0, (current ?? sorted.first ?? count) - max(page - 1, 1))
         }
         guard extend else { return (target...target, target, target) }
         let start = anchor.flatMap { (0..<count).contains($0) ? $0 : nil } ?? sorted.first ?? target

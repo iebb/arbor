@@ -28,6 +28,9 @@ final class BrowserViewController: NSViewController {
     var pendingRename: URL?
     var renameBatch: [FileItem] = []
     var lastTypeSelect = Date.distantPast
+    /// Search results not yet shown, and the timer that shows them.
+    private var searchPending: [FileItem] = []
+    private var searchFlush: DispatchWorkItem?
     /// ⌘-scroll deltas added up until they make one layout step.
     var zoomScrollAccumulator: CGFloat = 0
     var quickLookURLs: [URL] = []
@@ -215,7 +218,8 @@ final class BrowserViewController: NSViewController {
         observers.append(center.addObserver(forName: .arborVolumesChanged, object: nil, queue: .main) { [weak self] _ in
             guard let self else { return }
             if self.location.isThisMac { self.thisMacController.reload() }
-            if let folder = self.location.scopeURL, !FileManager.default.fileExists(atPath: folder.path) {
+            // Answered from the cached drive list: asking the disk could hang on a share that just dropped.
+            if let folder = self.location.scopeURL, !VolumeService.isOnMountedVolume(folder) {
                 self.history.replaceCurrent(with: .thisMac)
                 self.displayLocation()
             }
@@ -554,26 +558,45 @@ final class BrowserViewController: NSViewController {
         isBusy = true
         applyItems(scrollToTop: true)
         let stream = SearchService.search(root: root, query: query, options: .current)
+        searchPending = []
+        searchFlush?.cancel()
         searchTask = Task { [weak self] in
             // Results arrive in batches of up to 250. Showing each one at once would redraw the list
             // hundreds of times for a big search, so they're collected and shown a few times a second
-            // (more often while there are only a few, so the first hits appear right away).
-            var pending: [FileItem] = []
+            // (more often while there are only a few, so the first hits appear right away). Results
+            // held back are shown by a timer, so a slow walk doesn't hide them until the next batch.
             var lastShown = Date.distantPast
             for await batch in stream {
                 guard let self, generation == self.loadGeneration, !Task.isCancelled else { return }
-                pending += batch
+                self.searchPending += batch
                 let interval: TimeInterval = self.rawItems.count < 500 ? 0.15 : 0.6
-                if Date().timeIntervalSince(lastShown) >= interval {
-                    self.addSearchResults(pending)
-                    pending = []
+                let waited = Date().timeIntervalSince(lastShown)
+                if waited >= interval {
+                    self.flushSearchResults()
                     lastShown = Date()
+                } else if self.searchFlush == nil {
+                    let flush = DispatchWorkItem { [weak self] in
+                        guard let self, generation == self.loadGeneration else { return }
+                        self.flushSearchResults()
+                        lastShown = Date()
+                    }
+                    self.searchFlush = flush
+                    DispatchQueue.main.asyncAfter(deadline: .now() + (interval - waited), execute: flush)
                 }
             }
             guard let self, generation == self.loadGeneration, !Task.isCancelled else { return }
             self.isBusy = false
-            self.addSearchResults(pending)
+            self.flushSearchResults()
         }
+    }
+
+    private func flushSearchResults() {
+        searchFlush?.cancel()
+        searchFlush = nil
+        guard !searchPending.isEmpty else { return }
+        let batch = searchPending
+        searchPending = []
+        addSearchResults(batch)
     }
 
     /// Adds search results: sorts just the new batch and merges it into the already sorted list.
@@ -582,7 +605,6 @@ final class BrowserViewController: NSViewController {
         applyItems(alreadySorted: true)
     }
 
-    /// Sorts the loaded items and hands them to the current view.
     /// Search results aren't watched like a folder. After Arbor changes files (delete, move, rename,
     /// tags…), results from the folders it touched are read again, and ones that are gone are dropped.
     private func updateSearchResults(in folders: [URL]) {
@@ -594,6 +616,7 @@ final class BrowserViewController: NSViewController {
         applyItems()
     }
 
+    /// Sorts the loaded items and hands them to the current view.
     func applyItems(scrollToTop: Bool = false, alreadySorted: Bool = false) {
         items = alreadySorted ? rawItems : rawItems.sorted(by: viewSettings.sort)
         itemsByPath = Dictionary(items.map { ($0.url.path, $0) }, uniquingKeysWith: { first, _ in first })

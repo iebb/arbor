@@ -100,7 +100,7 @@ extension BrowserViewController: NSMenuItemValidation {
         case #selector(sendToVolume(_:)):
             return true
         case #selector(rotateImageRight(_:)), #selector(rotateImageLeft(_:)):
-            return hasRealFiles(targets) && targets.allSatisfy { knownItem(for: $0)?.isImageFile == true }
+            return hasRealFiles(targets) && targets.allSatisfy { ImageRotator.canRotate(knownItem(for: $0)?.contentType) }
         case #selector(setDesktopWallpaper(_:)):
             return targets.count == 1 && targets[0].scheme != ArchiveService.entryScheme && knownItem(for: targets[0])?.isImageFile == true
         case #selector(toggleFavorite(_:)):
@@ -529,10 +529,7 @@ extension BrowserViewController: NSMenuItemValidation {
         guard !urls.isEmpty else { return }
         let title = degrees == 90 ? String(localized: "Rotate right") : String(localized: "Rotate left")
         FileOperationService.shared.run(urls.map { .rotate($0, degrees: degrees) }, actionName: title, progressTitle: title,
-                                        window: view.window, continueOnError: true) { _, _ in
-            IconCache.invalidate()
-            ThumbnailProvider.shared.forget(urls)
-        }
+                                        window: view.window, continueOnError: true)
     }
 
     @objc func setDesktopWallpaper(_ sender: Any?) {

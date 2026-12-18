@@ -65,8 +65,10 @@ extension BrowserViewController {
         }
         if allImages {
             menu.addItem(.separator())
-            menu.addItem(menuItem(String(localized: "Rotate right"), #selector(rotateImageRight(_:)), symbol: "rotate.right", urls: urls))
-            menu.addItem(menuItem(String(localized: "Rotate left"), #selector(rotateImageLeft(_:)), symbol: "rotate.left", urls: urls))
+            if items.allSatisfy({ ImageRotator.canRotate($0.contentType) }) {
+                menu.addItem(menuItem(String(localized: "Rotate right"), #selector(rotateImageRight(_:)), symbol: "rotate.right", urls: urls))
+                menu.addItem(menuItem(String(localized: "Rotate left"), #selector(rotateImageLeft(_:)), symbol: "rotate.left", urls: urls))
+            }
             if single != nil {
                 menu.addItem(menuItem(String(localized: "Set as desktop background"), #selector(setDesktopWallpaper(_:)), symbol: "photo.on.rectangle", urls: urls))
             }

@@ -554,3 +554,6 @@
 "Deleting %@" = "Suppression de %@";
 "%@ - Copy" = "%@ - Copie";
 "New folder" = "Nouveau dossier";
+"%@ couldn't be copied here." = "Impossible de copier ici : %@.";
+"This kind of picture can't be rotated." = "Ce type d’image ne peut pas être pivoté.";
+"Animated pictures can't be rotated without losing the animation." = "Les images animées ne peuvent pas être pivotées sans perdre l’animation.";

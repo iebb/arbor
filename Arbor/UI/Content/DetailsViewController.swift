@@ -179,6 +179,8 @@ final class DetailsViewController: NSViewController, ItemPresenter, NSTableViewD
     }
 
     func show(items newItems: [FileItem], context newContext: PresentationContext, scrollToTop: Bool) {
+        selectionAnchor = nil
+        selectionFocus = nil
         if renamingURL != nil {
             deferredShow = (newItems, newContext)
             return
@@ -310,8 +312,11 @@ final class DetailsViewController: NSViewController, ItemPresenter, NSTableViewD
         moveSelection(last ? .last : .first, extend: false)
     }
 
-    /// Anchor for Shift+Home/End/Page moves, as a position in `itemRows`.
+    /// Anchor and focus of the last Home/End/Page move, as positions in `itemRows`. Any other
+    /// selection change clears them (see `tableViewSelectionDidChange`).
     private var selectionAnchor: Int?
+    private var selectionFocus: Int?
+    private var isMovingSelection = false
 
     func moveSelection(_ move: SelectionMove, extend: Bool) {
         let rowsWithItems = itemRows
@@ -321,9 +326,13 @@ final class DetailsViewController: NSViewController, ItemPresenter, NSTableViewD
         var resolved = move
         if case .pageDown = move { resolved = .pageDown(page: visible) }
         if case .pageUp = move { resolved = .pageUp(page: visible) }
-        guard let result = resolved.apply(count: rowsWithItems.count, selected: selected, anchor: extend ? selectionAnchor : nil, extend: extend) else { return }
-        selectionAnchor = result.anchor
+        guard let result = resolved.apply(count: rowsWithItems.count, selected: selected, anchor: extend ? selectionAnchor : nil,
+                                          focus: selectionFocus, extend: extend) else { return }
+        isMovingSelection = true
         tableView.selectRowIndexes(IndexSet(result.selection.map { rowsWithItems[$0] }), byExtendingSelection: false)
+        isMovingSelection = false
+        selectionAnchor = result.anchor
+        selectionFocus = result.focus
         tableView.scrollRowToVisible(rowsWithItems[result.focus])
     }
 
@@ -525,6 +534,10 @@ final class DetailsViewController: NSViewController, ItemPresenter, NSTableViewD
     }
 
     func tableViewSelectionDidChange(_ notification: Notification) {
+        if !isMovingSelection {
+            selectionAnchor = nil
+            selectionFocus = nil
+        }
         refreshVisibleDecorations()
         delegate?.presenterSelectionDidChange(self)
     }

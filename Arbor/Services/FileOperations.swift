@@ -372,11 +372,33 @@ extension FileOp: Equatable {}
 /// Other formats (PNG, GIF, BMP…) are redrawn with `sips`, which is lossless for them. The new file is
 /// written next to the original and swapped in, so a failure leaves the picture as it was.
 enum ImageRotator {
+    private static let taggedTypes: [UTType] = [.jpeg, .heic, .heif, .tiff]
+    private static let redrawnTypes: [UTType] = [.png, .bmp, .gif]
+
+    /// Formats Rotate is offered for. SVG, RAW camera files, WebP, icons and PDFs aren't: they'd fail or
+    /// lose data. (An animated GIF is refused when it's rotated, since telling needs to read the file.)
+    static func canRotate(_ type: UTType?) -> Bool {
+        guard let type else { return false }
+        return (taggedTypes + redrawnTypes).contains(where: type.conforms(to:)) && !type.conforms(to: .rawImage)
+    }
+
     static func rotate(_ url: URL, degrees: Int) throws {
         let turns = ((degrees % 360) + 360) % 360 / 90
         guard turns > 0 else { return }
         let type = (try? url.resourceValues(forKeys: [.contentTypeKey]))?.contentType
-        if let type, [UTType.jpeg, .heic, .heif, .tiff].contains(where: type.conforms(to:)) {
+        guard canRotate(type), let type else {
+            throw CocoaError(.fileWriteUnsupportedScheme, userInfo: [
+                NSFilePathErrorKey: url.path,
+                NSLocalizedDescriptionKey: String(localized: "This kind of picture can't be rotated."),
+            ])
+        }
+        if type.conforms(to: .gif), let source = CGImageSourceCreateWithURL(url as CFURL, nil), CGImageSourceGetCount(source) > 1 {
+            throw CocoaError(.fileWriteUnsupportedScheme, userInfo: [
+                NSFilePathErrorKey: url.path,
+                NSLocalizedDescriptionKey: String(localized: "Animated pictures can't be rotated without losing the animation."),
+            ])
+        }
+        if taggedTypes.contains(where: type.conforms(to:)) {
             try rotateByOrientationTag(url, turns: turns)
         } else {
             try rotateWithSips(url, degrees: turns * 90)
@@ -399,6 +421,7 @@ enum ImageRotator {
         let current = properties?[kCGImagePropertyOrientation] as? Int ?? 1
         let next = orientation(current, turnedClockwise: turns)
         let temp = url.deletingLastPathComponent().appendingPathComponent(".arbor-rotate-\(UUID().uuidString)-" + url.lastPathComponent)
+        StagingRegistry.register(temp)
         defer { try? FileManager.default.removeItem(at: temp) }
         // The destination is written and released (closing the new file) before it's swapped in.
         try autoreleasepool {
@@ -418,6 +441,7 @@ enum ImageRotator {
 
     private static func rotateWithSips(_ url: URL, degrees: Int) throws {
         let temp = url.deletingLastPathComponent().appendingPathComponent(".arbor-rotate-\(UUID().uuidString)-" + url.lastPathComponent)
+        StagingRegistry.register(temp)
         defer { try? FileManager.default.removeItem(at: temp) }
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/sips")

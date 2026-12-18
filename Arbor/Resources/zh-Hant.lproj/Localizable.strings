@@ -554,3 +554,6 @@
 "Deleting %@" = "正在刪除 %@";
 "%@ - Copy" = "%@ - 複製";
 "New folder" = "新增資料夾";
+"%@ couldn't be copied here." = "無法將 %@ 複製到此處。";
+"This kind of picture can't be rotated." = "無法旋轉此類圖片。";
+"Animated pictures can't be rotated without losing the animation." = "旋轉動態圖片會遺失動畫，因此無法旋轉。";

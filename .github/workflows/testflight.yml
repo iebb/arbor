@@ -39,17 +39,29 @@ jobs:
       - name: Determine version
         if: env.HAS_ASC_SECRETS == 'true'
         id: meta
+        env:
+          # Passed through the environment, never pasted into the script, so input can't run as shell.
+          VERSION_INPUT: ${{ github.event.inputs.version }}
         run: |
-          if [ -n "${{ github.event.inputs.version }}" ]; then
-            VERSION="${{ github.event.inputs.version }}"
-          elif [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+          if [ -n "$VERSION_INPUT" ]; then
+            VERSION="${VERSION_INPUT#v}"
+          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             VERSION="${GITHUB_REF_NAME#v}"
           else
             LATEST="$(git describe --tags --abbrev=0 2>/dev/null || echo v0.4.0)"
             VERSION="${LATEST#v}"
           fi
+          if ! [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]]; then
+            echo "::error::Version must look like 1.2.3, got '$VERSION'."
+            exit 1
+          fi
+          # Build: <X*1000000 + Y*1000 + Z>.<run number>.<attempt>, the same base as the download's
+          # build number. It always rises with the version, and a re-run or a manual run of the same
+          # version gets a new number instead of being rejected by App Store Connect as a duplicate.
+          IFS=. read -r MAJOR MINOR PATCH <<< "$VERSION"
+          BASE=$(( 10#${MAJOR:-0} * 1000000 + 10#${MINOR:-0} * 1000 + 10#${PATCH:-0} ))
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "build=${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+          echo "build=$BASE.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
 
       - name: Install XcodeGen & Python JWT
         if: env.HAS_ASC_SECRETS == 'true'

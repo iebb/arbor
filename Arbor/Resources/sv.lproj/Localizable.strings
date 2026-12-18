@@ -554,3 +554,6 @@
 "Deleting %@" = "Tar bort %@";
 "%@ - Copy" = "%@ - kopia";
 "New folder" = "Ny mapp";
+"%@ couldn't be copied here." = "%@ kunde inte kopieras hit.";
+"This kind of picture can't be rotated." = "Den här typen av bild kan inte roteras.";
+"Animated pictures can't be rotated without losing the animation." = "Animerade bilder kan inte roteras utan att animeringen går förlorad.";

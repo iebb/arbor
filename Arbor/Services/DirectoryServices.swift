@@ -756,6 +756,16 @@ enum VolumeService {
         return volumes.filter { !$0.isEmpty }
     }
 
+    /// False when `url` was on a drive that is no longer mounted. Lexical and from the cached lists, so it
+    /// never touches the disk (or a network share that has gone away).
+    static func isOnMountedVolume(_ url: URL) -> Bool {
+        let key = url.lexicalPathKey
+        guard key.hasPrefix("/Volumes/") else { return true }
+        let parts = key.split(separator: "/", maxSplits: 2)
+        guard parts.count >= 2 else { return true }
+        return isMountPoint("/" + parts[0] + "/" + parts[1])
+    }
+
     static func volume(containing url: URL, in volumes: [VolumeInfo]) -> VolumeInfo? {
         volumes
             .filter { url.isSameItem(as: $0.url) || url.isDescendant(of: $0.url) }
@@ -818,6 +828,11 @@ enum IconCache {
             return clean
         }
         return NSWorkspace.shared.icon(forFile: url.path)
+    }
+
+    /// Drops one file's cached icon (its picture changed).
+    static func forget(_ url: URL) {
+        cache.removeObject(forKey: url.pathKey as NSString)
     }
 
     static func invalidate() {

@@ -29,7 +29,8 @@ jobs:
         # in Sparkle (the run number would). Releases up to v0.8.0 used run numbers ≤ 8, all lower.
         run: |
           IFS=. read -r MAJOR MINOR PATCH <<< "${TAG#v}"
-          echo "BUILD_NUMBER=$(( 10#${MAJOR:-0} * 1000000 + 10#${MINOR:-0} * 1000 + 10#${PATCH%%[!0-9]*} ))" >> "$GITHUB_ENV"
+          PATCH="${PATCH%%[!0-9]*}"   # "3-beta" → 3; "v1.2" has no patch number → 0
+          echo "BUILD_NUMBER=$(( 10#${MAJOR:-0} * 1000000 + 10#${MINOR:-0} * 1000 + 10#${PATCH:-0} ))" >> "$GITHUB_ENV"
 
       - uses: actions/checkout@v5
         with:
@@ -158,8 +159,14 @@ jobs:
           echo "- **Homebrew:** \`brew install --cask iebb/tap/arbor\`" >> notes.md
           echo "- **Website:** https://arbor.ieb.app" >> notes.md
 
-          gh release create "$TAG" "${ASSETS[@]}" \
-            --title "Arbor $VERSION" --notes-file notes.md --verify-tag
+          # A re-run after a successful publish replaces the files instead of failing.
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${ASSETS[@]}" --clobber
+            gh release edit "$TAG" --title "Arbor $VERSION" --notes-file notes.md
+          else
+            gh release create "$TAG" "${ASSETS[@]}" \
+              --title "Arbor $VERSION" --notes-file notes.md --verify-tag
+          fi
 
       - name: Notify Homebrew tap (iebb/homebrew-tap)
         if: env.HAS_DEVELOPER_ID == 'true'

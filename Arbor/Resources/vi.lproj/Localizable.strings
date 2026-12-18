@@ -554,3 +554,6 @@
 "Deleting %@" = "Đang xóa %@";
 "%@ - Copy" = "%@ - Bản sao";
 "New folder" = "Thư mục mới";
+"%@ couldn't be copied here." = "Không thể sao chép %@ vào đây.";
+"This kind of picture can't be rotated." = "Không thể xoay loại ảnh này.";
+"Animated pictures can't be rotated without losing the animation." = "Không thể xoay ảnh động mà không làm mất hiệu ứng động.";

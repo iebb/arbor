@@ -188,7 +188,30 @@ extension BrowserViewController: ItemPresenterDelegate {
 
     func presenter(_ presenter: ItemPresenter, dropOperationFor info: NSDraggingInfo, onto folder: FileItem?) -> NSDragOperation {
         guard let destination = folder?.folderURL ?? location.folderURL else { return [] }
+        return dropOperation(for: info, into: destination)
+    }
+
+    /// What a drop onto `destination` would do. The Trash (the open Trash view or its tree node) moves
+    /// items to the Trash properly, so Put Back works; folders inside the Trash and inside an archive
+    /// view take no drops.
+    func dropOperation(for info: NSDraggingInfo, into destination: URL) -> NSDragOperation {
+        guard destination.isFileURL else { return [] }
+        if destination.isTrashFolder {
+            let urls = DragDrop.fileURLs(from: info)
+            guard !urls.isEmpty, urls.allSatisfy({ !$0.parentFolder.isTrashFolder && !DragDrop.isProtected($0) }) else { return [] }
+            return .move
+        }
+        if Self.isInsideTrash(destination) { return [] }
         return DragDrop.operation(for: info, destination: destination)
+    }
+
+    private static func isInsideTrash(_ url: URL) -> Bool {
+        var current = url.parentFolder
+        while current.lexicalPathKey != "/" {
+            if current.isTrashFolder { return true }
+            current = current.parentFolder
+        }
+        return false
     }
 
     func presenter(_ presenter: ItemPresenter, acceptDrop info: NSDraggingInfo, onto folder: FileItem?) -> Bool {
@@ -197,9 +220,17 @@ extension BrowserViewController: ItemPresenterDelegate {
     }
 
     func acceptDrop(_ info: NSDraggingInfo, into destination: URL) -> Bool {
-        let operation = DragDrop.operation(for: info, destination: destination)
+        let operation = dropOperation(for: info, into: destination)
         let urls = DragDrop.fileURLs(from: info)
         guard operation != [] else { return false }
+        if destination.isTrashFolder {
+            let removable = urls.filter { !$0.parentFolder.isTrashFolder && !DragDrop.isProtected($0) }
+            guard !removable.isEmpty else { return false }
+            DispatchQueue.main.async { [weak self] in
+                FileOperationService.shared.trash(removable, window: self?.view.window)
+            }
+            return true
+        }
         if urls.isEmpty { return receivePromisedFiles(DragDrop.promises(from: info), into: destination) }
         // Defer so any conflict prompt doesn't run inside the drag session.
         DispatchQueue.main.async { [weak self] in
@@ -216,30 +247,44 @@ extension BrowserViewController: ItemPresenterDelegate {
         guard !promises.isEmpty else { return false }
         let staging = destination.appendingPathComponent(ArchiveService.stagingPrefix + UUID().uuidString, isDirectory: true)
         guard (try? FileManager.default.createDirectory(at: staging, withIntermediateDirectories: false)) != nil else { return false }
-        let group = DispatchGroup()
-        let lock = NSLock()
+        StagingRegistry.register(staging)
+        // Callbacks arrive on the main queue. A source app that never answers mustn't leave the drop
+        // hanging: after the timeout, what has arrived is placed and the rest is reported.
         var received: [URL] = []
-        var failure: Error?
-        for promise in promises {
-            group.enter()
-            promise.receivePromisedFiles(atDestination: staging, options: [:], operationQueue: .main) { url, error in
-                lock.withLock {
-                    if let error { failure = error } else { received.append(url) }
-                }
-                group.leave()
-            }
-        }
-        group.notify(queue: .main) { [weak self] in
+        var failures: [Error] = []
+        var outstanding = promises.count
+        var finished = false
+        let finish: () -> Void = { [weak self] in
+            guard !finished else { return }
+            finished = true
             let window = self?.view.window
+            let problem: Error? = failures.first ?? (outstanding > 0 ? CocoaError(.fileWriteUnknown) : nil)
+            let report = {
+                guard let problem else { return }
+                let missing = promises.count - received.count
+                FileOperationService.shared.showAlert(
+                    message: String(localized: "\(Format.items(missing)) couldn't be copied here."),
+                    info: (problem as NSError).localizedDescription, window: window)
+            }
             guard !received.isEmpty else {
                 try? FileManager.default.removeItem(at: staging)
-                if let failure { FileOperationService.shared.present(failure, window: window) }
+                report()
                 return
             }
             FileOperationService.shared.transfer(received, to: destination, move: true, stagingFolder: staging, window: window) { created in
                 self?.selectAfterOperation(created, in: destination)
+                report()
             }
         }
+        for promise in promises {
+            promise.receivePromisedFiles(atDestination: staging, options: [:], operationQueue: .main) { url, error in
+                guard !finished else { return }
+                if let error { failures.append(error) } else { received.append(url) }
+                outstanding -= 1
+                if outstanding == 0 { finish() }
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 600, execute: finish)
         return true
     }
 }
@@ -260,24 +305,11 @@ extension BrowserViewController: NavigationPaneDelegate {
     }
 
     func navigationPane(_ pane: NavigationPaneController, dropOperationFor info: NSDraggingInfo, into folder: URL) -> NSDragOperation {
-        if folder.isTrashFolder {
-            let urls = DragDrop.fileURLs(from: info)
-            guard !urls.isEmpty, urls.allSatisfy({ !$0.parentFolder.isTrashFolder && !DragDrop.isProtected($0) }) else { return [] }
-            return .move
-        }
-        return DragDrop.operation(for: info, destination: folder)
+        dropOperation(for: info, into: folder)
     }
 
     func navigationPane(_ pane: NavigationPaneController, acceptDrop info: NSDraggingInfo, into folder: URL) -> Bool {
-        if folder.isTrashFolder {
-            let urls = DragDrop.fileURLs(from: info).filter { !$0.parentFolder.isTrashFolder && !DragDrop.isProtected($0) }
-            guard !urls.isEmpty else { return false }
-            DispatchQueue.main.async { [weak self] in
-                FileOperationService.shared.trash(urls, window: self?.view.window)
-            }
-            return true
-        }
-        return acceptDrop(info, into: folder)
+        acceptDrop(info, into: folder)
     }
 }
 

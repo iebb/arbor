@@ -129,6 +129,8 @@ final class FileOperationService {
                 if let trashURL { TrashService.shared.record(original: original, trashURL: trashURL) }
             case let .moved(from, _):
                 if from.parentFolder.isTrashFolder { touchedTrash = true }
+            case let .rotated(url, _):
+                IconCache.forget(url)
             default:
                 break
             }

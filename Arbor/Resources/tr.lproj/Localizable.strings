@@ -554,3 +554,6 @@
 "Deleting %@" = "%@ siliniyor";
 "%@ - Copy" = "%@ - Kopya";
 "New folder" = "Yeni Klasör";
+"%@ couldn't be copied here." = "%@ buraya kopyalanamadı.";
+"This kind of picture can't be rotated." = "Bu tür bir resim döndürülemez.";
+"Animated pictures can't be rotated without losing the animation." = "Hareketli resimler, animasyon kaybolmadan döndürülemez.";

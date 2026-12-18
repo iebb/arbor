@@ -36,7 +36,28 @@ final class ExplorerParityTests: XCTestCase {
         XCTAssertEqual(home?.selection, 0...10)
     }
 
+    func testPageMovesContinueFromWhereTheLastMoveEnded() {
+        // After Shift+PageUp the focus is at the top of the range; Shift+PageDown goes on from there.
+        let up = SelectionMove.pageUp(page: 10).apply(count: 100, selected: [50], anchor: nil, extend: true)
+        XCTAssertEqual(up?.selection, 41...50)
+        let down = SelectionMove.pageDown(page: 10).apply(count: 100, selected: Array(41...50), anchor: up?.anchor, focus: up?.focus, extend: true)
+        XCTAssertEqual(down?.selection, 50...50)
+        // With no earlier move (after a click), the selection itself is the starting point.
+        XCTAssertEqual(SelectionMove.last.apply(count: 10, selected: [3], anchor: nil, focus: nil, extend: true)?.selection, 3...9)
+    }
+
     // MARK: Rotate
+
+    func testRotateIsOfferedOnlyForFormatsItCanTurnSafely() {
+        XCTAssertTrue(ImageRotator.canRotate(.jpeg))
+        XCTAssertTrue(ImageRotator.canRotate(.heic))
+        XCTAssertTrue(ImageRotator.canRotate(.png))
+        XCTAssertFalse(ImageRotator.canRotate(.svg))
+        XCTAssertFalse(ImageRotator.canRotate(.pdf))
+        XCTAssertFalse(ImageRotator.canRotate(.icns))
+        XCTAssertFalse(ImageRotator.canRotate(UTType("com.adobe.raw-image")))
+        XCTAssertFalse(ImageRotator.canRotate(nil))
+    }
 
     func testOrientationTagTurnsAndComesBackAfterFourTurns() {
         XCTAssertEqual(ImageRotator.orientation(1, turnedClockwise: 1), 6)
@@ -87,6 +108,81 @@ final class ExplorerParityTests: XCTestCase {
             let staged = try ArchiveService.extractEntryToStaging(archive: archive, innerPath: "Pack/Sub", in: out)
             XCTAssertEqual(try String(contentsOf: staged.item.appendingPathComponent("a.txt"), encoding: .utf8), "a", format.rawValue)
         }
+    }
+
+    // MARK: Archives
+
+    func testSplitZipFromArborOpensAndExtracts() throws {
+        try fm.createDirectory(at: root.appendingPathComponent("src"), withIntermediateDirectories: true)
+        let payload = Data((0..<300_000).map { UInt8(truncatingIfNeeded: $0 &* 7919 &+ $0 >> 3) })
+        try payload.write(to: root.appendingPathComponent("src/big.bin"))
+        let options = ArchiveCompressionOptions(archiveName: "s.zip", destinationFolder: root, format: .zip, level: .store, method: .copy, splitVolumeSize: "100k")
+        let archive = try ArchiveService.compress([root.appendingPathComponent("src")], options: options)
+        XCTAssertEqual(archive.lastPathComponent, "s.zip")
+        XCTAssertNotNil(ArchiveService.splitParts(of: archive))
+        let staging = try ArchiveService.extractToStaging(archive, in: root)
+        XCTAssertEqual(try Data(contentsOf: staging.appendingPathComponent("src/big.bin")), payload)
+    }
+
+    func testByteSplitArchiveOpensFromItsFirstPart() async throws {
+        try fm.createDirectory(at: root.appendingPathComponent("src/Inner"), withIntermediateDirectories: true)
+        try Data("hello".utf8).write(to: root.appendingPathComponent("src/Inner/a.txt"))
+        let whole = try ArchiveService.compress([root.appendingPathComponent("src")], format: .tarGz, into: root)
+        let data = try Data(contentsOf: whole)
+        let half = data.count / 2
+        let first = root.appendingPathComponent("p.tar.gz.001")
+        try data.prefix(half).write(to: first)
+        try data.suffix(from: half).write(to: root.appendingPathComponent("p.tar.gz.002"))
+        XCTAssertEqual(ArchiveFormat.detect(for: first), .tarGz)
+        XCTAssertNil(ArchiveFormat.detect(for: root.appendingPathComponent("p.tar.gz.002")))
+        XCTAssertEqual(ArchiveFormat.strippedBaseName(for: first), "p")
+        let listed = try await ArchiveService.listItems(in: first, at: "src")
+        XCTAssertEqual(listed.map(\.name), ["Inner"])
+        let entry = try ArchiveService.extractEntryToStaging(archive: first, innerPath: "src/Inner/a.txt", in: root)
+        XCTAssertEqual(try String(contentsOf: entry.item, encoding: .utf8), "hello")
+    }
+
+    func testLinksInsideATarArchiveAreListedByTheirOwnName() async throws {
+        try fm.createDirectory(at: root.appendingPathComponent("src"), withIntermediateDirectories: true)
+        try Data("x".utf8).write(to: root.appendingPathComponent("src/target.txt"))
+        try fm.createSymbolicLink(atPath: root.appendingPathComponent("src/shortcut").path, withDestinationPath: "target.txt")
+        let archive = try ArchiveService.compress([root.appendingPathComponent("src")], format: .tar, into: root)
+        let names = try await ArchiveService.listItems(in: archive, at: "src").map(\.name)
+        XCTAssertEqual(Set(names), ["shortcut", "target.txt"])
+    }
+
+    func testOpenedEntriesGoToOneFolderThatIsCleanedUp() throws {
+        try fm.createDirectory(at: root.appendingPathComponent("src"), withIntermediateDirectories: true)
+        try Data("x".utf8).write(to: root.appendingPathComponent("src/a.txt"))
+        let archive = try ArchiveService.compress([root.appendingPathComponent("src")], format: .zip, into: root)
+        let first = try ArchiveService.extractSingleEntry(archive: archive, innerPath: "src/a.txt")
+        let again = try ArchiveService.extractSingleEntry(archive: archive, innerPath: "src/a.txt")
+        XCTAssertEqual(first, again, "the same archive always uses the same folder")
+        XCTAssertTrue(first.path.hasPrefix(ArchiveService.previewFolder.path))
+        ArchiveService.removePreviewFiles()
+        XCTAssertFalse(fm.fileExists(atPath: ArchiveService.previewFolder.path))
+    }
+
+    func testLeftoverWorkingFoldersAreRemovedAtTheNextLaunch() throws {
+        let leftover = root.appendingPathComponent(ArchiveService.stagingPrefix + "test", isDirectory: true)
+        let notOurs = root.appendingPathComponent("Holiday", isDirectory: true)
+        try fm.createDirectory(at: leftover, withIntermediateDirectories: true)
+        try fm.createDirectory(at: notOurs, withIntermediateDirectories: true)
+        StagingRegistry.register(leftover)
+        StagingRegistry.register(notOurs)
+        StagingRegistry.sweepLeftovers()
+        let deadline = Date().addingTimeInterval(5)
+        while fm.fileExists(atPath: leftover.path), Date() < deadline { Thread.sleep(forTimeInterval: 0.05) }
+        XCTAssertFalse(fm.fileExists(atPath: leftover.path))
+        XCTAssertTrue(fm.fileExists(atPath: notOurs.path), "only Arbor's own working folders are removed")
+    }
+
+    // MARK: Drives
+
+    func testFoldersOnAnEjectedDriveAreRecognizedWithoutTouchingTheDisk() {
+        XCTAssertTrue(VolumeService.isOnMountedVolume(root))
+        XCTAssertTrue(VolumeService.isOnMountedVolume(fm.realHomeDirectory))
+        XCTAssertFalse(VolumeService.isOnMountedVolume(URL(fileURLWithPath: "/Volumes/Gone-\(UUID().uuidString)/Photos")))
     }
 
     // MARK: Helpers

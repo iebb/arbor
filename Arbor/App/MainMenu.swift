@@ -78,7 +78,8 @@ enum MainMenu {
         menu.addItem(item(String(localized: "New Window"), #selector(AppDelegate.newWindow(_:)), "n"))
         menu.addItem(item(String(localized: "New Tab"), #selector(AppDelegate.newTab(_:)), "t"))
         menu.addItem(item(String(localized: "Reopen Closed Tab"), #selector(AppDelegate.reopenClosedTab(_:)), "t", [.command, .shift]))
-        menu.addItem(item(String(localized: "Duplicate Tab"), #selector(AppDelegate.duplicateTab(_:)), "d", [.command, .shift]))
+        // No shortcut: ⌘⇧D is Go › Desktop, as in Finder.
+        menu.addItem(item(String(localized: "Duplicate Tab"), #selector(AppDelegate.duplicateTab(_:)), "", []))
         menu.addItem(item(String(localized: "Close Other Tabs"), #selector(AppDelegate.closeOtherTabs(_:))))
         menu.addItem(.separator())
         menu.addItem(item(String(localized: "New Folder"), #selector(B.newFolder(_:)), "n", [.command, .shift]))

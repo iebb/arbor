@@ -554,3 +554,6 @@
 "Deleting %@" = "กำลังลบ %@";
 "%@ - Copy" = "%@ - สำเนา";
 "New folder" = "โฟลเดอร์ใหม่";
+"%@ couldn't be copied here." = "ไม่สามารถคัดลอก %@ มาที่นี่ได้";
+"This kind of picture can't be rotated." = "ไม่สามารถหมุนรูปภาพชนิดนี้ได้";
+"Animated pictures can't be rotated without losing the animation." = "ไม่สามารถหมุนรูปภาพเคลื่อนไหวได้โดยไม่สูญเสียภาพเคลื่อนไหว";

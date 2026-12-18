@@ -554,3 +554,6 @@
 "Deleting %@" = "Menghapus %@";
 "%@ - Copy" = "%@ - Salinan";
 "New folder" = "Folder Baru";
+"%@ couldn't be copied here." = "%@ tidak dapat disalin ke sini.";
+"This kind of picture can't be rotated." = "Jenis gambar ini tidak dapat diputar.";
+"Animated pictures can't be rotated without losing the animation." = "Gambar animasi tidak dapat diputar tanpa kehilangan animasinya.";

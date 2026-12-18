@@ -556,3 +556,6 @@
 "Deleting %@" = "%@ を削除しています";
 "%@ - Copy" = "%@ - コピー";
 "New folder" = "新しいフォルダー";
+"%@ couldn't be copied here." = "%@ をここにコピーできませんでした。";
+"This kind of picture can't be rotated." = "この種類の画像は回転できません。";
+"Animated pictures can't be rotated without losing the animation." = "アニメーション画像は、アニメーションを失わずに回転することはできません。";

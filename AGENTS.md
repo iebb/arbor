@@ -20,7 +20,7 @@ adding or removing a source file**, or the new file won't compile.
 
 ```bash
 make run        # xcodegen + Debug build + open
-make test       # unit tests (ArborTests, 83 tests in ArborTests/)
+make test       # unit tests (ArborTests, 91 tests in ArborTests/)
 xcodebuild -project Arbor.xcodeproj -scheme "Arbor App Store" -configuration Release build
 build/DerivedData/Build/Products/Debug/Arbor.app/Contents/MacOS/Arbor /some/folder   # open at a folder
 ```
@@ -67,6 +67,11 @@ packaging/        homebrew/arbor.rb (cask template)
 - **Data safety rules** (each has a regression test in `ArborTests/DataSafetyTests.swift`):
   - Nothing is ever deleted or overwritten without the user choosing it. Archive creation refuses an
     existing name (`ArchiveService.checkDestination`); the service asks and *trashes* the old item.
+  - Working folders (`.arbor-extract-…`, `.arbor-compress-…`, `.arbor-rotate-…`) are recorded in
+    `StagingRegistry`; the next launch removes any a crash left behind (only names with those prefixes).
+    Opening a single entry extracts into one preview folder per archive, removed at quit.
+  - Split archives (`x.7z.001…`, `x.zip` + `x.z01…`) are joined once into the preview folder
+    (`ArchiveService.singleFile(for:)`) and then handled like any other archive.
   - Extraction always goes into a fresh hidden `.arbor-extract-…` staging folder; Extract Here and
     single-entry extraction then move items into place via `transfer(…, stagingFolder:)`, which gives
     conflict prompts and records them as `.created` so Undo trashes them.
@@ -119,7 +124,8 @@ packaging/        homebrew/arbor.rb (cask template)
     Use it, not `mountedVolumeURLs` with resource keys, on the main thread.
   - Archive listings are cached per archive (keyed by `stat` mtime/size/inode) so folder clicks inside a
     big archive don't re-run zipinfo/tar.
-  - Thumbnail requests return a `Ticket`; cells cancel it when reused or scrolled away.
+  - Thumbnail requests return a `Ticket`; cells cancel it when reused or scrolled away. Thumbnails are
+    keyed by path, size and modification date, so a changed file never shows its old picture.
   - `DragDrop.operation` is computed once per drag session and folder (AppKit asks on every mouse move).
 - **Drag and drop** (`DragDrop` in `UIKitExtras.swift`): the home folder, Trash, drives and the standard
   home folders (`DragDrop.isProtected`) can't be dragged into a move or to the Trash; ⌥ (copy) still works.
@@ -128,6 +134,8 @@ packaging/        homebrew/arbor.rb (cask template)
 - **Rotate** is a `FileOp` (`.rotate`, undoable). JPEG/HEIC/TIFF only get a new orientation tag
   (`ImageRotator`, set through `CGImageMetadata`; a plain dictionary is rejected) so nothing is
   re-compressed; other formats go through `sips`. The new file is swapped in with `rename`.
+- **Mouse buttons 4/5 and trackpad swipes** go Back/Forward (local event monitor in `AppDelegate`).
+  Drops on the Trash view trash the items; archive entries can't be dropped onto archive-view folders.
 - **Explorer keys** are handled by an app-level key monitor only when no text field is editing. Every
   key that runs a command checks `canPerform` first (as the menus do), and the actions check it again.
   Home/End/Page Up/Page Down (Shift extends from an anchor) go through `SelectionMove`; Shift+F10 opens
@@ -164,7 +172,8 @@ store build as the unit-test host and CI failed with "Could not launch ArborTest
   secrets.
 - `.github/workflows/ci.yml`: every push/PR runs the tests and builds both editions, and fails if Arbor's
   own sources produce a compiler warning.
-- `.github/workflows/testflight.yml`: on a `v*` tag, archives the store edition, uploads it and submits it
+- `.github/workflows/testflight.yml`: build number is `X*1000000+Y*1000+Z.<run>.<attempt>` so re-runs
+  never collide. On a `v*` tag, archives the store edition, uploads it and submits it
   to the "Public Beta" external TestFlight group for beta review (`scripts/testflight-distribute.py`).
 - `.github/workflows/release.yml`: on a `v*` tag, it tests, builds with `MARKETING_VERSION` from the tag,
   then (if the secrets exist) signs, notarizes, staples, signs the zip for Sparkle and publishes

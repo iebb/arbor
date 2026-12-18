@@ -554,3 +554,6 @@
 "Deleting %@" = "%@ verwijderen";
 "%@ - Copy" = "%@ - kopie";
 "New folder" = "Nieuwe map";
+"%@ couldn't be copied here." = "%@ kon(den) hier niet worden gekopieerd.";
+"This kind of picture can't be rotated." = "Dit soort afbeelding kan niet worden gedraaid.";
+"Animated pictures can't be rotated without losing the animation." = "Geanimeerde afbeeldingen kunnen niet worden gedraaid zonder de animatie te verliezen.";

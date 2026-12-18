@@ -554,3 +554,6 @@
 "Deleting %@" = "Удаление: %@";
 "%@ - Copy" = "%@ — копия";
 "New folder" = "Новая папка";
+"%@ couldn't be copied here." = "Не удалось скопировать сюда: %@.";
+"This kind of picture can't be rotated." = "Изображение такого типа нельзя повернуть.";
+"Animated pictures can't be rotated without losing the animation." = "Анимированные изображения нельзя повернуть без потери анимации.";

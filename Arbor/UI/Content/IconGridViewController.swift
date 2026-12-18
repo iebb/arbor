@@ -165,6 +165,7 @@ final class IconGridViewController: NSViewController, ItemPresenter, NSCollectio
     }
 
     func show(items newItems: [FileItem], context newContext: PresentationContext, scrollToTop: Bool) {
+        clearSelectionAnchor()
         if renamingURL != nil {
             deferredShow = (newItems, newContext)
             return
@@ -311,6 +312,7 @@ final class IconGridViewController: NSViewController, ItemPresenter, NSCollectio
     }
 
     func select(_ urls: Set<URL>, scroll: Bool) {
+        clearSelectionAnchor()
         guard renamingURL == nil else { return }  // changing selection would end the edit
         let keys = pathKeys(urls)
         expandGroupsContaining(keys)
@@ -321,16 +323,19 @@ final class IconGridViewController: NSViewController, ItemPresenter, NSCollectio
     }
 
     func selectAllItems() {
+        clearSelectionAnchor()
         collectionView.selectAll(nil)
         delegate?.presenterSelectionDidChange(self)
     }
 
     func selectNoItems() {
+        clearSelectionAnchor()
         collectionView.deselectAll(nil)
         delegate?.presenterSelectionDidChange(self)
     }
 
     func invertSelection() {
+        clearSelectionAnchor()
         let all = Set(items.indices.map { path($0) })
         collectionView.selectionIndexPaths = all.subtracting(collectionView.selectionIndexPaths)
         delegate?.presenterSelectionDidChange(self)
@@ -340,8 +345,10 @@ final class IconGridViewController: NSViewController, ItemPresenter, NSCollectio
         moveSelection(last ? .last : .first, extend: false)
     }
 
-    /// Anchor for Shift+Home/End/Page moves, as a flat item index.
+    /// Anchor and focus of the last Home/End/Page move, as flat item indexes. Clicks, arrow keys and
+    /// other selection changes clear them.
     private var selectionAnchor: Int?
+    private var selectionFocus: Int?
 
     func moveSelection(_ move: SelectionMove, extend: Bool) {
         let selected = collectionView.selectionIndexPaths.map(flat)
@@ -349,8 +356,10 @@ final class IconGridViewController: NSViewController, ItemPresenter, NSCollectio
         var resolved = move
         if case .pageDown = move { resolved = .pageDown(page: visible) }
         if case .pageUp = move { resolved = .pageUp(page: visible) }
-        guard let result = resolved.apply(count: items.count, selected: selected, anchor: extend ? selectionAnchor : nil, extend: extend) else { return }
+        guard let result = resolved.apply(count: items.count, selected: selected, anchor: extend ? selectionAnchor : nil,
+                                          focus: selectionFocus, extend: extend) else { return }
         selectionAnchor = result.anchor
+        selectionFocus = result.focus
         collectionView.selectionIndexPaths = Set(result.selection.map(path))
         collectionView.scrollToItems(at: [path(result.focus)], scrollPosition: .nearestHorizontalEdge)
         delegate?.presenterSelectionDidChange(self)
@@ -507,13 +516,13 @@ final class IconGridViewController: NSViewController, ItemPresenter, NSCollectio
         view.thumbnailTicket = nil
         guard metrics.iconSize >= 48, !display.alwaysShowIcons, ThumbnailProvider.wantsThumbnail(file) else { return }
         let badge = display.fileIconOnThumbnails ? ThumbnailProvider.shared.appBadge(for: file.contentType) : nil
-        if let thumbnail = ThumbnailProvider.shared.cachedThumbnail(for: file.url, size: metrics.iconSize) {
+        if let thumbnail = ThumbnailProvider.shared.cachedThumbnail(for: file.url, size: metrics.iconSize, modified: file.modified) {
             view.hasThumbnail = true
             view.imageView.image = thumbnail
             view.badgeView.image = badge
         } else {
             let scale = self.view.window?.backingScaleFactor ?? 2
-            view.thumbnailTicket = ThumbnailProvider.shared.requestThumbnail(for: file.url, size: metrics.iconSize, scale: scale) { [weak view] image in
+            view.thumbnailTicket = ThumbnailProvider.shared.requestThumbnail(for: file.url, size: metrics.iconSize, scale: scale, modified: file.modified) { [weak view] image in
                 guard let view, view.representedURL?.isSameItem(as: file.url) == true else { return }
                 view.hasThumbnail = true
                 view.imageView.image = image
@@ -530,11 +539,18 @@ final class IconGridViewController: NSViewController, ItemPresenter, NSCollectio
     }
 
     func collectionView(_ collectionView: NSCollectionView, didSelectItemsAt indexPaths: Set<IndexPath>) {
+        clearSelectionAnchor()
         delegate?.presenterSelectionDidChange(self)
     }
 
     func collectionView(_ collectionView: NSCollectionView, didDeselectItemsAt indexPaths: Set<IndexPath>) {
+        clearSelectionAnchor()
         delegate?.presenterSelectionDidChange(self)
+    }
+
+    private func clearSelectionAnchor() {
+        selectionAnchor = nil
+        selectionFocus = nil
     }
 
     // MARK: Drag and drop

@@ -1,4 +1,5 @@
 import AppKit
+import CryptoKit
 import UniformTypeIdentifiers
 
 /// Supported archive formats for compressing, extracting, and browsing as folders.
@@ -44,7 +45,9 @@ enum ArchiveFormat: String, CaseIterable {
     }
 
     static func detect(for url: URL) -> ArchiveFormat? {
-        let lower = url.lastPathComponent.lowercased()
+        var lower = url.lastPathComponent.lowercased()
+        // The first part of a split archive ("Photos.7z.001", made by Arbor or 7-Zip) opens as the whole.
+        if lower.hasSuffix(".001") { lower = String(lower.dropLast(4)) }
         if lower.hasSuffix(".tar.gz") || lower.hasSuffix(".tgz") { return .tarGz }
         if lower.hasSuffix(".tar.bz2") || lower.hasSuffix(".tbz2") || lower.hasSuffix(".tbz") { return .tarBz2 }
         if lower.hasSuffix(".tar.xz") || lower.hasSuffix(".txz") { return .tarXz }
@@ -55,7 +58,8 @@ enum ArchiveFormat: String, CaseIterable {
     }
 
     static func strippedBaseName(for url: URL) -> String {
-        let name = url.lastPathComponent
+        var name = url.lastPathComponent
+        if name.lowercased().hasSuffix(".001") { name = String(name.dropLast(4)) }
         let lower = name.lowercased()
         for suffix in [".tar.gz", ".tar.bz2", ".tar.xz", ".tgz", ".tbz2", ".tbz", ".txz", ".tar", ".7z", ".zip"] {
             if lower.hasSuffix(suffix) {
@@ -448,9 +452,10 @@ enum ArchiveService {
     /// the staging folder is removed.
     static func extractToStaging(_ archive: URL, in baseDir: URL, password: String? = nil) throws -> URL {
         guard let format = ArchiveFormat.detect(for: archive) else { throw CocoaError(.fileReadCorruptFile) }
+        let source = try singleFile(for: archive)
         let staging = try makeStagingFolder(in: baseDir)
         do {
-            try extractAll(format: format, archive: archive, into: staging, password: password)
+            try extractAll(format: format, archive: source, into: staging, password: password)
             return staging
         } catch {
             try? FileManager.default.removeItem(at: staging)
@@ -480,10 +485,11 @@ enum ArchiveService {
     /// the extracted item inside it; the caller moves the item into place and removes the folder.
     static func extractEntryToStaging(archive: URL, innerPath: String, in baseDir: URL) throws -> (staging: URL, item: URL) {
         guard let format = ArchiveFormat.detect(for: archive) else { throw CocoaError(.fileReadCorruptFile) }
+        let source = try singleFile(for: archive)
         let staging = try makeStagingFolder(in: baseDir)
         do {
             let isFolder = parseEntryFolderFlag(archive: archive, innerPath: innerPath)
-            try extractEntry(format: format, archive: archive, innerPath: innerPath, isDirectory: isFolder, into: staging)
+            try extractEntry(format: format, archive: source, innerPath: innerPath, isDirectory: isFolder, into: staging)
             let item = staging.appendingPathComponent(innerPath)
             guard FileManager.default.fileExists(atPath: item.path) else { throw CocoaError(.fileNoSuchFile) }
             return (staging, item)
@@ -497,10 +503,100 @@ enum ArchiveService {
     static func extractSingleEntry(archive: URL, innerPath: String) throws -> URL {
         guard let format = ArchiveFormat.detect(for: archive) else { throw CocoaError(.fileReadCorruptFile) }
         let fm = FileManager.default
-        let workDir = fm.temporaryDirectory.appendingPathComponent("ArborArchivePreview/\(abs(archive.pathKey.hashValue))", isDirectory: true)
+        let workDir = previewFolder.appendingPathComponent(stableName(for: archive), isDirectory: true)
         try fm.createDirectory(at: workDir, withIntermediateDirectories: true)
-        try extractEntry(format: format, archive: archive, innerPath: innerPath, into: workDir)
+        let isFolder = parseEntryFolderFlag(archive: archive, innerPath: innerPath)
+        try extractEntry(format: format, archive: try singleFile(for: archive), innerPath: innerPath, isDirectory: isFolder, into: workDir)
         return workDir.appendingPathComponent(innerPath)
+    }
+
+    /// Where entries opened or previewed from an archive, and joined split archives, are kept. Emptied
+    /// at launch and quit (`removePreviewFiles`), so copies don't pile up.
+    static var previewFolder: URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("ArborArchivePreview", isDirectory: true)
+    }
+
+    static func removePreviewFiles() {
+        try? FileManager.default.removeItem(at: previewFolder)
+        joinedLock.withLock { joined.removeAll() }
+    }
+
+    /// The same short name for the same archive in every session (Swift's `hashValue` changes per launch).
+    private static func stableName(for archive: URL) -> String {
+        SHA256.hash(data: Data(archive.pathKey.utf8)).prefix(10).map { String(format: "%02x", $0) }.joined()
+    }
+
+    // MARK: Split archives
+
+    /// Every part of a split archive in order, or nil when it isn't one: "x.7z.001", "x.7z.002"… (byte
+    /// splits by 7-Zip and Arbor), or "x.zip" with "x.z01", "x.z02"… (zip's own spanned format).
+    static func splitParts(of archive: URL) -> [URL]? {
+        let fm = FileManager.default
+        let folder = archive.deletingLastPathComponent()
+        let name = archive.lastPathComponent
+        if name.lowercased().hasSuffix(".001") {
+            let base = String(name.dropLast(4))
+            var parts: [URL] = []
+            for index in 1...9999 {
+                let part = folder.appendingPathComponent(base + String(format: ".%03d", index))
+                guard fm.fileExists(atPath: part.path) else { break }
+                parts.append(part)
+            }
+            return parts.isEmpty ? nil : parts
+        }
+        if name.lowercased().hasSuffix(".zip") {
+            let base = String(name.dropLast(4))
+            let first = folder.appendingPathComponent(base + ".z01")
+            guard fm.fileExists(atPath: first.path) else { return nil }
+            var parts: [URL] = []
+            for index in 1...9999 {
+                let part = folder.appendingPathComponent(base + String(format: ".z%02d", index))
+                guard fm.fileExists(atPath: part.path) else { break }
+                parts.append(part)
+            }
+            return parts + [archive]
+        }
+        return nil
+    }
+
+    private static let joinedLock = NSLock()
+    private static var joined: [String: (stamp: String, file: URL)] = [:]
+
+    /// The archive as one file the tools can read. A split archive is joined into the preview folder
+    /// once per change of its parts (byte splits are concatenated; spanned ZIPs go through `zip -s 0`).
+    static func singleFile(for archive: URL) throws -> URL {
+        guard let parts = splitParts(of: archive) else { return archive }
+        let stamp = parts.map { part -> String in
+            var info = stat()
+            stat(part.path, &info)
+            return "\(info.st_mtimespec.tv_sec).\(info.st_mtimespec.tv_nsec)/\(info.st_size)"
+        }.joined(separator: "|")
+        let key = archive.pathKey
+        if let hit = joinedLock.withLock({ joined[key] }), hit.stamp == stamp, FileManager.default.fileExists(atPath: hit.file.path) {
+            return hit.file
+        }
+        let fm = FileManager.default
+        let folder = previewFolder.appendingPathComponent("joined-" + stableName(for: archive), isDirectory: true)
+        try? fm.removeItem(at: folder)
+        try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        var name = archive.lastPathComponent
+        if name.lowercased().hasSuffix(".001") { name = String(name.dropLast(4)) }
+        let output = folder.appendingPathComponent(name)
+        if archive.lastPathComponent.lowercased().hasSuffix(".zip") {
+            try run("/usr/bin/zip", ["-q", "-s", "0", archive.path, "--out", output.path])
+        } else {
+            guard fm.createFile(atPath: output.path, contents: nil) else { throw CocoaError(.fileWriteUnknown) }
+            let writer = try FileHandle(forWritingTo: output)
+            defer { try? writer.close() }
+            for part in parts {
+                if ArchiveCancellation.current?.isCancelled == true { throw CocoaError(.userCancelled) }
+                let reader = try FileHandle(forReadingFrom: part)
+                defer { try? reader.close() }
+                while let chunk = try reader.read(upToCount: 8 << 20), !chunk.isEmpty { try writer.write(contentsOf: chunk) }
+            }
+        }
+        joinedLock.withLock { joined[key] = (stamp, output) }
+        return output
     }
 
     static let stagingPrefix = ".arbor-extract-"
@@ -511,6 +607,7 @@ enum ArchiveService {
     private static func makeStagingFolder(in baseDir: URL, prefix: String = stagingPrefix) throws -> URL {
         let staging = baseDir.appendingPathComponent(prefix + UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
+        StagingRegistry.register(staging)
         guard let resolved = realpath(staging.path, nil) else { return staging }
         defer { free(resolved) }
         return URL(fileURLWithPath: String(cString: resolved), isDirectory: true)
@@ -674,11 +771,11 @@ enum ArchiveService {
     private static func cachedEntries(archive: URL, format: ArchiveFormat) throws -> [(path: String, size: Int64)] {
         // stat, not resourceValues: a URL caches its resource values, so it would keep the old date.
         var info = stat()
-        guard stat(archive.path, &info) == 0 else { return try rawEntryPathsAndSizes(archive: archive, format: format) }
+        guard stat(archive.path, &info) == 0 else { return try rawEntryPathsAndSizes(archive: try singleFile(for: archive), format: format) }
         let stamp = "\(info.st_mtimespec.tv_sec).\(info.st_mtimespec.tv_nsec)/\(info.st_size)/\(info.st_ino)"
         let key = archive.pathKey
         if let hit = listingLock.withLock({ listingCache[key] }), hit.stamp == stamp { return hit.entries }
-        let entries = try rawEntryPathsAndSizes(archive: archive, format: format)
+        let entries = try rawEntryPathsAndSizes(archive: try singleFile(for: archive), format: format)
         listingLock.withLock {
             listingCache[key] = (stamp, entries)
             listingOrder.removeAll { $0 == key }
@@ -721,7 +818,13 @@ enum ArchiveService {
             let parts = line.split(separator: " ", maxSplits: 8, omittingEmptySubsequences: true)
             guard parts.count >= 9 else { continue }
             let size = Int64(parts[4]) ?? 0
-            let name = String(parts[8])
+            var name = String(parts[8])
+            // `tar -tv` shows links as "name -> target" (symbolic) or "name link to target" (hard).
+            if parts[0].hasPrefix("l"), let arrow = name.range(of: " -> ") {
+                name = String(name[..<arrow.lowerBound])
+            } else if parts[0].hasPrefix("h"), let link = name.range(of: " link to ") {
+                name = String(name[..<link.lowerBound])
+            }
             entries.append((name, size))
         }
         return entries
@@ -849,5 +952,39 @@ final class ArchiveCancellation: @unchecked Sendable {
 
     fileprivate func finished(_ process: Process) {
         lock.withLock { if running === process { running = nil } }
+    }
+}
+
+/// Remembers the hidden working folders and files Arbor creates next to the user's files
+/// (`.arbor-extract-…`, `.arbor-compress-…`, `.arbor-rotate-…`). They're normally gone within seconds;
+/// if Arbor quit or crashed in between, the next launch removes the ones still there.
+enum StagingRegistry {
+    static let prefixes = [ArchiveService.stagingPrefix, ArchiveService.compressStagingPrefix, ".arbor-rotate-"]
+    private static let key = "ArborStagingItems"
+    private static let lock = NSLock()
+
+    static func register(_ url: URL) {
+        lock.withLock {
+            var paths = UserDefaults.standard.stringArray(forKey: key) ?? []
+            paths.append(url.path)
+            UserDefaults.standard.set(Array(paths.suffix(500)), forKey: key)
+        }
+    }
+
+    /// At launch: removes leftovers. Only items whose name has one of Arbor's prefixes are touched.
+    static func sweepLeftovers() {
+        let paths = lock.withLock { () -> [String] in
+            let paths = UserDefaults.standard.stringArray(forKey: key) ?? []
+            UserDefaults.standard.removeObject(forKey: key)
+            return paths
+        }
+        guard !paths.isEmpty else { return }
+        DispatchQueue.global(qos: .utility).async {
+            for path in paths {
+                let name = (path as NSString).lastPathComponent
+                guard prefixes.contains(where: name.hasPrefix), FileManager.default.fileExists(atPath: path) else { continue }
+                try? FileManager.default.removeItem(atPath: path)
+            }
+        }
     }
 }

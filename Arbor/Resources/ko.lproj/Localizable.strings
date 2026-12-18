@@ -554,3 +554,6 @@
 "Deleting %@" = "%@ 삭제 중";
 "%@ - Copy" = "%@ - 복사본";
 "New folder" = "새 폴더";
+"%@ couldn't be copied here." = "%@을(를) 여기에 복사할 수 없습니다.";
+"This kind of picture can't be rotated." = "이 종류의 그림은 회전할 수 없습니다.";
+"Animated pictures can't be rotated without losing the animation." = "애니메이션 그림은 애니메이션을 잃지 않고 회전할 수 없습니다.";

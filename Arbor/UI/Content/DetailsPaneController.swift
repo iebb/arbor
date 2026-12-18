@@ -312,11 +312,11 @@ final class DetailsPaneController: NSViewController {
         applyPreviewImage(IconCache.icon(for: item.url), isThumbnail: false)
         guard !Preferences.shared[.alwaysShowIcons], ThumbnailProvider.wantsThumbnail(item) else { return }
         let url = item.url
-        if let cached = ThumbnailProvider.shared.cachedThumbnail(for: url, size: 176) {
+        if let cached = ThumbnailProvider.shared.cachedThumbnail(for: url, size: 176, modified: item.modified) {
             applyPreviewImage(cached, isThumbnail: true)
         } else {
             let scale = view.window?.backingScaleFactor ?? 2
-            ThumbnailProvider.shared.requestThumbnail(for: url, size: 176, scale: scale) { [weak self] image in
+            ThumbnailProvider.shared.requestThumbnail(for: url, size: 176, scale: scale, modified: item.modified) { [weak self] image in
                 guard let self, self.shownKey.hasPrefix(url.pathKey + "#") else { return }
                 self.applyPreviewImage(image, isThumbnail: true)
             }

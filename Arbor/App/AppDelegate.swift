@@ -10,6 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private var settingsController: SettingsWindowController?
     private var keyMonitor: Any?
     private var scrollMonitor: Any?
+    private var mouseMonitor: Any?
     private var pendingOpenURLs: [URL] = []
     private var didFinishLaunching = false
 
@@ -30,6 +31,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        StagingRegistry.sweepLeftovers()
+        ArchiveService.removePreviewFiles()
         installKeyMonitor()
         GlobalHotKey.shared.onPress = { [weak self] in
             NSApp.activate()
@@ -104,6 +107,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     func applicationWillTerminate(_ notification: Notification) {
         saveWindows()
+        ArchiveService.removePreviewFiles()
     }
 
     // MARK: Restore previous folder windows
@@ -301,6 +305,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
                   let controller = event.window?.windowController as? BrowserWindowController,
                   event.window?.attachedSheet == nil else { return event }
             return controller.activeBrowser.handleZoomScroll(event) ? nil : event
+        }
+        // The mouse's back / forward side buttons (buttons 4 and 5, numbered 3 and 4 here) and the
+        // trackpad's swipe between pages, as Explorer's and every browser's back / forward.
+        mouseMonitor = NSEvent.addLocalMonitorForEvents(matching: [.otherMouseUp, .swipe]) { event in
+            guard let controller = event.window?.windowController as? BrowserWindowController,
+                  event.window?.attachedSheet == nil else { return event }
+            let browser = controller.activeBrowser
+            if event.type == .otherMouseUp {
+                switch event.buttonNumber {
+                case 3: browser.goBack()
+                case 4: browser.goForward()
+                default: return event
+                }
+                return nil
+            }
+            if event.deltaX > 0 { browser.goBack() } else if event.deltaX < 0 { browser.goForward() } else { return event }
+            return nil
         }
     }
 

@@ -18,8 +18,6 @@ final class ThumbnailProvider {
     /// Requests in flight, by cache key, with everyone waiting for the result.
     private var inFlight: [NSString: (request: QLThumbnailGenerator.Request, waiters: [Int: (NSImage) -> Void])] = [:]
     private var nextWaiter = 0
-    /// Cache keys made for each file (every size), so `forget(_:)` can drop them. Main thread only.
-    private var keysByPath: [String: Set<NSString>] = [:]
 
     /// Identifies one caller's interest in a thumbnail, for `cancel(_:)`.
     struct Ticket {
@@ -32,10 +30,14 @@ final class ThumbnailProvider {
         return type.conforms(to: .image) || type.conforms(to: .movie) || type.conforms(to: .pdf)
     }
 
-    private func key(_ url: URL, _ size: CGFloat) -> NSString { "\(url.path)#\(Int(size))" as NSString }
+    /// The modification date is part of the key, so a file changed by Rotate, Undo or another app gets
+    /// a new thumbnail as soon as its listing is read again.
+    private func key(_ url: URL, _ size: CGFloat, _ modified: Date?) -> NSString {
+        "\(url.path)#\(Int(size))#\(modified?.timeIntervalSinceReferenceDate ?? 0)" as NSString
+    }
 
-    func cachedThumbnail(for url: URL, size: CGFloat) -> NSImage? {
-        cache.object(forKey: key(url, size))
+    func cachedThumbnail(for url: URL, size: CGFloat, modified: Date? = nil) -> NSImage? {
+        cache.object(forKey: key(url, size, modified))
     }
 
     /// The icon of the app that opens this type, drawn on thumbnails. Cached per type.
@@ -51,8 +53,8 @@ final class ThumbnailProvider {
 
     /// Main thread only. `completion` runs on the main thread unless the ticket was cancelled first.
     @discardableResult
-    func requestThumbnail(for url: URL, size: CGFloat, scale: CGFloat, completion: @escaping (NSImage) -> Void) -> Ticket? {
-        let cacheKey = key(url, size)
+    func requestThumbnail(for url: URL, size: CGFloat, scale: CGFloat, modified: Date? = nil, completion: @escaping (NSImage) -> Void) -> Ticket? {
+        let cacheKey = key(url, size, modified)
         if let cached = cache.object(forKey: cacheKey) {
             completion(cached)
             return nil
@@ -77,18 +79,10 @@ final class ThumbnailProvider {
                 guard let image else { return }
                 let pixels = image.representations.first.map { $0.pixelsWide * $0.pixelsHigh } ?? Int(size * size * scale * scale)
                 self.cache.setObject(image, forKey: cacheKey, cost: max(pixels, 1) * 4)
-                self.keysByPath[url.path, default: []].insert(cacheKey)
                 entry.waiters.values.forEach { $0(image) }
             }
         }
         return Ticket(key: cacheKey, waiter: waiter)
-    }
-
-    /// Forgets cached thumbnails of files whose picture changed (for example after Rotate).
-    func forget(_ urls: [URL]) {
-        for url in urls {
-            for key in keysByPath.removeValue(forKey: url.path) ?? [] { cache.removeObject(forKey: key) }
-        }
     }
 
     /// Drops one caller's interest; the request itself is cancelled once nobody is waiting for it.
