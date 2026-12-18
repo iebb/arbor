@@ -584,7 +584,8 @@
 "Removing the default switches back to %@." = "Bỏ mặc định sẽ quay lại %@.";
 "macOS can't clear a default that wasn't set in Arbor. Choose another app instead." = "macOS không thể xóa ứng dụng mặc định không được đặt trong Arbor. Hãy chọn ứng dụng khác.";
 "Change…" = "Thay đổi…";
-"Windows-style window buttons (minimize, maximize and close on the right)" = "Nút cửa sổ kiểu Windows (thu nhỏ, phóng to và đóng ở bên phải)";
+"Windows-style window buttons" = "Nút cửa sổ kiểu Windows";
+"Minimize, maximize and close on the right of the title bar, as in Windows." = "Thu nhỏ, phóng to và đóng ở bên phải thanh tiêu đề, giống như trên Windows.";
 "caption.minimize" = "Thu nhỏ";
 "caption.maximize" = "Phóng to";
 "caption.restore" = "Khôi phục xuống";

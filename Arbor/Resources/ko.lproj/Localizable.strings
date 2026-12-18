@@ -584,7 +584,8 @@
 "Removing the default switches back to %@." = "기본값을 제거하면 %@(으)로 돌아갑니다.";
 "macOS can't clear a default that wasn't set in Arbor. Choose another app instead." = "Arbor에서 설정하지 않은 기본값은 macOS에서 지울 수 없습니다. 대신 다른 앱을 선택하세요.";
 "Change…" = "변경…";
-"Windows-style window buttons (minimize, maximize and close on the right)" = "Windows 스타일 창 단추(최소화, 최대화, 닫기를 오른쪽에 표시)";
+"Windows-style window buttons" = "Windows 스타일 창 단추";
+"Minimize, maximize and close on the right of the title bar, as in Windows." = "Windows처럼 제목 표시줄 오른쪽에 최소화, 최대화, 닫기 단추를 표시합니다.";
 "caption.minimize" = "최소화";
 "caption.maximize" = "최대화";
 "caption.restore" = "이전 크기로 복원";

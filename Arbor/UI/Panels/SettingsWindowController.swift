@@ -438,7 +438,9 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         list.add(check(String(localized: "Display file icon on thumbnails"), .fileIconOnThumbnails), level: 1)
         list.add(check(String(localized: "Display file size information in folder tips"), .folderTipSize), level: 1)
         list.add(check(String(localized: "Display the full path in the title bar"), .fullPathInTitleBar), level: 1)
-        list.add(check(String(localized: "Windows-style window buttons (minimize, maximize and close on the right)"), .windowsCaptionButtons), level: 1)
+        let captionButtons = check(String(localized: "Windows-style window buttons"), .windowsCaptionButtons)
+        captionButtons.toolTip = String(localized: "Minimize, maximize and close on the right of the title bar, as in Windows.")
+        list.add(captionButtons, level: 1)
         list.add(header: String(localized: "Hidden files and folders"), symbol: "folder", level: 1)
         list.add(radio(String(localized: "Don't show hidden files, folders, or drives"), .showHidden, is: false), level: 2)
         list.add(radio(String(localized: "Show hidden files, folders, and drives"), .showHidden, is: true), level: 2)
@@ -744,5 +746,8 @@ final class AdvancedSettingsList: NSScrollView {
             control.bottomAnchor.constraint(equalTo: row.bottomAnchor),
         ])
         stack.addArrangedSubview(row)
+        // Hold every row to the list's width: a label too long for one line then wraps in place
+        // instead of pushing its row out to the left.
+        row.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -(stack.edgeInsets.left + stack.edgeInsets.right)).isActive = true
     }
 }

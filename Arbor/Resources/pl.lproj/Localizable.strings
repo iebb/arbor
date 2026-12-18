@@ -584,7 +584,8 @@
 "Removing the default switches back to %@." = "Usunięcie przywróci %@.";
 "macOS can't clear a default that wasn't set in Arbor. Choose another app instead." = "macOS nie może wyczyścić domyślnej aplikacji, która nie została ustawiona w Arbor. Wybierz inną aplikację.";
 "Change…" = "Zmień…";
-"Windows-style window buttons (minimize, maximize and close on the right)" = "Przyciski okna w stylu Windows (minimalizuj, maksymalizuj i zamknij po prawej)";
+"Windows-style window buttons" = "Przyciski okna w stylu Windows";
+"Minimize, maximize and close on the right of the title bar, as in Windows." = "Minimalizuj, maksymalizuj i zamknij po prawej stronie paska tytułu, jak w systemie Windows.";
 "caption.minimize" = "Minimalizuj";
 "caption.maximize" = "Maksymalizuj";
 "caption.restore" = "Przywróć w dół";

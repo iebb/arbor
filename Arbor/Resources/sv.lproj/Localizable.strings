@@ -584,7 +584,8 @@
 "Removing the default switches back to %@." = "Om du tar bort standarden används %@ igen.";
 "macOS can't clear a default that wasn't set in Arbor. Choose another app instead." = "macOS kan inte rensa en standard som inte ställdes in i Arbor. Välj en annan app i stället.";
 "Change…" = "Ändra…";
-"Windows-style window buttons (minimize, maximize and close on the right)" = "Fönsterknappar i Windows-stil (minimera, maximera och stäng till höger)";
+"Windows-style window buttons" = "Fönsterknappar i Windows-stil";
+"Minimize, maximize and close on the right of the title bar, as in Windows." = "Minimera, maximera och stäng till höger i namnlisten, som i Windows.";
 "caption.minimize" = "Minimera";
 "caption.maximize" = "Maximera";
 "caption.restore" = "Återställ nedåt";

@@ -585,7 +585,8 @@
 "Removing the default switches back to %@." = "既定を解除すると %@ に戻ります。";
 "macOS can't clear a default that wasn't set in Arbor. Choose another app instead." = "Arbor で設定していない既定は macOS では解除できません。別のアプリを選択してください。";
 "Change…" = "変更…";
-"Windows-style window buttons (minimize, maximize and close on the right)" = "Windows 形式のウィンドウ ボタン (最小化、最大化、閉じるを右側に表示)";
+"Windows-style window buttons" = "Windows 形式のウィンドウ ボタン";
+"Minimize, maximize and close on the right of the title bar, as in Windows." = "Windows と同じく、最小化、最大化、閉じるをタイトル バーの右側に表示します。";
 "caption.minimize" = "最小化";
 "caption.maximize" = "最大化";
 "caption.restore" = "元に戻す (縮小)";

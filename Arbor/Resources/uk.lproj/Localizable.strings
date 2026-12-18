@@ -584,7 +584,8 @@
 "Removing the default switches back to %@." = "Після видалення знову використовуватиметься %@.";
 "macOS can't clear a default that wasn't set in Arbor. Choose another app instead." = "macOS не може скинути типову програму, задану не в Arbor. Виберіть іншу програму.";
 "Change…" = "Змінити…";
-"Windows-style window buttons (minimize, maximize and close on the right)" = "Кнопки вікна в стилі Windows (згорнути, розгорнути й закрити праворуч)";
+"Windows-style window buttons" = "Кнопки вікна в стилі Windows";
+"Minimize, maximize and close on the right of the title bar, as in Windows." = "Кнопки «Згорнути», «Розгорнути» і «Закрити» праворуч у рядку заголовка, як у Windows.";
 "caption.minimize" = "Згорнути";
 "caption.maximize" = "Розгорнути";
 "caption.restore" = "Відновити вниз";
