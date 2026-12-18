@@ -4,6 +4,8 @@
 
 **The Windows File Explorer experience, built natively for macOS.**
 
+**English** · [简体中文](docs/i18n/README.zh-Hans.md) · [繁體中文](docs/i18n/README.zh-Hant.md) · [日本語](docs/i18n/README.ja.md) · [한국어](docs/i18n/README.ko.md) · [Español](docs/i18n/README.es.md) · [Français](docs/i18n/README.fr.md) · [Deutsch](docs/i18n/README.de.md) · [Português (Brasil)](docs/i18n/README.pt-BR.md) · [Italiano](docs/i18n/README.it.md) · [Русский](docs/i18n/README.ru.md) · [Nederlands](docs/i18n/README.nl.md) · [Polski](docs/i18n/README.pl.md) · [Türkçe](docs/i18n/README.tr.md) · [Українська](docs/i18n/README.uk.md) · [Tiếng Việt](docs/i18n/README.vi.md) · [ไทย](docs/i18n/README.th.md) · [Bahasa Indonesia](docs/i18n/README.id.md) · [Svenska](docs/i18n/README.sv.md) · [العربية](docs/i18n/README.ar.md)
+
 [![CI](https://github.com/iebb/arbor/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/iebb/arbor/actions/workflows/ci.yml)
 ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-000000?logo=apple&logoColor=white)
 ![Swift + AppKit](https://img.shields.io/badge/Swift-AppKit-F05138?logo=swift&logoColor=white)
@@ -15,7 +17,7 @@ Real Cut & Paste (`⌘X` / `⌘V`) · `Enter` to open · `F2` to rename · Direc
 
 <br/>
 
-**[Download Latest Release](https://github.com/iebb/arbor/releases/latest)** · **[Website](https://arbor.ieb.app)** · **[TestFlight Beta](https://testflight.apple.com/join/hhZMEqaN)**
+**[Download Latest Release](https://github.com/iebb/arbor/releases/latest)** · **[Website](https://arbor.ieb.app)** · **[TestFlight Public Beta](https://testflight.apple.com/join/hhZMEqaN)**
 
 ```bash
 brew install --cask iebb/tap/arbor
@@ -153,7 +155,7 @@ Arbor builds two editions from the same codebase:
 
 | | Direct Download (`Arbor`) | Mac App Store (`Arbor Files`) |
 | --- | --- | --- |
-| **Distribution** | GitHub Releases (notarized) | Mac App Store / TestFlight |
+| **Distribution** | GitHub Releases (notarized), Homebrew | [TestFlight public beta](https://testflight.apple.com/join/hhZMEqaN) (passed Apple's beta review); Mac App Store coming |
 | **Sandbox** | No (uses standard macOS folder permissions / Full Disk Access) | Yes (grants disk access once via security-scoped bookmark) |
 | **Updates** | Sparkle automatic updates | App Store |
 | **Set as default folder viewer** | Yes | No (sandbox restriction) |
