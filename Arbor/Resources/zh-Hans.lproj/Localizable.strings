@@ -585,3 +585,8 @@
 "Removing the default switches back to %@." = "移除默认后将恢复为 %@。";
 "macOS can't clear a default that wasn't set in Arbor. Choose another app instead." = "macOS 无法清除不是在 Arbor 中设置的默认应用。请改为选择其他应用。";
 "Change…" = "更改…";
+"Windows-style window buttons (minimize, maximize and close on the right)" = "Windows 样式的窗口按钮（最小化、最大化和关闭位于右侧）";
+"caption.minimize" = "最小化";
+"caption.maximize" = "最大化";
+"caption.restore" = "向下还原";
+"caption.close" = "关闭";

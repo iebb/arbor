@@ -584,3 +584,8 @@
 "Removing the default switches back to %@." = "Beim Entfernen wird wieder %@ verwendet.";
 "macOS can't clear a default that wasn't set in Arbor. Choose another app instead." = "macOS kann einen Standard, der nicht in Arbor festgelegt wurde, nicht entfernen. Wählen Sie stattdessen eine andere App.";
 "Change…" = "Ändern…";
+"Windows-style window buttons (minimize, maximize and close on the right)" = "Fensterschaltflächen wie unter Windows (Minimieren, Maximieren und Schließen rechts)";
+"caption.minimize" = "Minimieren";
+"caption.maximize" = "Maximieren";
+"caption.restore" = "Verkleinern";
+"caption.close" = "Schließen";

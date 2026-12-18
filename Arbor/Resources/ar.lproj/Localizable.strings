@@ -584,3 +584,8 @@
 "Removing the default switches back to %@." = "ستؤدي إزالة الافتراضي إلى العودة إلى %@.";
 "macOS can't clear a default that wasn't set in Arbor. Choose another app instead." = "لا يستطيع macOS مسح تطبيق افتراضي لم يتم تعيينه في Arbor. اختر تطبيقًا آخر بدلاً من ذلك.";
 "Change…" = "تغيير…";
+"Windows-style window buttons (minimize, maximize and close on the right)" = "أزرار نافذة بنمط Windows (التصغير والتكبير والإغلاق على اليمين)";
+"caption.minimize" = "تصغير";
+"caption.maximize" = "تكبير";
+"caption.restore" = "استعادة لأسفل";
+"caption.close" = "إغلاق";

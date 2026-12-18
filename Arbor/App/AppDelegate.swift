@@ -43,7 +43,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         NotificationCenter.default.addObserver(forName: .arborPreferencesChanged, object: nil, queue: .main) { [weak self] _ in
             GlobalHotKey.shared.apply(Preferences.shared.hotKey)
             NSWindow.allowsAutomaticWindowTabbing = Preferences.shared.enableTabs
-            self?.controllers.forEach { $0.applyTabbingPreference() }
+            self?.controllers.forEach {
+                $0.applyTabbingPreference()
+                $0.applyWindowButtonsPreference()
+            }
         }
         NetworkLocations.reconnectSaved()
         let workspace = NSWorkspace.shared.notificationCenter

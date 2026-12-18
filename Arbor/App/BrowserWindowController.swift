@@ -8,6 +8,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     private(set) var secondaryBrowser: BrowserViewController?
     private let splitController = NSSplitViewController()
     private var secondaryItem: NSSplitViewItem?
+    private var captionButtons: CaptionButtonsController?
 
     var isDualPaneVisible: Bool {
         secondaryItem != nil && secondaryItem?.isCollapsed == false
@@ -46,6 +47,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         super.init(window: window)
         window.delegate = self
         window.setFrameAutosaveName("ArborBrowserWindow")
+        applyWindowButtonsPreference()
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
@@ -87,6 +89,24 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         window?.tabbingMode = enabled ? .preferred : .disallowed
         if !enabled, let window, window.tabGroup?.isTabBarVisible == true, (window.tabbedWindows?.count ?? 1) <= 1 {
             window.toggleTabBar(nil)
+        }
+    }
+
+    /// Windows-style caption buttons on the right instead of the traffic lights (off by default).
+    func applyWindowButtonsPreference() {
+        guard let window else { return }
+        let useWindowsButtons = Preferences.shared[.windowsCaptionButtons]
+        for kind in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
+            window.standardWindowButton(kind)?.isHidden = useWindowsButtons
+        }
+        if useWindowsButtons, captionButtons == nil {
+            let controller = CaptionButtonsController()
+            window.addTitlebarAccessoryViewController(controller)
+            captionButtons = controller
+        } else if !useWindowsButtons, let controller = captionButtons,
+                  let index = window.titlebarAccessoryViewControllers.firstIndex(of: controller) {
+            window.removeTitlebarAccessoryViewController(at: index)
+            captionButtons = nil
         }
     }
 

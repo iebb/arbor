@@ -584,3 +584,8 @@
 "Removing the default switches back to %@." = "Varsayılan kaldırılınca %@ yeniden kullanılır.";
 "macOS can't clear a default that wasn't set in Arbor. Choose another app instead." = "macOS, Arbor'da ayarlanmamış bir varsayılanı temizleyemez. Bunun yerine başka bir uygulama seçin.";
 "Change…" = "Değiştir…";
+"Windows-style window buttons (minimize, maximize and close on the right)" = "Windows tarzı pencere düğmeleri (küçült, ekranı kapla ve kapat sağda)";
+"caption.minimize" = "Simge durumuna küçült";
+"caption.maximize" = "Ekranı kapla";
+"caption.restore" = "Aşağı geri getir";
+"caption.close" = "Kapat";

@@ -438,6 +438,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         list.add(check(String(localized: "Display file icon on thumbnails"), .fileIconOnThumbnails), level: 1)
         list.add(check(String(localized: "Display file size information in folder tips"), .folderTipSize), level: 1)
         list.add(check(String(localized: "Display the full path in the title bar"), .fullPathInTitleBar), level: 1)
+        list.add(check(String(localized: "Windows-style window buttons (minimize, maximize and close on the right)"), .windowsCaptionButtons), level: 1)
         list.add(header: String(localized: "Hidden files and folders"), symbol: "folder", level: 1)
         list.add(radio(String(localized: "Don't show hidden files, folders, or drives"), .showHidden, is: false), level: 2)
         list.add(radio(String(localized: "Show hidden files, folders, and drives"), .showHidden, is: true), level: 2)

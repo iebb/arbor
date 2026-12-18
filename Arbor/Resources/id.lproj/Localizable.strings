@@ -584,3 +584,8 @@
 "Removing the default switches back to %@." = "Menghapus default akan kembali ke %@.";
 "macOS can't clear a default that wasn't set in Arbor. Choose another app instead." = "macOS tidak dapat menghapus default yang tidak diatur di Arbor. Pilih aplikasi lain.";
 "Change…" = "Ubah…";
+"Windows-style window buttons (minimize, maximize and close on the right)" = "Tombol jendela gaya Windows (minimalkan, maksimalkan, dan tutup di kanan)";
+"caption.minimize" = "Minimalkan";
+"caption.maximize" = "Maksimalkan";
+"caption.restore" = "Pulihkan Bawah";
+"caption.close" = "Tutup";

@@ -584,3 +584,8 @@
 "Removing the default switches back to %@." = "Bij verwijderen wordt weer %@ gebruikt.";
 "macOS can't clear a default that wasn't set in Arbor. Choose another app instead." = "macOS kan een standaard die niet in Arbor is ingesteld niet wissen. Kies in plaats daarvan een andere app.";
 "Change…" = "Wijzig…";
+"Windows-style window buttons (minimize, maximize and close on the right)" = "Vensterknoppen in Windows-stijl (minimaliseren, maximaliseren en sluiten rechts)";
+"caption.minimize" = "Minimaliseren";
+"caption.maximize" = "Maximaliseren";
+"caption.restore" = "Omlaag herstellen";
+"caption.close" = "Sluiten";

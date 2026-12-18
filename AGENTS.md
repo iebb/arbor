@@ -137,6 +137,11 @@ packaging/        homebrew/arbor.rb (cask template)
 - **Rotate** is a `FileOp` (`.rotate`, undoable). JPEG/HEIC/TIFF only get a new orientation tag
   (`ImageRotator`, set through `CGImageMetadata`; a plain dictionary is rejected) so nothing is
   re-compressed; other formats go through `sips`. The new file is swapped in with `rename`.
+- **Window buttons:** `.windowsCaptionButtons` (off by default) hides the traffic lights and adds
+  `CaptionButtonsController`, a `.trailing` title-bar accessory drawn like Windows 11. Its
+  `layoutAttribute` must be set in `init` — set later, AppKit adds an empty band under the title bar.
+  Testing tip: `defaults write io.github.iebb.arbor …` goes to the old sandbox container when one exists;
+  pass the setting as a launch argument (`-WindowsCaptionButtons YES`) instead.
 - **Mouse buttons 4/5 and trackpad swipes** go Back/Forward (local event monitor in `AppDelegate`).
   Drops on the Trash view trash the items; archive entries can't be dropped onto archive-view folders.
 - **Services come from installed apps.** `MacServices` scans `NSServices` in the Services and Applications

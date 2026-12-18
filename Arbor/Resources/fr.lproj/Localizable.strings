@@ -584,3 +584,8 @@
 "Removing the default switches back to %@." = "La suppression rétablit %@.";
 "macOS can't clear a default that wasn't set in Arbor. Choose another app instead." = "macOS ne peut pas effacer une app par défaut qui n’a pas été définie dans Arbor. Choisissez plutôt une autre app.";
 "Change…" = "Modifier…";
+"Windows-style window buttons (minimize, maximize and close on the right)" = "Boutons de fenêtre façon Windows (réduire, agrandir et fermer à droite)";
+"caption.minimize" = "Réduire";
+"caption.maximize" = "Agrandir";
+"caption.restore" = "Niveau inférieur";
+"caption.close" = "Fermer";

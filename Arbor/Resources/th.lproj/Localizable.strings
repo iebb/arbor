@@ -584,3 +584,8 @@
 "Removing the default switches back to %@." = "การเอาค่าเริ่มต้นออกจะกลับไปใช้ %@";
 "macOS can't clear a default that wasn't set in Arbor. Choose another app instead." = "macOS ไม่สามารถล้างค่าเริ่มต้นที่ไม่ได้ตั้งใน Arbor ได้ โปรดเลือกแอปอื่นแทน";
 "Change…" = "เปลี่ยน…";
+"Windows-style window buttons (minimize, maximize and close on the right)" = "ปุ่มหน้าต่างแบบ Windows (ย่อ ขยาย และปิด อยู่ทางขวา)";
+"caption.minimize" = "ย่อเล็กสุด";
+"caption.maximize" = "ขยายใหญ่สุด";
+"caption.restore" = "คืนค่าลง";
+"caption.close" = "ปิด";

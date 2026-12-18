@@ -584,3 +584,8 @@
 "Removing the default switches back to %@." = "Remover o padrão volta para %@.";
 "macOS can't clear a default that wasn't set in Arbor. Choose another app instead." = "O macOS não pode limpar um padrão que não foi definido no Arbor. Escolha outro app.";
 "Change…" = "Alterar…";
+"Windows-style window buttons (minimize, maximize and close on the right)" = "Botões de janela no estilo do Windows (minimizar, maximizar e fechar à direita)";
+"caption.minimize" = "Minimizar";
+"caption.maximize" = "Maximizar";
+"caption.restore" = "Restaurar Tamanho";
+"caption.close" = "Fechar";

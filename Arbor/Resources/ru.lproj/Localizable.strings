@@ -584,3 +584,8 @@
 "Removing the default switches back to %@." = "После удаления снова будет использоваться %@.";
 "macOS can't clear a default that wasn't set in Arbor. Choose another app instead." = "macOS не может сбросить приложение по умолчанию, заданное не в Arbor. Выберите другое приложение.";
 "Change…" = "Изменить…";
+"Windows-style window buttons (minimize, maximize and close on the right)" = "Кнопки окна в стиле Windows (свернуть, развернуть и закрыть справа)";
+"caption.minimize" = "Свернуть";
+"caption.maximize" = "Развернуть";
+"caption.restore" = "Свернуть в окно";
+"caption.close" = "Закрыть";
