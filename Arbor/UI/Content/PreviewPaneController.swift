@@ -8,6 +8,8 @@ final class PreviewPaneController: NSViewController {
     private let nameLabel = NSTextField.label("", size: 13, weight: .semibold)
     private let infoLabel = NSTextField.label("", size: 11, color: .secondaryLabelColor)
     private var shownURL: URL?
+    /// Guards against a second deactivate, which crashes QLPreviewView (SIGABRT on quit).
+    private var didClosePreview = false
     /// Used instead of Quick Look when "Show preview handlers in preview pane" is off.
     private let iconView = NSImageView()
 
@@ -16,6 +18,9 @@ final class PreviewPaneController: NSViewController {
         let preview = QLPreviewView(frame: .zero, style: .normal)
         preview?.translatesAutoresizingMaskIntoConstraints = false
         preview?.autostarts = true
+        // NO so the window's close doesn't deactivate the view itself; we close exactly once
+        // via windowWillClose/deinit. With the YES default, quit crashed in -[QLPreviewView deactivate].
+        preview?.shouldCloseWithWindow = false
         previewView = preview
         messageLabel.alignment = .center
         nameLabel.alignment = .center
@@ -52,6 +57,28 @@ final class PreviewPaneController: NSViewController {
         NSLayoutConstraint.activate(constraints)
         view = root
         show([])
+    }
+
+    override func viewDidAppear() {
+        super.viewDidAppear()
+        // QLPreviewView must be deactivated before its window or the app tears down; at quit
+        // macOS deallocates windows without posting willClose, so deinit would be too late.
+        if let window = view.window {
+            NotificationCenter.default.addObserver(self, selector: #selector(closePreview), name: NSWindow.willCloseNotification, object: window)
+        }
+        NotificationCenter.default.addObserver(self, selector: #selector(closePreview), name: NSApplication.willTerminateNotification, object: nil)
+    }
+
+    @objc private func closePreview() {
+        closePreviewView()
+    }
+
+    /// QLPreviewView asserts if deactivate runs twice or after teardown begins; close it exactly once.
+    private func closePreviewView() {
+        guard !didClosePreview, let previewView else { return }
+        didClosePreview = true
+        previewView.previewItem = nil
+        previewView.close()
     }
 
     func show(_ items: [FileItem]) {
@@ -91,6 +118,6 @@ final class PreviewPaneController: NSViewController {
     }
 
     deinit {
-        previewView?.close()
+        closePreviewView()
     }
 }
