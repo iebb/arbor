@@ -17,7 +17,7 @@
 
 <br/>
 
-**[최신 릴리스 다운로드](https://github.com/iebb/arbor/releases/latest)** · **[웹사이트](https://arbor.ieb.app)** · **[TestFlight 공개 베타](https://testflight.apple.com/join/hhZMEqaN)**
+**[최신 릴리스 다운로드](https://github.com/iebb/arbor/releases/latest)** · **[웹사이트](https://arbor.ieb.app)** · **[Mac App Store](https://apps.apple.com/app/arbor-files/id6840088795)** · **[TestFlight 공개 베타](https://testflight.apple.com/join/hhZMEqaN)**
 
 ```bash
 brew install --cask iebb/tap/arbor
@@ -155,7 +155,7 @@ Arbor는 같은 코드베이스에서 두 가지 에디션을 빌드합니다.
 
 | | 직접 다운로드(`Arbor`) | Mac App Store(`Arbor Files`) |
 | --- | --- | --- |
-| **배포** | GitHub Releases(공증됨), Homebrew | [TestFlight 공개 베타](https://testflight.apple.com/join/hhZMEqaN)(Apple 베타 심사 통과), Mac App Store 출시 예정 |
+| **배포** | GitHub Releases(공증됨), Homebrew | [Mac App Store](https://apps.apple.com/app/arbor-files/id6840088795) (무료) · [TestFlight 공개 베타](https://testflight.apple.com/join/hhZMEqaN) |
 | **샌드박스** | 아니요(macOS 표준 폴더 권한 / 전체 디스크 접근 권한 사용) | 예(보안 범위 북마크로 디스크 접근 권한을 한 번만 허용) |
 | **업데이트** | Sparkle 자동 업데이트 | App Store |
 | **기본 폴더 뷰어로 설정** | 예 | 아니요(샌드박스 제한) |

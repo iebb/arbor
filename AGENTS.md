@@ -187,7 +187,8 @@ packaging/        homebrew/arbor.rb (cask template)
 | Updates | Sparkle (only if built with `SPARKLE_PUBLIC_KEY`) | App Store; Sparkle not linked |
 | Compile flag | — | `APPSTORE` (`Edition.isAppStore`) |
 
-The download uses bundle ID `io.github.iebb.arbor`; the store edition is `ad.neko.arbor` (its App Store
+The store edition ("Arbor Files", App Store ID 6840088795, https://apps.apple.com/app/arbor-files/id6840088795)
+has been on sale since 2026-12-18. The download uses bundle ID `io.github.iebb.arbor`; the store edition is `ad.neko.arbor` (its App Store
 Connect record and the "Arbor Files Mac App Store" profile). Both show the name "Arbor". The store target has a
 different *product* name on purpose: when both were `Arbor.app`, Xcode 26's test runner launched the
 store build as the unit-test host and CI failed with "Could not launch ArborTests … no such file".

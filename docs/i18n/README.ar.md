@@ -19,7 +19,7 @@
 
 <br/>
 
-**[تنزيل أحدث إصدار](https://github.com/iebb/arbor/releases/latest)** · **[الموقع الإلكتروني](https://arbor.ieb.app)** · **[النسخة التجريبية العامة على TestFlight](https://testflight.apple.com/join/hhZMEqaN)**
+**[تنزيل أحدث إصدار](https://github.com/iebb/arbor/releases/latest)** · **[الموقع الإلكتروني](https://arbor.ieb.app)** · **[Mac App Store](https://apps.apple.com/app/arbor-files/id6840088795)** · **[النسخة التجريبية العامة على TestFlight](https://testflight.apple.com/join/hhZMEqaN)**
 
 ```bash
 brew install --cask iebb/tap/arbor
@@ -157,7 +157,7 @@ brew install --cask iebb/tap/arbor
 
 | | التنزيل المباشر (`Arbor`) | Mac App Store (`Arbor Files`) |
 | --- | --- | --- |
-| **التوزيع** | GitHub Releases (موثَّق لدى Apple)، وHomebrew | [النسخة التجريبية العامة على TestFlight](https://testflight.apple.com/join/hhZMEqaN) (اجتازت مراجعة Apple للنسخ التجريبية)؛ وقريبًا على Mac App Store |
+| **التوزيع** | GitHub Releases (موثَّق لدى Apple)، وHomebrew | [Mac App Store](https://apps.apple.com/app/arbor-files/id6840088795) (مجاني) · [النسخة التجريبية العامة على TestFlight](https://testflight.apple.com/join/hhZMEqaN) |
 | **وضع الحماية (Sandbox)** | لا (يستخدم أذونات مجلدات macOS القياسية / الوصول الكامل إلى القرص) | نعم (يمنح الوصول إلى القرص مرة واحدة عبر إشارة مرجعية محددة النطاق أمنيًا) |
 | **التحديثات** | تحديثات تلقائية عبر Sparkle | App Store |
 | **التعيين كعارض المجلدات الافتراضي** | نعم | لا (قيود وضع الحماية) |

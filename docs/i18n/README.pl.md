@@ -17,7 +17,7 @@ Prawdziwe wycinanie i wklejanie (`⌘X` / `⌘V`) · `Enter` otwiera · `F2` zmi
 
 <br/>
 
-**[Pobierz najnowszą wersję](https://github.com/iebb/arbor/releases/latest)** · **[Strona internetowa](https://arbor.ieb.app)** · **[Publiczna beta w TestFlight](https://testflight.apple.com/join/hhZMEqaN)**
+**[Pobierz najnowszą wersję](https://github.com/iebb/arbor/releases/latest)** · **[Strona internetowa](https://arbor.ieb.app)** · **[Mac App Store](https://apps.apple.com/app/arbor-files/id6840088795)** · **[Publiczna beta w TestFlight](https://testflight.apple.com/join/hhZMEqaN)**
 
 ```bash
 brew install --cask iebb/tap/arbor
@@ -155,7 +155,7 @@ Z tego samego kodu źródłowego powstają dwie wersje Arbor:
 
 | | Pobieranie bezpośrednie (`Arbor`) | Mac App Store (`Arbor Files`) |
 | --- | --- | --- |
-| **Dystrybucja** | GitHub Releases (notaryzowane), Homebrew | [Publiczna beta w TestFlight](https://testflight.apple.com/join/hhZMEqaN) (przeszła weryfikację beta Apple); wkrótce w Mac App Store |
+| **Dystrybucja** | GitHub Releases (notaryzowane), Homebrew | [Mac App Store](https://apps.apple.com/app/arbor-files/id6840088795) (bezpłatnie) · [Publiczna beta w TestFlight](https://testflight.apple.com/join/hhZMEqaN) |
 | **Piaskownica** | Nie (korzysta ze standardowych uprawnień macOS do folderów / pełnego dostępu do dysku) | Tak (dostęp do dysku przyznawany jest raz za pomocą zakładki o zakresie zabezpieczeń) |
 | **Aktualizacje** | Automatyczne aktualizacje przez Sparkle | App Store |
 | **Ustawienie jako domyślnej przeglądarki folderów** | Tak | Nie (ograniczenie piaskownicy) |

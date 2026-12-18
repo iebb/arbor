@@ -17,7 +17,7 @@
 
 <br/>
 
-**[Завантажити останній випуск](https://github.com/iebb/arbor/releases/latest)** · **[Вебсайт](https://arbor.ieb.app)** · **[Публічна бета-версія в TestFlight](https://testflight.apple.com/join/hhZMEqaN)**
+**[Завантажити останній випуск](https://github.com/iebb/arbor/releases/latest)** · **[Вебсайт](https://arbor.ieb.app)** · **[Mac App Store](https://apps.apple.com/app/arbor-files/id6840088795)** · **[Публічна бета-версія в TestFlight](https://testflight.apple.com/join/hhZMEqaN)**
 
 ```bash
 brew install --cask iebb/tap/arbor
@@ -155,7 +155,7 @@ Arbor збирає дві версії з однієї кодової бази:
 
 | | Пряме завантаження (`Arbor`) | Mac App Store (`Arbor Files`) |
 | --- | --- | --- |
-| **Розповсюдження** | GitHub Releases (нотаризовано), Homebrew | [Публічна бета-версія в TestFlight](https://testflight.apple.com/join/hhZMEqaN) (пройшла бета-перевірку Apple); незабаром у Mac App Store |
+| **Розповсюдження** | GitHub Releases (нотаризовано), Homebrew | [Mac App Store](https://apps.apple.com/app/arbor-files/id6840088795) (безкоштовно) · [Публічна бета-версія в TestFlight](https://testflight.apple.com/join/hhZMEqaN) |
 | **Пісочниця** | Ні (використовує стандартні дозволи macOS для папок / Повний доступ до диска) | Так (доступ до диска надається один раз через закладку з областю безпеки) |
 | **Оновлення** | Автоматичні оновлення через Sparkle | App Store |
 | **Встановлення типовим засобом перегляду папок** | Так | Ні (обмеження пісочниці) |

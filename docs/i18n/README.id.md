@@ -17,7 +17,7 @@ Potong & Tempel sungguhan (`⌘X` / `⌘V`) · `Enter` untuk membuka · `F2` unt
 
 <br/>
 
-**[Unduh Rilis Terbaru](https://github.com/iebb/arbor/releases/latest)** · **[Situs Web](https://arbor.ieb.app)** · **[Beta Publik TestFlight](https://testflight.apple.com/join/hhZMEqaN)**
+**[Unduh Rilis Terbaru](https://github.com/iebb/arbor/releases/latest)** · **[Situs Web](https://arbor.ieb.app)** · **[Mac App Store](https://apps.apple.com/app/arbor-files/id6840088795)** · **[Beta Publik TestFlight](https://testflight.apple.com/join/hhZMEqaN)**
 
 ```bash
 brew install --cask iebb/tap/arbor
@@ -155,7 +155,7 @@ Arbor membangun dua edisi dari basis kode yang sama:
 
 | | Unduhan Langsung (`Arbor`) | Mac App Store (`Arbor Files`) |
 | --- | --- | --- |
-| **Distribusi** | GitHub Releases (dinotarisasi), Homebrew | [Beta publik TestFlight](https://testflight.apple.com/join/hhZMEqaN) (lolos tinjauan beta Apple); Mac App Store segera hadir |
+| **Distribusi** | GitHub Releases (dinotarisasi), Homebrew | [Mac App Store](https://apps.apple.com/app/arbor-files/id6840088795) (gratis) · [Beta Publik TestFlight](https://testflight.apple.com/join/hhZMEqaN) |
 | **Sandbox** | Tidak (menggunakan izin folder macOS standar / Akses Disk Penuh) | Ya (memberikan akses disk sekali melalui bookmark security-scoped) |
 | **Pembaruan** | Pembaruan otomatis Sparkle | App Store |
 | **Jadikan penampil folder bawaan** | Ya | Tidak (batasan sandbox) |

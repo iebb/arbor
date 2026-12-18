@@ -17,7 +17,7 @@ Cortar y pegar de verdad (`⌘X` / `⌘V`) · `Enter` para abrir · `F2` para ca
 
 <br/>
 
-**[Descargar la última versión](https://github.com/iebb/arbor/releases/latest)** · **[Sitio web](https://arbor.ieb.app)** · **[Beta pública de TestFlight](https://testflight.apple.com/join/hhZMEqaN)**
+**[Descargar la última versión](https://github.com/iebb/arbor/releases/latest)** · **[Sitio web](https://arbor.ieb.app)** · **[Mac App Store](https://apps.apple.com/app/arbor-files/id6840088795)** · **[Beta pública de TestFlight](https://testflight.apple.com/join/hhZMEqaN)**
 
 ```bash
 brew install --cask iebb/tap/arbor
@@ -155,7 +155,7 @@ Arbor genera dos ediciones a partir del mismo código fuente:
 
 | | Descarga directa (`Arbor`) | Mac App Store (`Arbor Files`) |
 | --- | --- | --- |
-| **Distribución** | GitHub Releases (notarizada), Homebrew | [Beta pública de TestFlight](https://testflight.apple.com/join/hhZMEqaN) (superó la revisión beta de Apple); Mac App Store próximamente |
+| **Distribución** | GitHub Releases (notarizada), Homebrew | [Mac App Store](https://apps.apple.com/app/arbor-files/id6840088795) (gratis) · [Beta pública de TestFlight](https://testflight.apple.com/join/hhZMEqaN) |
 | **Sandbox** | No (usa los permisos de carpeta estándar de macOS / Acceso total al disco) | Sí (concede acceso al disco una sola vez mediante un marcador con ámbito de seguridad) |
 | **Actualizaciones** | Actualizaciones automáticas con Sparkle | App Store |
 | **Visor de carpetas predeterminado** | Sí | No (restricción del sandbox) |

@@ -17,7 +17,7 @@ Echt knippen en plakken (`⌘X` / `⌘V`) · `Enter` om te openen · `F2` om de 
 
 <br/>
 
-**[Nieuwste versie downloaden](https://github.com/iebb/arbor/releases/latest)** · **[Website](https://arbor.ieb.app)** · **[Openbare bèta via TestFlight](https://testflight.apple.com/join/hhZMEqaN)**
+**[Nieuwste versie downloaden](https://github.com/iebb/arbor/releases/latest)** · **[Website](https://arbor.ieb.app)** · **[Mac App Store](https://apps.apple.com/app/arbor-files/id6840088795)** · **[Openbare bèta via TestFlight](https://testflight.apple.com/join/hhZMEqaN)**
 
 ```bash
 brew install --cask iebb/tap/arbor
@@ -155,7 +155,7 @@ Arbor bouwt twee edities vanuit dezelfde codebase:
 
 | | Directe download (`Arbor`) | Mac App Store (`Arbor Files`) |
 | --- | --- | --- |
-| **Distributie** | GitHub Releases (genotariseerd), Homebrew | [Openbare bèta via TestFlight](https://testflight.apple.com/join/hhZMEqaN) (door Apples bètacontrole gekomen); Mac App Store volgt |
+| **Distributie** | GitHub Releases (genotariseerd), Homebrew | [Mac App Store](https://apps.apple.com/app/arbor-files/id6840088795) (gratis) · [Openbare bèta via TestFlight](https://testflight.apple.com/join/hhZMEqaN) |
 | **Sandbox** | Nee (gebruikt de standaard mapbevoegdheden van macOS / Volledige schijftoegang) | Ja (verleent eenmalig schijftoegang via een security-scoped bladwijzer) |
 | **Updates** | Automatische updates via Sparkle | App Store |
 | **Instellen als standaard mapweergave** | Ja | Nee (beperking van de sandbox) |

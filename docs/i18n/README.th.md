@@ -17,7 +17,7 @@
 
 <br/>
 
-**[ดาวน์โหลดรุ่นล่าสุด](https://github.com/iebb/arbor/releases/latest)** · **[เว็บไซต์](https://arbor.ieb.app)** · **[เบต้าสาธารณะบน TestFlight](https://testflight.apple.com/join/hhZMEqaN)**
+**[ดาวน์โหลดรุ่นล่าสุด](https://github.com/iebb/arbor/releases/latest)** · **[เว็บไซต์](https://arbor.ieb.app)** · **[Mac App Store](https://apps.apple.com/app/arbor-files/id6840088795)** · **[เบต้าสาธารณะบน TestFlight](https://testflight.apple.com/join/hhZMEqaN)**
 
 ```bash
 brew install --cask iebb/tap/arbor
@@ -155,7 +155,7 @@ Arbor สร้างสองรุ่นจากโค้ดเบสเด�
 
 | | ดาวน์โหลดโดยตรง (`Arbor`) | Mac App Store (`Arbor Files`) |
 | --- | --- | --- |
-| **การเผยแพร่** | GitHub Releases (ผ่านการรับรองจาก Apple), Homebrew | [เบต้าสาธารณะบน TestFlight](https://testflight.apple.com/join/hhZMEqaN) (ผ่านการตรวจสอบเบต้าของ Apple แล้ว); เร็ว ๆ นี้บน Mac App Store |
+| **การเผยแพร่** | GitHub Releases (ผ่านการรับรองจาก Apple), Homebrew | [Mac App Store](https://apps.apple.com/app/arbor-files/id6840088795) (ฟรี) · [เบต้าสาธารณะบน TestFlight](https://testflight.apple.com/join/hhZMEqaN) |
 | **แซนด์บ็อกซ์** | ไม่ (ใช้สิทธิ์โฟลเดอร์มาตรฐานของ macOS / การเข้าถึงดิสก์เต็มรูปแบบ) | ใช่ (ให้สิทธิ์เข้าถึงดิสก์ครั้งเดียวผ่านบุ๊กมาร์กที่มีขอบเขตความปลอดภัย) |
 | **การอัปเดต** | อัปเดตอัตโนมัติด้วย Sparkle | App Store |
 | **ตั้งเป็นโปรแกรมดูโฟลเดอร์เริ่มต้น** | ได้ | ไม่ได้ (ข้อจำกัดของแซนด์บ็อกซ์) |

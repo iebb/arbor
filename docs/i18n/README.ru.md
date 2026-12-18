@@ -17,7 +17,7 @@
 
 <br/>
 
-**[Скачать последнюю версию](https://github.com/iebb/arbor/releases/latest)** · **[Веб-сайт](https://arbor.ieb.app)** · **[Публичная бета в TestFlight](https://testflight.apple.com/join/hhZMEqaN)**
+**[Скачать последнюю версию](https://github.com/iebb/arbor/releases/latest)** · **[Веб-сайт](https://arbor.ieb.app)** · **[Mac App Store](https://apps.apple.com/app/arbor-files/id6840088795)** · **[Публичная бета в TestFlight](https://testflight.apple.com/join/hhZMEqaN)**
 
 ```bash
 brew install --cask iebb/tap/arbor
@@ -155,7 +155,7 @@ brew install --cask iebb/tap/arbor
 
 | | Прямая загрузка (`Arbor`) | Mac App Store (`Arbor Files`) |
 | --- | --- | --- |
-| **Распространение** | GitHub Releases (нотаризовано), Homebrew | [Публичная бета в TestFlight](https://testflight.apple.com/join/hhZMEqaN) (прошла бета-проверку Apple); скоро в Mac App Store |
+| **Распространение** | GitHub Releases (нотаризовано), Homebrew | [Mac App Store](https://apps.apple.com/app/arbor-files/id6840088795) (бесплатно) · [Публичная бета в TestFlight](https://testflight.apple.com/join/hhZMEqaN) |
 | **Песочница** | Нет (использует стандартные разрешения macOS для папок / полный доступ к диску) | Да (доступ к диску предоставляется один раз через закладку с областью безопасности) |
 | **Обновления** | Автоматические обновления через Sparkle | App Store |
 | **Назначение средством просмотра папок по умолчанию** | Да | Нет (ограничение песочницы) |

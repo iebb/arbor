@@ -17,7 +17,7 @@ Echtes Ausschneiden & Einfügen (`⌘X` / `⌘V`) · `Enter` zum Öffnen · `F2`
 
 <br/>
 
-**[Neueste Version herunterladen](https://github.com/iebb/arbor/releases/latest)** · **[Website](https://arbor.ieb.app)** · **[Öffentliche TestFlight-Beta](https://testflight.apple.com/join/hhZMEqaN)**
+**[Neueste Version herunterladen](https://github.com/iebb/arbor/releases/latest)** · **[Website](https://arbor.ieb.app)** · **[Mac App Store](https://apps.apple.com/app/arbor-files/id6840088795)** · **[Öffentliche TestFlight-Beta](https://testflight.apple.com/join/hhZMEqaN)**
 
 ```bash
 brew install --cask iebb/tap/arbor
@@ -155,7 +155,7 @@ Arbor erstellt aus derselben Codebasis zwei Editionen:
 
 | | Direkter Download (`Arbor`) | Mac App Store (`Arbor Files`) |
 | --- | --- | --- |
-| **Vertrieb** | GitHub Releases (notarisiert), Homebrew | [Öffentliche TestFlight-Beta](https://testflight.apple.com/join/hhZMEqaN) (hat Apples Beta-Prüfung bestanden); Mac App Store folgt |
+| **Vertrieb** | GitHub Releases (notarisiert), Homebrew | [Mac App Store](https://apps.apple.com/app/arbor-files/id6840088795) (kostenlos) · [Öffentliche TestFlight-Beta](https://testflight.apple.com/join/hhZMEqaN) |
 | **Sandbox** | Nein (nutzt die üblichen macOS-Ordnerberechtigungen / Festplattenvollzugriff) | Ja (Festplattenzugriff wird einmalig über ein sicherheitsbezogenes Lesezeichen gewährt) |
 | **Updates** | Automatische Updates über Sparkle | App Store |
 | **Als Standard-Ordneransicht festlegbar** | Ja | Nein (Einschränkung der Sandbox) |

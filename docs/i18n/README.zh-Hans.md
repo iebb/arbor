@@ -17,7 +17,7 @@
 
 <br/>
 
-**[下载最新版本](https://github.com/iebb/arbor/releases/latest)** · **[官方网站](https://arbor.ieb.app)** · **[TestFlight 公开测试版](https://testflight.apple.com/join/hhZMEqaN)**
+**[下载最新版本](https://github.com/iebb/arbor/releases/latest)** · **[官方网站](https://arbor.ieb.app)** · **[Mac App Store](https://apps.apple.com/app/arbor-files/id6840088795)** · **[TestFlight 公开测试版](https://testflight.apple.com/join/hhZMEqaN)**
 
 ```bash
 brew install --cask iebb/tap/arbor
@@ -140,7 +140,7 @@ Arbor 从同一套代码构建出两个版本：
 
 | | 直接下载版（`Arbor`） | Mac App Store 版（`Arbor Files`） |
 | --- | --- | --- |
-| **分发方式** | GitHub Releases（已公证）、Homebrew | [TestFlight 公开测试版](https://testflight.apple.com/join/hhZMEqaN)（已通过 Apple 的测试版审核）；即将登陆 Mac App Store |
+| **分发方式** | GitHub Releases（已公证）、Homebrew | [Mac App Store](https://apps.apple.com/app/arbor-files/id6840088795)（免费） · [TestFlight 公开测试版](https://testflight.apple.com/join/hhZMEqaN) |
 | **沙盒** | 否（使用标准的 macOS 文件夹权限 / 完全磁盘访问权限） | 是（通过安全范围书签一次性授予磁盘访问权限） |
 | **更新** | Sparkle 自动更新 | App Store |
 | **设为默认文件夹查看器** | 是 | 否（受沙盒限制） |

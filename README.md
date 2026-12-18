@@ -17,7 +17,7 @@ Real Cut & Paste (`⌘X` / `⌘V`) · `Enter` to open · `F2` to rename · Direc
 
 <br/>
 
-**[Download Latest Release](https://github.com/iebb/arbor/releases/latest)** · **[Website](https://arbor.ieb.app)** · **[TestFlight Public Beta](https://testflight.apple.com/join/hhZMEqaN)**
+**[Download Latest Release](https://github.com/iebb/arbor/releases/latest)** · **[Website](https://arbor.ieb.app)** · **[Mac App Store](https://apps.apple.com/app/arbor-files/id6840088795)** · **[TestFlight Public Beta](https://testflight.apple.com/join/hhZMEqaN)**
 
 ```bash
 brew install --cask iebb/tap/arbor
@@ -155,7 +155,7 @@ Arbor builds two editions from the same codebase:
 
 | | Direct Download (`Arbor`) | Mac App Store (`Arbor Files`) |
 | --- | --- | --- |
-| **Distribution** | GitHub Releases (notarized), Homebrew | [TestFlight public beta](https://testflight.apple.com/join/hhZMEqaN) (passed Apple's beta review); Mac App Store coming |
+| **Distribution** | GitHub Releases (notarized), Homebrew | [Mac App Store](https://apps.apple.com/app/arbor-files/id6840088795) (free) · [TestFlight beta](https://testflight.apple.com/join/hhZMEqaN) |
 | **Sandbox** | No (uses standard macOS folder permissions / Full Disk Access) | Yes (grants disk access once via security-scoped bookmark) |
 | **Updates** | Sparkle automatic updates | App Store |
 | **Set as default folder viewer** | Yes | No (sandbox restriction) |

@@ -17,7 +17,7 @@
 
 <br/>
 
-**[最新リリースをダウンロード](https://github.com/iebb/arbor/releases/latest)** · **[Web サイト](https://arbor.ieb.app)** · **[TestFlight パブリック ベータ](https://testflight.apple.com/join/hhZMEqaN)**
+**[最新リリースをダウンロード](https://github.com/iebb/arbor/releases/latest)** · **[Web サイト](https://arbor.ieb.app)** · **[Mac App Store](https://apps.apple.com/app/arbor-files/id6840088795)** · **[TestFlight パブリック ベータ](https://testflight.apple.com/join/hhZMEqaN)**
 
 ```bash
 brew install --cask iebb/tap/arbor
@@ -155,7 +155,7 @@ Arbor は同じコードベースから 2 つのエディションをビルド�
 
 | | 直接ダウンロード版 (`Arbor`) | Mac App Store 版 (`Arbor Files`) |
 | --- | --- | --- |
-| **配布** | GitHub Releases (公証済み)、Homebrew | [TestFlight パブリック ベータ](https://testflight.apple.com/join/hhZMEqaN) (Apple のベータ版審査に合格済み)、Mac App Store は近日公開 |
+| **配布** | GitHub Releases (公証済み)、Homebrew | [Mac App Store](https://apps.apple.com/app/arbor-files/id6840088795) (無料) · [TestFlight パブリック ベータ](https://testflight.apple.com/join/hhZMEqaN) |
 | **サンドボックス** | なし (macOS 標準のフォルダーのアクセス権 / フルディスクアクセスを使用) | あり (セキュリティスコープ付きブックマークで、ディスクへのアクセスを一度だけ許可) |
 | **アップデート** | Sparkle による自動アップデート | App Store |
 | **既定のフォルダー ビューアーに設定** | 可能 | 不可 (サンドボックスの制限) |

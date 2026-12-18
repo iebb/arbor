@@ -17,7 +17,7 @@ Riktig Klipp ut & Klistra in (`⌘X` / `⌘V`) · `Enter` för att öppna · `F2
 
 <br/>
 
-**[Ladda ned senaste versionen](https://github.com/iebb/arbor/releases/latest)** · **[Webbplats](https://arbor.ieb.app)** · **[Offentlig beta på TestFlight](https://testflight.apple.com/join/hhZMEqaN)**
+**[Ladda ned senaste versionen](https://github.com/iebb/arbor/releases/latest)** · **[Webbplats](https://arbor.ieb.app)** · **[Mac App Store](https://apps.apple.com/app/arbor-files/id6840088795)** · **[Offentlig beta på TestFlight](https://testflight.apple.com/join/hhZMEqaN)**
 
 ```bash
 brew install --cask iebb/tap/arbor
@@ -155,7 +155,7 @@ Arbor byggs i två utgåvor från samma kodbas:
 
 | | Direkt nedladdning (`Arbor`) | Mac App Store (`Arbor Files`) |
 | --- | --- | --- |
-| **Distribution** | GitHub Releases (notariserad), Homebrew | [Offentlig beta på TestFlight](https://testflight.apple.com/join/hhZMEqaN) (godkänd i Apples betagranskning); Mac App Store kommer snart |
+| **Distribution** | GitHub Releases (notariserad), Homebrew | [Mac App Store](https://apps.apple.com/app/arbor-files/id6840088795) (gratis) · [Offentlig beta på TestFlight](https://testflight.apple.com/join/hhZMEqaN) |
 | **Sandlåda** | Nej (använder macOS vanliga mappbehörigheter / Fullständig skivåtkomst) | Ja (ger skivåtkomst en gång via ett säkerhetsavgränsat bokmärke) |
 | **Uppdateringar** | Automatiska uppdateringar via Sparkle | App Store |
 | **Kan bli standardprogram för mappar** | Ja | Nej (begränsning i sandlådan) |

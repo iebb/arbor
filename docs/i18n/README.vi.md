@@ -17,7 +17,7 @@ Cắt & Dán thực sự (`⌘X` / `⌘V`) · `Enter` để mở · `F2` để �
 
 <br/>
 
-**[Tải bản phát hành mới nhất](https://github.com/iebb/arbor/releases/latest)** · **[Trang web](https://arbor.ieb.app)** · **[Bản beta công khai trên TestFlight](https://testflight.apple.com/join/hhZMEqaN)**
+**[Tải bản phát hành mới nhất](https://github.com/iebb/arbor/releases/latest)** · **[Trang web](https://arbor.ieb.app)** · **[Mac App Store](https://apps.apple.com/app/arbor-files/id6840088795)** · **[Bản beta công khai trên TestFlight](https://testflight.apple.com/join/hhZMEqaN)**
 
 ```bash
 brew install --cask iebb/tap/arbor
@@ -155,7 +155,7 @@ Arbor tạo hai phiên bản từ cùng một mã nguồn:
 
 | | Tải trực tiếp (`Arbor`) | Mac App Store (`Arbor Files`) |
 | --- | --- | --- |
-| **Phân phối** | GitHub Releases (đã công chứng), Homebrew | [Bản beta công khai trên TestFlight](https://testflight.apple.com/join/hhZMEqaN) (đã vượt qua vòng duyệt beta của Apple); sắp có trên Mac App Store |
+| **Phân phối** | GitHub Releases (đã công chứng), Homebrew | [Mac App Store](https://apps.apple.com/app/arbor-files/id6840088795) (miễn phí) · [Bản beta công khai trên TestFlight](https://testflight.apple.com/join/hhZMEqaN) |
 | **Sandbox** | Không (dùng quyền thư mục chuẩn của macOS / Truy cập toàn bộ ổ đĩa) | Có (cấp quyền truy cập ổ đĩa một lần qua dấu trang có phạm vi bảo mật) |
 | **Cập nhật** | Cập nhật tự động qua Sparkle | App Store |
 | **Đặt làm trình xem thư mục mặc định** | Có | Không (giới hạn của sandbox) |
