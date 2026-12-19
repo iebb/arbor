@@ -645,13 +645,15 @@ final class FileOperationService {
         let cancellation = ArchiveCancellation()
         let progressWindow = ProgressWindowController(title: title, progress: nil, onCancel: cancellation.cancel)
         progressWindow.scheduleShow(after: 0.6, over: window)
+        // A password typed earlier for this archive (opening one of its entries) is tried first.
+        let effectivePassword = password ?? ArchivePasswords.password(for: archive)
         Task.detached(priority: .userInitiated) {
             let result: Result<URL, Error>
             do {
                 result = .success(try ArchiveCancellation.$current.withValue(cancellation) {
                     createSubfolder
-                        ? try ArchiveService.extractToNewFolder(archive, in: baseDir, password: password)
-                        : try ArchiveService.extractToStaging(archive, in: baseDir, password: password)
+                        ? try ArchiveService.extractToNewFolder(archive, in: baseDir, password: effectivePassword)
+                        : try ArchiveService.extractToStaging(archive, in: baseDir, password: effectivePassword)
                 })
             } catch {
                 result = .failure(error)
@@ -659,6 +661,9 @@ final class FileOperationService {
             await MainActor.run {
                 progressWindow.finish()
                 let service = FileOperationService.shared
+                if case .success = result, let effectivePassword, !effectivePassword.isEmpty {
+                    ArchivePasswords.remember(effectivePassword, for: archive)
+                }
                 switch result {
                 case .success(let extracted) where createSubfolder:
                     service.didApply([.created(extracted)], actionName: String(localized: "Extract"))
@@ -689,10 +694,49 @@ final class FileOperationService {
         }
     }
 
-    private func promptArchivePassword(for archiveName: String) -> String? {
+    /// Runs `work` (extracting entries of `archive`) in the background. When it fails because the entry is
+    /// encrypted, asks for the password (again after a wrong one), remembers it for the archive and tries
+    /// once more, so the next entry opens without asking. `completion` runs on the main thread.
+    func withArchivePassword<T>(archive: URL, work: @escaping () throws -> T, completion: @escaping (Result<T, Error>) -> Void) {
+        Task.detached(priority: .userInitiated) {
+            let result = Result { try work() }
+            await MainActor.run {
+                if case .failure(ArchiveError.passwordRequired(let wrong)) = result {
+                    if wrong { ArchivePasswords.forget(archive) }
+                    guard let entered = self.promptArchivePassword(for: archive.lastPathComponent, wrong: wrong) else {
+                        return completion(.failure(CocoaError(.userCancelled)))
+                    }
+                    ArchivePasswords.remember(entered, for: archive)
+                    self.withArchivePassword(archive: archive, work: work, completion: completion)
+                    return
+                }
+                completion(result)
+            }
+        }
+    }
+
+    /// The same, for code already on a background queue (a drag's file promise): asks on the main thread
+    /// and waits for the answer.
+    nonisolated static func extractingWithPassword<T>(archive: URL, work: () throws -> T) throws -> T {
+        while true {
+            do {
+                return try work()
+            } catch ArchiveError.passwordRequired(let wrong) {
+                if wrong { ArchivePasswords.forget(archive) }
+                let ask = { MainActor.assumeIsolated { FileOperationService.shared.promptArchivePassword(for: archive.lastPathComponent, wrong: wrong) } }
+                let entered = Thread.isMainThread ? ask() : DispatchQueue.main.sync(execute: ask)
+                guard let entered else { throw CocoaError(.userCancelled) }
+                ArchivePasswords.remember(entered, for: archive)
+            }
+        }
+    }
+
+    func promptArchivePassword(for archiveName: String, wrong: Bool = false) -> String? {
         let alert = NSAlert()
         alert.messageText = String(localized: "Enter password for “\(archiveName)”")
-        alert.informativeText = String(localized: "This archive may be password-protected.")
+        alert.informativeText = wrong
+            ? String(localized: "The password is incorrect. Try again.")
+            : String(localized: "This archive may be password-protected.")
         alert.addButton(withTitle: String(localized: "OK"))
         alert.addButton(withTitle: String(localized: "Cancel"))
         let field = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
@@ -711,27 +755,21 @@ final class FileOperationService {
         let cancellation = ArchiveCancellation()
         let progressWindow = ProgressWindowController(title: title, progress: nil, onCancel: cancellation.cancel)
         progressWindow.scheduleShow(after: 0.6, over: window)
-        Task.detached(priority: .userInitiated) {
-            let result: Result<(staging: URL, item: URL), Error>
-            do {
-                result = .success(try ArchiveCancellation.$current.withValue(cancellation) {
-                    try ArchiveService.extractEntryToStaging(archive: archive, innerPath: innerPath, in: destinationFolder)
-                })
-            } catch {
-                result = .failure(error)
+        withArchivePassword(archive: archive, work: {
+            try ArchiveCancellation.$current.withValue(cancellation) {
+                try ArchiveService.extractEntryToStaging(archive: archive, innerPath: innerPath, in: destinationFolder)
             }
-            await MainActor.run {
-                progressWindow.finish()
-                let service = FileOperationService.shared
-                switch result {
-                case .success(let staged):
-                    service.transfer([staged.item], to: destinationFolder, move: true, stagingFolder: staged.staging, window: window) { placed in
-                        completion(placed.first)
-                    }
-                case .failure(let error):
-                    service.showArchiveFailure(error, message: String(localized: "Arbor couldn't extract “\(entryName)”."), window: window)
-                    completion(nil)
+        }) { result in
+            progressWindow.finish()
+            let service = FileOperationService.shared
+            switch result {
+            case .success(let staged):
+                service.transfer([staged.item], to: destinationFolder, move: true, stagingFolder: staged.staging, window: window) { placed in
+                    completion(placed.first)
                 }
+            case .failure(let error):
+                service.showArchiveFailure(error, message: String(localized: "Arbor couldn't extract “\(entryName)”."), window: window)
+                completion(nil)
             }
         }
     }

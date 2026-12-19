@@ -20,7 +20,7 @@ adding or removing a source file**, or the new file won't compile.
 
 ```bash
 make run        # xcodegen + Debug build + open
-make test       # unit tests (ArborTests, 115 tests in ArborTests/)
+make test       # unit tests (ArborTests, 120 tests in ArborTests/)
 xcodebuild -project Arbor.xcodeproj -scheme "Arbor App Store" -configuration Release build
 build/DerivedData/Build/Products/Debug/Arbor.app/Contents/MacOS/Arbor /some/folder   # open at a folder
 ```
@@ -86,8 +86,16 @@ packaging/        homebrew/arbor.rb (cask template)
     password or split size the format/engine can't honour throws (`ArchiveError.passwordUnsupported`)
     instead of being dropped. Password ZIPs use 7-Zip's AES-256 when 7-Zip is installed (extraction then
     uses 7-Zip too; macOS unzip can't read AES), otherwise ZipCrypto, and the dialog says so.
+  - Encrypted entries throw `ArchiveError.passwordRequired` (unzip reports it only by exit code 82/5;
+    81 is AES or a method it lacks, retried with 7-Zip). Callers ask through
+    `FileOperationService.withArchivePassword` (or `extractingWithPassword` off the main thread), and
+    `ArchivePasswords` keeps the password in memory for the session, so each archive asks once.
   - Archive tools run through `ArchiveService.execute`: Cancel works via `ArchiveCancellation.$current`
     (a task-local the service reads), and failures carry the tool's own message (`ArchiveError.toolFailed`).
+  - Deleting a standard folder (`DragDrop.isProtected`: Documents, Desktop, iCloud Drive…) asks first, and
+    Delete on a pinned Quick access node only unpins it (`DeletePlan`).
+  - Properties writes nothing until OK or Apply (`PropertiesDraft`; unlock first, lock last), and the
+    permission boxes keep setuid, setgid and sticky (`PropertiesDraft.mode`).
   - Multi-step renames use `applyAllOrNothing` (rolls back on failure). Independent batches (Delete,
     Undo) use `continueOnError` so one bad item doesn't lose the rest.
 - **Default file manager.** `DefaultFileManager` sets the global `NSFileViewer` default (what other apps'

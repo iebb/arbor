@@ -591,3 +591,14 @@
 "caption.restore" = "Aşağı geri getir";
 "caption.close" = "Kapat";
 "viewMode.details" = "Ayrıntılar";
+
+/* Properties, Delete and archive passwords */
+"Are you sure you want to move “%@” to the Trash?" = "“%@” öğesini Çöp Sepeti’ne taşımak istediğinizden emin misiniz?";
+"Are you sure you want to move these %lld standard folders to the Trash?" = "Bu %lld standart klasörü Çöp Sepeti’ne taşımak istediğinizden emin misiniz?";
+"Are you sure you want to permanently delete these %lld standard folders?" = "Bu %lld standart klasörü kalıcı olarak silmek istediğinizden emin misiniz?";
+"“%@” is a standard folder that macOS and your apps use." = "“%@”, macOS’un ve uygulamalarınızın kullandığı standart bir klasördür.";
+"Move to Trash" = "Çöp Sepeti’ne Taşı";
+"The password is incorrect." = "Parola yanlış.";
+"The password is incorrect. Try again." = "Parola yanlış. Yeniden deneyin.";
+"This archive is password-protected." = "Bu arşiv parola korumalı.";
+"This ZIP file uses encryption or compression that macOS can't open. Install 7-Zip to open it." = "Bu ZIP dosyası macOS’un açamadığı bir şifreleme veya sıkıştırma kullanıyor. Açmak için 7-Zip’i yükleyin.";

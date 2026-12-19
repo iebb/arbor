@@ -4,7 +4,7 @@ import CryptoKit
 import ImageIO
 
 /// Explorer's multi-tab Properties dialog (⌘I / ⌥Return): General, Details (EXIF + SHA-256/MD5), and Permissions.
-final class PropertiesWindowController: NSWindowController, NSWindowDelegate {
+final class PropertiesWindowController: NSWindowController, NSWindowDelegate, NSTextFieldDelegate {
     private static var open: [PropertiesWindowController] = []
 
     @discardableResult
@@ -32,6 +32,14 @@ final class PropertiesWindowController: NSWindowController, NSWindowDelegate {
     private var permCheckboxes: [(bit: Int, button: NSButton)] = []
     private let octalLabel = NSTextField.label("", size: 12, color: .secondaryLabelColor)
     private let cancelFlag = CancellationFlag()
+    /// The mode the item had when the window opened (special bits included), to show what's checked.
+    private var originalMode = 0
+    /// The Locked and Hidden states the window opened with (nil when the selection is mixed).
+    private var initialLocked: Bool?
+    private var initialHidden: Bool?
+    /// Changes wait here until OK or Apply, as in Explorer; Cancel drops them.
+    private var draft = PropertiesDraft()
+    private let applyButton = NSButton(title: String(localized: "Apply"), target: nil, action: nil)
 
     private init(urls: [URL]) {
         self.urls = urls
@@ -118,9 +126,12 @@ final class PropertiesWindowController: NSWindowController, NSWindowDelegate {
         ok.keyEquivalent = "\r"
         let cancel = NSButton(title: String(localized: "Cancel"), target: self, action: #selector(closeWindow))
         cancel.keyEquivalent = "\u{1b}"
-        ok.widthAnchor.constraint(greaterThanOrEqualToConstant: 80).isActive = true
-        cancel.widthAnchor.constraint(greaterThanOrEqualToConstant: 80).isActive = true
-        let buttons = NSStackView(views: [cancel, ok])
+        applyButton.target = self
+        applyButton.action = #selector(applyPressed)
+        applyButton.isEnabled = false
+        for button in [ok, cancel, applyButton] { button.widthAnchor.constraint(greaterThanOrEqualToConstant: 80).isActive = true }
+        // Explorer's order: OK, Cancel, Apply — on the Mac the default button sits on the right.
+        let buttons = NSStackView(views: [applyButton, cancel, ok])
         buttons.spacing = 8
         buttons.translatesAutoresizingMaskIntoConstraints = false
 
@@ -170,6 +181,7 @@ final class PropertiesWindowController: NSWindowController, NSWindowDelegate {
         name.translatesAutoresizingMaskIntoConstraints = false
         name.setContentHuggingPriority(.defaultLow, for: .horizontal)
         name.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        name.delegate = self
         nameField = name
 
         let header = NSStackView(views: [icon, name])
@@ -265,6 +277,8 @@ final class PropertiesWindowController: NSWindowController, NSWindowDelegate {
         hidden.state = state(flags.map { $0.isHidden ?? false })
         locked.allowsMixedState = true
         hidden.allowsMixedState = true
+        initialLocked = locked.state == .mixed ? nil : locked.state == .on
+        initialHidden = hidden.state == .mixed ? nil : hidden.state == .on
         let attributes = NSStackView(views: [locked, hidden])
         attributes.orientation = .horizontal
         attributes.alignment = .centerY
@@ -514,6 +528,7 @@ final class PropertiesWindowController: NSWindowController, NSWindowDelegate {
     private func buildPermissionsTab(url: URL) -> NSView {
         let attrs = (try? FileManager.default.attributesOfItem(atPath: url.path)) ?? [:]
         let mode = (attrs[.posixPermissions] as? Int) ?? 0o644
+        originalMode = mode
         let owner = (attrs[.ownerAccountName] as? String) ?? "—"
         let group = (attrs[.groupOwnerAccountName] as? String) ?? "—"
 
@@ -534,14 +549,16 @@ final class PropertiesWindowController: NSWindowController, NSWindowDelegate {
         for (title, rBit, wBit, xBit) in specs {
             let label = NSTextField.label(title + ":", color: .secondaryLabelColor)
             label.alignment = .right
-            func box(_ bit: Int) -> NSButton {
+            func box(_ bit: Int, _ access: String) -> NSButton {
                 let b = NSButton(checkboxWithTitle: "", target: self, action: #selector(permissionChanged))
                 b.imagePosition = .imageOnly
                 b.state = (mode & bit) != 0 ? .on : .off
+                // The box has no title of its own; VoiceOver reads it as "Owner, Read".
+                b.setAccessibilityLabel("\(title), \(access)")
                 permCheckboxes.append((bit, b))
                 return b
             }
-            rows.append([label, box(rBit), box(wBit), box(xBit)])
+            rows.append([label, box(rBit, String(localized: "Read")), box(wBit, String(localized: "Write")), box(xBit, String(localized: "Execute"))])
         }
 
         let grid = NSGridView(views: rows)
@@ -577,22 +594,32 @@ final class PropertiesWindowController: NSWindowController, NSWindowDelegate {
     }
 
     private func updateOctalLabel(mode: Int) {
-        octalLabel.stringValue = String(localized: "POSIX mode: \(String(format: "%04o", mode & 0o777))")
+        octalLabel.stringValue = String(localized: "POSIX mode: \(String(format: "%04o", mode & 0o7777))")
     }
 
     @objc private func permissionChanged() {
-        guard let url = single else { return }
-        var mode = 0
+        var checked = 0
         for (bit, button) in permCheckboxes where button.state == .on {
-            mode |= bit
+            checked |= bit
         }
-        do {
-            try FileManager.default.setAttributes([.posixPermissions: mode], ofItemAtPath: url.path)
-            updateOctalLabel(mode: mode)
-        } catch {
-            FileOperationService.shared.present(error, window: window)
-        }
+        draft.permissionBits = checked == originalMode & 0o777 ? nil : checked
+        updateOctalLabel(mode: PropertiesDraft.mode(keepingSpecialBitsOf: originalMode, checked: checked))
+        draftChanged()
     }
+
+    private func draftChanged() {
+        applyButton.isEnabled = !draft.isEmpty || renamePending
+    }
+
+    private var typedName: String? {
+        guard single != nil, let field = nameField, field.isEditable else { return nil }
+        let typed = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        return typed.isEmpty || typed == originalName ? nil : typed
+    }
+
+    private var renamePending: Bool { typedName != nil }
+
+    func controlTextDidChange(_ obj: Notification) { draftChanged() }
 
     // MARK: Size & Attributes
 
@@ -656,41 +683,73 @@ final class PropertiesWindowController: NSWindowController, NSWindowDelegate {
     @objc private func toggleLocked(_ sender: NSButton) {
         let on = sender.state != .off
         sender.state = on ? .on : .off
-        apply { values in values.isUserImmutable = on }
+        draft.locked = on == initialLocked ? nil : on
+        draftChanged()
     }
 
     @objc private func toggleHidden(_ sender: NSButton) {
         let on = sender.state != .off
         sender.state = on ? .on : .off
-        apply { values in values.isHidden = on }
+        draft.hidden = on == initialHidden ? nil : on
+        draftChanged()
     }
 
-    private func apply(_ change: (inout URLResourceValues) -> Void) {
-        for var url in urls {
-            var values = URLResourceValues()
-            change(&values)
+    /// Writes the pending changes in a safe order (see `PropertiesDraft.steps`). Returns false, leaving
+    /// the window open, when a step fails.
+    private func applyChanges() -> Bool {
+        var ok = true
+        for step in draft.steps(rename: typedName) {
             do {
-                try url.setResourceValues(values)
+                switch step {
+                case .setLocked(let on):
+                    try setFlags { $0.isUserImmutable = on }
+                    initialLocked = on
+                case .setHidden(let on):
+                    try setFlags { $0.isHidden = on }
+                    initialHidden = on
+                case .rename(let name):
+                    guard let single, let renamed = FileOperationService.shared.rename(single, to: name, window: window) else {
+                        ok = false
+                        break
+                    }
+                    urls = [renamed]
+                    originalName = renamed.lastPathComponent
+                    window?.title = String(localized: "\(Location.displayName(of: renamed)) Properties")
+                case .setPermissions(let checked):
+                    guard let single else { continue }
+                    // Read the mode again now: setuid, setgid and sticky are kept as they are on disk.
+                    let current = (try? FileManager.default.attributesOfItem(atPath: single.path)[.posixPermissions] as? Int) ?? originalMode
+                    let mode = PropertiesDraft.mode(keepingSpecialBitsOf: current, checked: checked)
+                    try FileManager.default.setAttributes([.posixPermissions: mode], ofItemAtPath: single.path)
+                    originalMode = mode
+                }
             } catch {
                 FileOperationService.shared.present(error, window: window)
-                break
+                ok = false
             }
+            if !ok { break }
+            draft.markDone(step)
         }
         let folders = Array(Set(urls.map { $0.parentFolder.pathKey })).map { URL(fileURLWithPath: $0, isDirectory: true) }
         NotificationCenter.default.post(name: .arborFoldersChanged, object: nil, userInfo: ["folders": folders])
+        draftChanged()
+        return ok
+    }
+
+    private func setFlags(_ change: (inout URLResourceValues) -> Void) throws {
+        for var url in urls {
+            var values = URLResourceValues()
+            change(&values)
+            try url.setResourceValues(values)
+        }
+    }
+
+    @objc private func applyPressed() {
+        _ = applyChanges()
     }
 
     @objc private func okPressed() {
-        if let single, let field = nameField, field.isEditable {
-            let typed = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !typed.isEmpty && typed != originalName {
-                guard let renamed = FileOperationService.shared.rename(single, to: typed, window: window) else {
-                    return
-                }
-                urls = [renamed]
-                originalName = renamed.lastPathComponent
-            }
-        }
+        guard applyChanges() else { return }
         window?.close()
     }
 

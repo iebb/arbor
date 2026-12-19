@@ -592,3 +592,14 @@
 "caption.restore" = "向下还原";
 "caption.close" = "关闭";
 "viewMode.details" = "详细信息";
+
+/* Properties, Delete and archive passwords */
+"Are you sure you want to move “%@” to the Trash?" = "确实要将“%@”移到废纸篓吗?";
+"Are you sure you want to move these %lld standard folders to the Trash?" = "确实要将这 %lld 个标准文件夹移到废纸篓吗?";
+"Are you sure you want to permanently delete these %lld standard folders?" = "确实要永久删除这 %lld 个标准文件夹吗?";
+"“%@” is a standard folder that macOS and your apps use." = "“%@”是 macOS 和你的应用使用的标准文件夹。";
+"Move to Trash" = "移到废纸篓";
+"The password is incorrect." = "密码不正确。";
+"The password is incorrect. Try again." = "密码不正确。请再试一次。";
+"This archive is password-protected." = "此压缩文件受密码保护。";
+"This ZIP file uses encryption or compression that macOS can't open. Install 7-Zip to open it." = "此 ZIP 文件使用了 macOS 无法打开的加密或压缩方式。请安装 7-Zip 来打开它。";

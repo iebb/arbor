@@ -591,3 +591,14 @@
 "caption.restore" = "Omlaag herstellen";
 "caption.close" = "Sluiten";
 "viewMode.details" = "Details";
+
+/* Properties, Delete and archive passwords */
+"Are you sure you want to move “%@” to the Trash?" = "Weet u zeker dat u “%@” naar de prullenmand wilt verplaatsen?";
+"Are you sure you want to move these %lld standard folders to the Trash?" = "Weet u zeker dat u deze %lld standaardmappen naar de prullenmand wilt verplaatsen?";
+"Are you sure you want to permanently delete these %lld standard folders?" = "Weet u zeker dat u deze %lld standaardmappen definitief wilt verwijderen?";
+"“%@” is a standard folder that macOS and your apps use." = "“%@” is een standaardmap die macOS en uw apps gebruiken.";
+"Move to Trash" = "Verplaats naar prullenmand";
+"The password is incorrect." = "Het wachtwoord is onjuist.";
+"The password is incorrect. Try again." = "Het wachtwoord is onjuist. Probeer het opnieuw.";
+"This archive is password-protected." = "Dit archief is met een wachtwoord beveiligd.";
+"This ZIP file uses encryption or compression that macOS can't open. Install 7-Zip to open it." = "Dit ZIP-bestand gebruikt versleuteling of compressie die macOS niet kan openen. Installeer 7-Zip om het te openen.";

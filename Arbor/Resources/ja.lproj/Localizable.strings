@@ -592,3 +592,14 @@
 "caption.restore" = "元に戻す (縮小)";
 "caption.close" = "閉じる";
 "viewMode.details" = "詳細";
+
+/* Properties, Delete and archive passwords */
+"Are you sure you want to move “%@” to the Trash?" = "“%@” をゴミ箱に移動してもよろしいですか?";
+"Are you sure you want to move these %lld standard folders to the Trash?" = "これらの %lld 個の標準フォルダーをゴミ箱に移動してもよろしいですか?";
+"Are you sure you want to permanently delete these %lld standard folders?" = "これらの %lld 個の標準フォルダーを完全に削除してもよろしいですか?";
+"“%@” is a standard folder that macOS and your apps use." = "“%@” は macOS やアプリが使う標準フォルダーです。";
+"Move to Trash" = "ゴミ箱に移動";
+"The password is incorrect." = "パスワードが正しくありません。";
+"The password is incorrect. Try again." = "パスワードが正しくありません。もう一度入力してください。";
+"This archive is password-protected." = "このアーカイブはパスワードで保護されています。";
+"This ZIP file uses encryption or compression that macOS can't open. Install 7-Zip to open it." = "この ZIP ファイルは macOS で開けない暗号化または圧縮方式を使っています。開くには 7-Zip をインストールしてください。";

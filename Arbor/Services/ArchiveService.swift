@@ -159,8 +159,10 @@ enum ArchiveError: LocalizedError {
     case passwordUnsupported
     /// Split volumes were asked for a format (or engine) that can't split.
     case splitUnsupported
-    /// zip/tar/7z failed; `message` is what it printed.
-    case toolFailed(message: String)
+    /// zip/tar/7z failed; `message` is what it printed, `status` its exit code.
+    case toolFailed(message: String, status: Int32 = 1)
+    /// The entry is encrypted and no password, or a wrong one (`wrong`), was given.
+    case passwordRequired(wrong: Bool)
 
     var errorDescription: String? {
         switch self {
@@ -168,7 +170,9 @@ enum ArchiveError: LocalizedError {
             return String(localized: "This archive format can't be password-protected. Choose ZIP, or install 7-Zip to protect 7z archives.")
         case .splitUnsupported:
             return String(localized: "This archive format can't be split into volumes.")
-        case .toolFailed(let message):
+        case .passwordRequired(let wrong):
+            return wrong ? String(localized: "The password is incorrect.") : String(localized: "This archive is password-protected.")
+        case .toolFailed(let message, _):
             return message.isEmpty ? String(localized: "The archive tool reported an error.") : message
         case .destinationExists(let url):
             return String(localized: "“\(url.lastPathComponent)” already exists.")
@@ -489,7 +493,8 @@ enum ArchiveService {
         let staging = try makeStagingFolder(in: baseDir)
         do {
             let isFolder = parseEntryFolderFlag(archive: archive, innerPath: innerPath)
-            try extractEntry(format: format, archive: source, innerPath: innerPath, isDirectory: isFolder, into: staging)
+            try extractEntry(format: format, archive: source, innerPath: innerPath, isDirectory: isFolder, into: staging,
+                             password: ArchivePasswords.password(for: archive))
             let item = staging.appendingPathComponent(innerPath)
             guard FileManager.default.fileExists(atPath: item.path) else { throw CocoaError(.fileNoSuchFile) }
             return (staging, item)
@@ -506,7 +511,8 @@ enum ArchiveService {
         let workDir = previewFolder.appendingPathComponent(stableName(for: archive), isDirectory: true)
         try fm.createDirectory(at: workDir, withIntermediateDirectories: true)
         let isFolder = parseEntryFolderFlag(archive: archive, innerPath: innerPath)
-        try extractEntry(format: format, archive: try singleFile(for: archive), innerPath: innerPath, isDirectory: isFolder, into: workDir)
+        try extractEntry(format: format, archive: try singleFile(for: archive), innerPath: innerPath, isDirectory: isFolder, into: workDir,
+                         password: ArchivePasswords.password(for: archive))
         return workDir.appendingPathComponent(innerPath)
     }
 
@@ -517,6 +523,7 @@ enum ArchiveService {
     }
 
     static func removePreviewFiles() {
+        ArchivePasswords.forgetAll()
         try? FileManager.default.removeItem(at: previewFolder)
         joinedLock.withLock { joined.removeAll() }
     }
@@ -644,21 +651,62 @@ enum ArchiveService {
 
     /// Entry names come from the archive, so they're passed so that no tool reads one as an option
     /// or a wildcard (an entry named "-o/elsewhere" must not change where 7z extracts to).
-    private static func extractEntry(format: ArchiveFormat, archive: URL, innerPath: String, isDirectory: Bool = false, into target: URL) throws {
-        switch format {
-        case .zip:
-            // A folder is everything below it (ZIPs often have no entry for the folder itself).
-            let pattern = isDirectory ? unzipPattern(innerPath) + "/*" : unzipPattern(innerPath)
-            try run("/usr/bin/unzip", ["-qq", "-o", archive.path, pattern, "-d", target.path])
-        case .sevenZip:
-            if let bin = sevenZipExecutablePath() {
-                try run(bin, ["x", "-y", "-p", "-o\(target.path)", "--", archive.path, innerPath])
-            } else {
+    /// `password`: what the user gave for this archive, if anything. An encrypted entry without the
+    /// right one throws `ArchiveError.passwordRequired`, so the caller can ask and try again.
+    private static func extractEntry(format: ArchiveFormat, archive: URL, innerPath: String, isDirectory: Bool = false, into target: URL, password: String? = nil) throws {
+        let sevenZip = sevenZipExecutablePath()
+        let password = password ?? ""
+        func with7z(_ bin: String) throws {
+            // 7-Zip extracts a folder entry with everything below it. An empty -p keeps it from waiting for input.
+            try run(bin, ["x", "-y", "-p\(password)", "-o\(target.path)", "--", archive.path, innerPath])
+        }
+        do {
+            switch format {
+            case .zip:
+                if !password.isEmpty, let sevenZip {
+                    // macOS's unzip can't decrypt AES-256 ZIPs (which Arbor makes when 7-Zip is installed).
+                    try with7z(sevenZip)
+                    return
+                }
+                // A folder is everything below it (ZIPs often have no entry for the folder itself).
+                let pattern = isDirectory ? unzipPattern(innerPath) + "/*" : unzipPattern(innerPath)
+                var args = ["-qq", "-o"]
+                if !password.isEmpty { args += ["-P", password] }
+                args += [archive.path, pattern, "-d", target.path]
+                do {
+                    try run("/usr/bin/unzip", args)
+                } catch ArchiveError.toolFailed(_, let status) where status == unzipUnsupported {
+                    // AES encryption or a compression method macOS's unzip lacks.
+                    guard let sevenZip else {
+                        throw ArchiveError.toolFailed(message: String(localized: "This ZIP file uses encryption or compression that macOS can't open. Install 7-Zip to open it."), status: status)
+                    }
+                    try with7z(sevenZip)
+                }
+            case .sevenZip:
+                if let sevenZip {
+                    try with7z(sevenZip)
+                } else {
+                    try run("/usr/bin/tar", ["-xf", archive.path, "-C", target.path, "--", innerPath])
+                }
+            case .tar, .tarGz, .tarBz2, .tarXz:
                 try run("/usr/bin/tar", ["-xf", archive.path, "-C", target.path, "--", innerPath])
             }
-        case .tar, .tarGz, .tarBz2, .tarXz:
-            try run("/usr/bin/tar", ["-xf", archive.path, "-C", target.path, "--", innerPath])
+        } catch ArchiveError.toolFailed(let message, let status) {
+            if let problem = passwordProblem(status: status, message: message, hadPassword: !password.isEmpty) { throw problem }
+            throw ArchiveError.toolFailed(message: message, status: status)
         }
+    }
+
+    /// unzip's exit code for "unsupported compression method or encryption" (AES ZIPs among them).
+    private static let unzipUnsupported: Int32 = 81
+
+    /// Whether a failed unzip or 7z run means the password is missing or wrong. unzip says so only through
+    /// its exit code (82, or 5 with "unable to get password"); 7-Zip says "Wrong password".
+    static func passwordProblem(status: Int32, message: String, hadPassword: Bool) -> ArchiveError? {
+        let text = message.lowercased()
+        let markers = ["unable to get password", "wrong password", "can not open encrypted", "incorrect password"]
+        guard status == 82 || markers.contains(where: text.contains) else { return nil }
+        return .passwordRequired(wrong: hadPassword)
     }
 
     /// Whether `innerPath` is a folder in the archive, from the cached listing (an entry ends in "/"
@@ -909,7 +957,7 @@ enum ArchiveService {
         if cancellation?.isCancelled == true { throw CocoaError(.userCancelled) }
         guard process.terminationStatus == 0 else {
             let message = (try? String(contentsOf: errorLog, encoding: .utf8)) ?? ""
-            throw ArchiveError.toolFailed(message: toolMessage(message))
+            throw ArchiveError.toolFailed(message: toolMessage(message), status: process.terminationStatus)
         }
         return output
     }
@@ -986,5 +1034,28 @@ enum StagingRegistry {
                 try? FileManager.default.removeItem(atPath: path)
             }
         }
+    }
+}
+
+/// Passwords typed for archives this session, so opening, previewing or dragging out several entries
+/// asks once per archive. Kept in memory only; never written anywhere.
+enum ArchivePasswords {
+    private static let lock = NSLock()
+    private static var byArchive: [String: String] = [:]
+
+    static func password(for archive: URL) -> String? {
+        lock.withLock { byArchive[archive.lexicalPathKey] }
+    }
+
+    static func remember(_ password: String, for archive: URL) {
+        lock.withLock { byArchive[archive.lexicalPathKey] = password }
+    }
+
+    static func forget(_ archive: URL) {
+        lock.withLock { byArchive[archive.lexicalPathKey] = nil }
+    }
+
+    static func forgetAll() {
+        lock.withLock { byArchive.removeAll() }
     }
 }

@@ -192,7 +192,7 @@ final class DataSafetyTests: XCTestCase {
         // tar fails on a source that doesn't exist; its message reaches the error.
         let options = ArchiveCompressionOptions(archiveName: "out.tar.gz", destinationFolder: root, format: .tarGz)
         XCTAssertThrowsError(try ArchiveService.compress([url("a.txt"), url("missing.txt")], options: options)) { error in
-            guard case ArchiveError.toolFailed(let message) = error else { return XCTFail("\(error)") }
+            guard case ArchiveError.toolFailed(let message, _) = error else { return XCTFail("\(error)") }
             XCTAssertTrue(message.contains("missing.txt"), message)
         }
         XCTAssertEqual(try fm.contentsOfDirectory(atPath: root.path), ["a.txt"], "no half-written archive or staging folder")

@@ -591,3 +591,14 @@
 "caption.restore" = "คืนค่าลง";
 "caption.close" = "ปิด";
 "viewMode.details" = "รายละเอียด";
+
+/* Properties, Delete and archive passwords */
+"Are you sure you want to move “%@” to the Trash?" = "คุณแน่ใจหรือไม่ว่าต้องการย้าย “%@” ไปที่ถังขยะ";
+"Are you sure you want to move these %lld standard folders to the Trash?" = "คุณแน่ใจหรือไม่ว่าต้องการย้ายโฟลเดอร์มาตรฐาน %lld รายการนี้ไปที่ถังขยะ";
+"Are you sure you want to permanently delete these %lld standard folders?" = "คุณแน่ใจหรือไม่ว่าต้องการลบโฟลเดอร์มาตรฐาน %lld รายการนี้อย่างถาวร";
+"“%@” is a standard folder that macOS and your apps use." = "“%@” เป็นโฟลเดอร์มาตรฐานที่ macOS และแอปของคุณใช้";
+"Move to Trash" = "ย้ายไปที่ถังขยะ";
+"The password is incorrect." = "รหัสผ่านไม่ถูกต้อง";
+"The password is incorrect. Try again." = "รหัสผ่านไม่ถูกต้อง ลองอีกครั้ง";
+"This archive is password-protected." = "ไฟล์บีบอัดนี้ป้องกันด้วยรหัสผ่าน";
+"This ZIP file uses encryption or compression that macOS can't open. Install 7-Zip to open it." = "ไฟล์ ZIP นี้ใช้การเข้ารหัสหรือการบีบอัดที่ macOS เปิดไม่ได้ ติดตั้ง 7-Zip เพื่อเปิด";

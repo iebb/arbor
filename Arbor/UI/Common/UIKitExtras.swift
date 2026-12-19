@@ -350,7 +350,9 @@ enum DragDrop {
     private static let protectedFolderKeys: Set<String> = {
         let home = FileManager.default.realHomeDirectory
         return Set(["Desktop", "Documents", "Downloads", "Pictures", "Music", "Movies", "Library", "Public", "Applications"]
-            .map { home.appendingPathComponent($0).lexicalPathKey } + ["/Applications", "/Library", "/System", "/Users"])
+            .map { home.appendingPathComponent($0).lexicalPathKey }
+            + [home.appendingPathComponent("Library/Mobile Documents/com~apple~CloudDocs").lexicalPathKey]  // iCloud Drive
+            + ["/Applications", "/Library", "/System", "/Users"])
     }()
 
     /// The answer for one drag over one folder is worked out once: AppKit asks again on every mouse
@@ -422,7 +424,10 @@ final class ArchiveEntryPromiseProvider: NSFilePromiseProvider, NSFilePromisePro
     func filePromiseProvider(_ filePromiseProvider: NSFilePromiseProvider, writePromiseTo url: URL, completionHandler: @escaping (Error?) -> Void) {
         let fm = FileManager.default
         do {
-            let staged = try ArchiveService.extractEntryToStaging(archive: archive, innerPath: innerPath, in: url.deletingLastPathComponent())
+            // An encrypted entry asks for the archive's password (once per archive).
+            let staged = try FileOperationService.extractingWithPassword(archive: archive) {
+                try ArchiveService.extractEntryToStaging(archive: archive, innerPath: innerPath, in: url.deletingLastPathComponent())
+            }
             defer { try? fm.removeItem(at: staged.staging) }
             try fm.moveItem(at: staged.item, to: url)  // fails rather than replacing anything
             completionHandler(nil)

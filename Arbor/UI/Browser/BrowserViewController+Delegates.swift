@@ -521,8 +521,11 @@ extension BrowserViewController: QLPreviewPanelDataSource, QLPreviewPanelDelegat
         DispatchQueue.global(qos: .userInitiated).async { [weak self, weak panel] in
             var extracted: [URL] = []
             for entry in archiveEntries {
+                // An encrypted entry asks for the archive's password once (and remembers it).
                 if let parsed = ArchiveService.parseEntryURL(entry.url),
-                   let temp = try? ArchiveService.extractSingleEntry(archive: parsed.archive, innerPath: parsed.innerPath) {
+                   let temp = try? FileOperationService.extractingWithPassword(archive: parsed.archive, work: {
+                       try ArchiveService.extractSingleEntry(archive: parsed.archive, innerPath: parsed.innerPath)
+                   }) {
                     extracted.append(temp)
                 }
             }

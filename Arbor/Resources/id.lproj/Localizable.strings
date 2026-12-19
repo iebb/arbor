@@ -591,3 +591,14 @@
 "caption.restore" = "Pulihkan Bawah";
 "caption.close" = "Tutup";
 "viewMode.details" = "Detail";
+
+/* Properties, Delete and archive passwords */
+"Are you sure you want to move “%@” to the Trash?" = "Yakin ingin memindahkan “%@” ke Tong Sampah?";
+"Are you sure you want to move these %lld standard folders to the Trash?" = "Yakin ingin memindahkan %lld folder standar ini ke Tong Sampah?";
+"Are you sure you want to permanently delete these %lld standard folders?" = "Yakin ingin menghapus %lld folder standar ini secara permanen?";
+"“%@” is a standard folder that macOS and your apps use." = "“%@” adalah folder standar yang digunakan macOS dan aplikasi Anda.";
+"Move to Trash" = "Pindahkan ke Tong Sampah";
+"The password is incorrect." = "Kata sandi salah.";
+"The password is incorrect. Try again." = "Kata sandi salah. Coba lagi.";
+"This archive is password-protected." = "Arsip ini dilindungi kata sandi.";
+"This ZIP file uses encryption or compression that macOS can't open. Install 7-Zip to open it." = "File ZIP ini menggunakan enkripsi atau kompresi yang tidak dapat dibuka macOS. Instal 7-Zip untuk membukanya.";

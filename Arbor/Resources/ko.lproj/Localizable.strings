@@ -591,3 +591,14 @@
 "caption.restore" = "이전 크기로 복원";
 "caption.close" = "닫기";
 "viewMode.details" = "자세히";
+
+/* Properties, Delete and archive passwords */
+"Are you sure you want to move “%@” to the Trash?" = "‘%@’을(를) 휴지통으로 이동하시겠습니까?";
+"Are you sure you want to move these %lld standard folders to the Trash?" = "표준 폴더 %lld개를 휴지통으로 이동하시겠습니까?";
+"Are you sure you want to permanently delete these %lld standard folders?" = "표준 폴더 %lld개를 영구적으로 삭제하시겠습니까?";
+"“%@” is a standard folder that macOS and your apps use." = "‘%@’은(는) macOS와 앱에서 사용하는 표준 폴더입니다.";
+"Move to Trash" = "휴지통으로 이동";
+"The password is incorrect." = "암호가 올바르지 않습니다.";
+"The password is incorrect. Try again." = "암호가 올바르지 않습니다. 다시 시도하세요.";
+"This archive is password-protected." = "이 압축 파일은 암호로 보호되어 있습니다.";
+"This ZIP file uses encryption or compression that macOS can't open. Install 7-Zip to open it." = "이 ZIP 파일은 macOS에서 열 수 없는 암호화 또는 압축 방식을 사용합니다. 열려면 7-Zip을 설치하세요.";

@@ -591,3 +591,14 @@
 "caption.restore" = "Khôi phục xuống";
 "caption.close" = "Đóng";
 "viewMode.details" = "Chi tiết";
+
+/* Properties, Delete and archive passwords */
+"Are you sure you want to move “%@” to the Trash?" = "Bạn có chắc chắn muốn chuyển “%@” vào Thùng rác không?";
+"Are you sure you want to move these %lld standard folders to the Trash?" = "Bạn có chắc chắn muốn chuyển %lld thư mục tiêu chuẩn này vào Thùng rác không?";
+"Are you sure you want to permanently delete these %lld standard folders?" = "Bạn có chắc chắn muốn xóa vĩnh viễn %lld thư mục tiêu chuẩn này không?";
+"“%@” is a standard folder that macOS and your apps use." = "“%@” là thư mục tiêu chuẩn mà macOS và các ứng dụng của bạn sử dụng.";
+"Move to Trash" = "Chuyển vào Thùng rác";
+"The password is incorrect." = "Mật khẩu không đúng.";
+"The password is incorrect. Try again." = "Mật khẩu không đúng. Hãy thử lại.";
+"This archive is password-protected." = "Tệp nén này được bảo vệ bằng mật khẩu.";
+"This ZIP file uses encryption or compression that macOS can't open. Install 7-Zip to open it." = "Tệp ZIP này dùng kiểu mã hóa hoặc nén mà macOS không mở được. Hãy cài 7-Zip để mở.";

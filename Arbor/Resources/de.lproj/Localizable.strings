@@ -591,3 +591,14 @@
 "caption.restore" = "Verkleinern";
 "caption.close" = "Schließen";
 "viewMode.details" = "Details";
+
+/* Properties, Delete and archive passwords */
+"Are you sure you want to move “%@” to the Trash?" = "Möchten Sie „%@“ wirklich in den Papierkorb legen?";
+"Are you sure you want to move these %lld standard folders to the Trash?" = "Möchten Sie diese %lld Standardordner wirklich in den Papierkorb legen?";
+"Are you sure you want to permanently delete these %lld standard folders?" = "Möchten Sie diese %lld Standardordner wirklich endgültig löschen?";
+"“%@” is a standard folder that macOS and your apps use." = "„%@“ ist ein Standardordner, den macOS und Ihre Apps verwenden.";
+"Move to Trash" = "In den Papierkorb legen";
+"The password is incorrect." = "Das Kennwort ist falsch.";
+"The password is incorrect. Try again." = "Das Kennwort ist falsch. Versuchen Sie es erneut.";
+"This archive is password-protected." = "Dieses Archiv ist kennwortgeschützt.";
+"This ZIP file uses encryption or compression that macOS can't open. Install 7-Zip to open it." = "Diese ZIP-Datei verwendet eine Verschlüsselung oder Komprimierung, die macOS nicht öffnen kann. Installieren Sie 7-Zip, um sie zu öffnen.";

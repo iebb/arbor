@@ -198,16 +198,17 @@ extension BrowserViewController: NSMenuItemValidation {
             } else {
                 let window = view.window
                 let name = items[0].name
-                Task.detached(priority: .userInitiated) {
-                    do {
-                        let extracted = try ArchiveService.extractSingleEntry(archive: parsed.archive, innerPath: parsed.innerPath)
-                        await MainActor.run { _ = NSWorkspace.shared.open(extracted) }
-                    } catch {
+                FileOperationService.shared.withArchivePassword(archive: parsed.archive, work: {
+                    try ArchiveService.extractSingleEntry(archive: parsed.archive, innerPath: parsed.innerPath)
+                }) { result in
+                    switch result {
+                    case .success(let extracted):
+                        _ = NSWorkspace.shared.open(extracted)
+                    case .failure(let error):
+                        guard (error as? CocoaError)?.code != .userCancelled else { return }
                         let reason = (error as? ArchiveError)?.errorDescription
-                        await MainActor.run {
-                            FileOperationService.shared.showAlert(
-                                message: String(localized: "Arbor couldn't extract “\(name)”."), info: reason, window: window)
-                        }
+                        FileOperationService.shared.showAlert(
+                            message: String(localized: "Arbor couldn't extract “\(name)”."), info: reason, window: window)
                     }
                 }
             }
@@ -385,6 +386,7 @@ extension BrowserViewController: NSMenuItemValidation {
             deletePermanently(sender)
             return
         }
+        guard proceedWithDelete(urls, sender: sender, permanently: false) else { return }
         selectNeighbor(afterRemoving: urls)
         FileOperationService.shared.trash(urls, window: view.window)
     }
@@ -392,8 +394,49 @@ extension BrowserViewController: NSMenuItemValidation {
     @objc func deletePermanently(_ sender: Any?) {
         let urls = targetURLs(sender).filter { isRemovable($0) }
         guard !urls.isEmpty else { return }
+        guard proceedWithDelete(urls, sender: sender, permanently: true) else { return }
         selectNeighbor(afterRemoving: urls)
         FileOperationService.shared.deletePermanently(urls, window: view.window)
+    }
+
+    /// Delete on a pinned Quick access folder in the tree unpins it, as in Explorer; the folder itself
+    /// stays. Deleting a standard folder (Documents, Desktop, Applications…) asks first.
+    private func proceedWithDelete(_ urls: [URL], sender: Any?, permanently: Bool) -> Bool {
+        // Same rule as `targetURLs`: a context-menu item names its targets; otherwise a focused tree does.
+        let fromMenu = (sender as? NSMenuItem)?.representedObject is [URL]
+        let fromTree = !fromMenu && navigationPane.hasFocus
+        switch DeletePlan.decide(urls: urls, treeNodeKind: fromTree ? navigationPane.selectedNode?.kind : nil, isProtected: DragDrop.isProtected) {
+        case .unpin(let folder):
+            Preferences.shared.unpin(folder)
+            return false
+        case .confirm(let protected):
+            return confirmDeletingStandardFolders(protected, permanently: permanently)
+        case .proceed:
+            return true
+        }
+    }
+
+    private func confirmDeletingStandardFolders(_ folders: [URL], permanently: Bool) -> Bool {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        if folders.count == 1 {
+            let name = Location.displayName(of: folders[0])
+            alert.messageText = permanently
+                ? String(localized: "Are you sure you want to permanently delete “\(name)”?")
+                : String(localized: "Are you sure you want to move “\(name)” to the Trash?")
+            alert.informativeText = String(localized: "“\(name)” is a standard folder that macOS and your apps use.")
+        } else {
+            alert.messageText = permanently
+                ? String(localized: "Are you sure you want to permanently delete these \(folders.count) standard folders?")
+                : String(localized: "Are you sure you want to move these \(folders.count) standard folders to the Trash?")
+            alert.informativeText = folders.map { Location.displayName(of: $0) }.joined(separator: ", ")
+        }
+        alert.addButton(withTitle: permanently ? String(localized: "Delete") : String(localized: "Move to Trash"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
+        // Cancel is the default, so a stray Return keeps the folder.
+        alert.buttons[0].keyEquivalent = ""
+        alert.buttons[1].keyEquivalent = "\r"
+        return alert.runModal() == .alertFirstButtonReturn
     }
 
     /// After deleting, Explorer selects the next item so you can keep going with the keyboard.

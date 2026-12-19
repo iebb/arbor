@@ -591,3 +591,14 @@
 "caption.restore" = "Återställ nedåt";
 "caption.close" = "Stäng";
 "viewMode.details" = "Detaljerad lista";
+
+/* Properties, Delete and archive passwords */
+"Are you sure you want to move “%@” to the Trash?" = "Vill du flytta ”%@” till papperskorgen?";
+"Are you sure you want to move these %lld standard folders to the Trash?" = "Vill du flytta dessa %lld standardmappar till papperskorgen?";
+"Are you sure you want to permanently delete these %lld standard folders?" = "Vill du ta bort dessa %lld standardmappar permanent?";
+"“%@” is a standard folder that macOS and your apps use." = "”%@” är en standardmapp som macOS och dina appar använder.";
+"Move to Trash" = "Flytta till papperskorgen";
+"The password is incorrect." = "Lösenordet är fel.";
+"The password is incorrect. Try again." = "Lösenordet är fel. Försök igen.";
+"This archive is password-protected." = "Arkivet är lösenordsskyddat.";
+"This ZIP file uses encryption or compression that macOS can't open. Install 7-Zip to open it." = "Den här ZIP-filen använder kryptering eller komprimering som macOS inte kan öppna. Installera 7-Zip för att öppna den.";

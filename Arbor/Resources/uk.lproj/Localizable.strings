@@ -591,3 +591,14 @@
 "caption.restore" = "Відновити вниз";
 "caption.close" = "Закрити";
 "viewMode.details" = "Таблиця";
+
+/* Properties, Delete and archive passwords */
+"Are you sure you want to move “%@” to the Trash?" = "Справді перемістити «%@» у Кошик?";
+"Are you sure you want to move these %lld standard folders to the Trash?" = "Справді перемістити ці стандартні папки (%lld) у Кошик?";
+"Are you sure you want to permanently delete these %lld standard folders?" = "Справді остаточно видалити ці стандартні папки (%lld)?";
+"“%@” is a standard folder that macOS and your apps use." = "«%@» — стандартна папка, яку використовують macOS і ваші програми.";
+"Move to Trash" = "Перемістити в Кошик";
+"The password is incorrect." = "Неправильний пароль.";
+"The password is incorrect. Try again." = "Неправильний пароль. Спробуйте ще раз.";
+"This archive is password-protected." = "Цей архів захищено паролем.";
+"This ZIP file uses encryption or compression that macOS can't open. Install 7-Zip to open it." = "Цей ZIP-файл використовує шифрування або стиснення, яке macOS не може відкрити. Установіть 7-Zip, щоб відкрити його.";
