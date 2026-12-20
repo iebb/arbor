@@ -179,6 +179,7 @@ enum OpenWithService {
         NSWorkspace.shared.setDefaultApplication(at: app, toOpen: type) { error in
             DispatchQueue.main.async {
                 if error == nil { records.recordOriginalIfNeeded(type: type.identifier, original: original) }
+                TypeCache.clear()
                 completion(error)
             }
         }
@@ -200,6 +201,7 @@ enum OpenWithService {
         NSWorkspace.shared.setDefaultApplication(at: original, toOpen: type) { error in
             DispatchQueue.main.async {
                 if error == nil { records.clear(type: type.identifier) }
+                TypeCache.clear()
                 completion(error)
             }
         }

@@ -20,7 +20,7 @@ adding or removing a source file**, or the new file won't compile.
 
 ```bash
 make run        # xcodegen + Debug build + open
-make test       # unit tests (ArborTests, 133 tests in ArborTests/)
+make test       # unit tests (ArborTests, 135 tests in ArborTests/)
 xcodebuild -project Arbor.xcodeproj -scheme "Arbor App Store" -configuration Release build
 build/DerivedData/Build/Products/Debug/Arbor.app/Contents/MacOS/Arbor /some/folder   # open at a folder
 ```
@@ -128,7 +128,12 @@ packaging/        homebrew/arbor.rb (cask template)
   - Code that runs per selected item or per redraw (command validation, menus, `isTrashFolder`,
     `isVolumeRoot`) must not touch the disk: use `lexicalPathKey`, the cached home/Trash paths,
     `VolumeService.isMountPoint` and `knownItem(for:)` (the loaded `FileItem`) instead of `pathKey` or
-    `FileItem(url:)`.
+    `FileItem(url:)`. `pathKey` stats the disk; `FileItem`'s `==`/`hash`, the presenters' row matching
+    (`rowKey` / `pathKeys` / `matcher(for:)`) and `IconCache` keys are lexical.
+  - A folder listing fetches only cheap resource keys. The type and its description come from
+    `TypeCache` (asked once per extension, cleared on activation and default-app changes), Finder tags
+    in a second pass after the folder is shown (`DirectoryLoader.tags(of:)`), and the sort runs in the
+    load task. Cells make their checkbox with `NSButton.cellCheckBox()` (no size-to-fit per cell).
   - Watcher events and folder-change notifications go through `refreshContents()`, which runs at most one
     load at a time plus one queued follow-up. A preference change reloads only when `listingSignature`
     (what decides which files are listed) changed; otherwise it re-presents the items it has.

@@ -176,7 +176,7 @@ final class IconGridViewController: NSViewController, ItemPresenter, NSCollectio
             return
         }
         deferredShow = nil
-        let previouslySelected = Set(selectedItems.map(\.url.pathKey))
+        let previouslySelected = Set(selectedItems.map(rowKey))
         if scrollToTop || newContext.groupBy != context.groupBy {
             collapsedGroups = []
         }
@@ -188,7 +188,7 @@ final class IconGridViewController: NSViewController, ItemPresenter, NSCollectio
         context = newContext
         if compactChanged || groupingChanged { apply(mode) }
         collectionView.reloadData()
-        let paths = items.indices.filter { previouslySelected.contains(items[$0].url.pathKey) }.map { path($0) }
+        let paths = previouslySelected.isEmpty ? [] : items.indices.filter { previouslySelected.contains(rowKey(items[$0])) }.map { path($0) }
         collectionView.selectionIndexPaths = Set(paths)
         if scrollToTop { collectionView.scroll(.zero) }
     }
@@ -224,10 +224,10 @@ final class IconGridViewController: NSViewController, ItemPresenter, NSCollectio
     }
 
     private func reloadGroupsPreservingSelection() {
-        let previouslySelected = Set(selectedItems.map(\.url.pathKey))
+        let previouslySelected = Set(selectedItems.map(rowKey))
         rebuildVisibleSections()
         collectionView.reloadData()
-        let paths = items.indices.filter { previouslySelected.contains(items[$0].url.pathKey) }.map { path($0) }
+        let paths = previouslySelected.isEmpty ? [] : items.indices.filter { previouslySelected.contains(rowKey(items[$0])) }.map { path($0) }
         collectionView.selectionIndexPaths = Set(paths)
         delegate?.presenterSelectionDidChange(self)
     }
@@ -236,7 +236,7 @@ final class IconGridViewController: NSViewController, ItemPresenter, NSCollectio
         guard isGrouped, !collapsedGroups.isEmpty else { return }
         var changed = false
         for group in groups where collapsedGroups.contains(group.title) {
-            if group.items.contains(where: { keys.contains($0.url.pathKey) }) {
+            if group.items.contains(where: { keys.contains(rowKey($0)) }) {
                 collapsedGroups.remove(group.title)
                 changed = true
             }
@@ -321,7 +321,7 @@ final class IconGridViewController: NSViewController, ItemPresenter, NSCollectio
         guard renamingURL == nil else { return }  // changing selection would end the edit
         let keys = pathKeys(urls)
         expandGroupsContaining(keys)
-        let paths = Set(items.indices.filter { keys.contains(items[$0].url.pathKey) }.map { path($0) })
+        let paths = Set(items.indices.filter { keys.contains(rowKey(items[$0])) }.map { path($0) })
         collectionView.selectionIndexPaths = paths
         if scroll, let first = paths.min() { collectionView.scrollToItems(at: [first], scrollPosition: .nearestHorizontalEdge) }
         delegate?.presenterSelectionDidChange(self)
@@ -390,8 +390,8 @@ final class IconGridViewController: NSViewController, ItemPresenter, NSCollectio
     // MARK: Rename
 
     func beginRename(_ url: URL) {
-        expandGroupsContaining([url.pathKey])
-        guard let index = items.firstIndex(where: { $0.url.isSameItem(as: url) }) else { return }
+        expandGroupsContaining(pathKeys([url]))
+        guard let index = items.firstIndex(where: matcher(for: url)) else { return }
         let target = path(index)
         collectionView.selectionIndexPaths = [target]
         collectionView.scrollToItems(at: [target], scrollPosition: .nearestHorizontalEdge)
@@ -426,7 +426,7 @@ final class IconGridViewController: NSViewController, ItemPresenter, NSCollectio
         guard let field = notification.object as? NSTextField, let url = renamingURL else { return }
         renamingURL = nil
         (field.superview as? IconItemView)?.setEditing(false)
-        guard let item = items.first(where: { $0.url.isSameItem(as: url) }) else { return }
+        guard let item = items.first(where: matcher(for: url)) else { return }
         let original = item.displayName(showExtensions: context.showExtensions)
         let newName = field.stringValue
         if renameCancelled || newName == original || newName.trimmingCharacters(in: .whitespaces).isEmpty {
@@ -495,7 +495,7 @@ final class IconGridViewController: NSViewController, ItemPresenter, NSCollectio
         if IconCache.cachedIcon(for: file.url) == nil {
             let targetURL = file.url
             IconCache.loadIcon(for: targetURL) { [weak view] image in
-                guard let view, !view.hasThumbnail, view.representedURL?.isSameItem(as: targetURL) == true else { return }
+                guard let view, !view.hasThumbnail, view.representedURL?.lexicalPathKey == targetURL.lexicalPathKey else { return }
                 view.imageView.image = image
             }
         }
@@ -528,7 +528,7 @@ final class IconGridViewController: NSViewController, ItemPresenter, NSCollectio
         } else {
             let scale = self.view.window?.backingScaleFactor ?? 2
             view.thumbnailTicket = ThumbnailProvider.shared.requestThumbnail(for: file.url, size: metrics.iconSize, scale: scale, modified: file.modified) { [weak view] image in
-                guard let view, view.representedURL?.isSameItem(as: file.url) == true else { return }
+                guard let view, view.representedURL?.lexicalPathKey == file.url.lexicalPathKey else { return }
                 view.hasThumbnail = true
                 view.imageView.image = image
                 view.badgeView.image = badge
@@ -731,7 +731,7 @@ final class IconItemView: NSView {
     var title = "" { didSet { updateDecorations() } }
     var onToggle: (() -> Void)?
     let toolTipSource = LazyToolTip()
-    let checkBox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
+    let checkBox = NSButton.cellCheckBox()
     /// The app icon drawn on a thumbnail's corner ("Display file icon on thumbnails").
     let badgeView = NSImageView()
     private let tagDotsView = NSImageView()

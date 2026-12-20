@@ -55,8 +55,16 @@ struct FileItem: Hashable {
         self.tags = tags
     }
 
-    static func == (lhs: FileItem, rhs: FileItem) -> Bool { lhs.url.pathKey == rhs.url.pathKey }
-    func hash(into hasher: inout Hasher) { hasher.combine(url.pathKey) }
+    // Lexical keys: Sets and dictionaries of thousands of items must not touch the disk per item.
+    static func == (lhs: FileItem, rhs: FileItem) -> Bool { lhs.url.lexicalPathKey == rhs.url.lexicalPathKey }
+    func hash(into hasher: inout Hasher) { hasher.combine(url.lexicalPathKey) }
+
+    /// The same item with its Finder tags, read after the folder is first shown.
+    func withTags(_ tags: [FinderTag]) -> FileItem {
+        FileItem(url: url, name: name, isDirectory: isDirectory, isPackage: isPackage, isSymbolicLink: isSymbolicLink,
+                 isAlias: isAlias, isHidden: isHidden, size: size, modified: modified, created: created, kind: kind,
+                 contentType: contentType, linkedFolderURL: linkedFolderURL, tags: tags)
+    }
 
     /// Something you can navigate into (folders, volumes, links to folders) — not packages like .app.
     var isFolder: Bool { folderURL != nil }
@@ -88,14 +96,19 @@ struct FileItem: Hashable {
 }
 
 extension FileItem {
+    /// What a folder listing fetches with the names. The type and its description aren't among them:
+    /// fetching them asks Launch Services once per file (10× the time of everything else), so they come
+    /// from `TypeCache`, per extension, and are asked per file only when the extension can't tell.
     static let resourceKeys: [URLResourceKey] = [
         .isDirectoryKey, .isPackageKey, .isSymbolicLinkKey, .isAliasFileKey, .isHiddenKey,
         .fileSizeKey, .contentModificationDateKey, .creationDateKey,
-        .localizedTypeDescriptionKey, .contentTypeKey,
     ]
     private static let resourceKeySet = Set(resourceKeys)
+    private static let typeKeys = TypeCache.typeKeys
 
-    init?(url: URL) {
+    /// `readsTags`: false for a folder listing, which reads the tags in a second pass
+    /// (`FinderTags.tags(for:)` is a disk read per file).
+    init?(url: URL, readsTags: Bool = true) {
         guard let values = try? url.resourceValues(forKeys: FileItem.resourceKeySet) else { return nil }
         let isDirectory = values.isDirectory ?? false
         let isPackage = values.isPackage ?? false
@@ -103,9 +116,19 @@ extension FileItem {
         let isAlias = (values.isAliasFile ?? false) && !isLink
         let linked = (isLink || isAlias) ? FileItem.linkedFolder(for: url, isAlias: isAlias) : nil
         let showsAsFolder = (isDirectory && !isPackage) || linked != nil
+        let type: (kind: String?, contentType: UTType?)
+        if isDirectory, !isPackage, !isLink, !isAlias {
+            type = (nil, .folder)
+        } else if !isDirectory, !isLink, !isAlias, !url.pathExtension.isEmpty {
+            type = TypeCache.type(for: url)
+        } else {
+            let more = try? url.resourceValues(forKeys: FileItem.typeKeys)
+            type = (more?.localizedTypeDescription, more?.contentType)
+        }
+        let path = url.path
         self.init(
             url: url,
-            name: url.pathKey == "/" ? "/" : url.lastPathComponent,
+            name: path == "/" || path.isEmpty ? "/" : url.lastPathComponent,
             isDirectory: isDirectory,
             isPackage: isPackage,
             isSymbolicLink: isLink,
@@ -114,10 +137,10 @@ extension FileItem {
             size: (isDirectory || linked != nil) ? nil : values.fileSize.map(Int64.init),
             modified: values.contentModificationDate,
             created: values.creationDate,
-            kind: showsAsFolder ? String(localized: "File folder") : (values.localizedTypeDescription ?? String(localized: "File")),
-            contentType: values.contentType,
+            kind: showsAsFolder ? String(localized: "File folder") : (type.kind ?? String(localized: "File")),
+            contentType: type.contentType,
             linkedFolderURL: linked,
-            tags: FinderTags.tags(for: url)
+            tags: readsTags ? FinderTags.tags(for: url) : []
         )
     }
 
@@ -134,4 +157,27 @@ extension FileItem {
         // Keep symlink paths as typed (like /tmp); aliases must use their target.
         return isAlias ? resolved.normalizedFolder : url.normalizedFolder
     }
+}
+
+/// The type and its description of plain files, per extension. macOS works both out from the extension
+/// alone, so the first file with an extension is asked and the rest reuse its answer (asking per file
+/// costs a Launch Services lookup each). The description is the one the app that opens the type gives
+/// ("Microsoft Word Document"), so the cache is cleared when Arbor becomes active or changes a default app.
+enum TypeCache {
+    typealias Answer = (kind: String?, contentType: UTType?)
+    private static let lock = NSLock()
+    private static var known: [String: Answer] = [:]
+    static let typeKeys: Set<URLResourceKey> = [.localizedTypeDescriptionKey, .contentTypeKey]
+
+    static func type(for url: URL) -> Answer {
+        let key = url.pathExtension.lowercased()
+        if let cached = lock.withLock({ known[key] }) { return cached }
+        let values = try? url.resourceValues(forKeys: typeKeys)
+        let answer: Answer = (values?.localizedTypeDescription, values?.contentType)
+        // A type macOS doesn't know (a dynamic one) isn't kept: another file may still be special.
+        if answer.contentType.map({ !$0.isDynamic }) == true { lock.withLock { known[key] = answer } }
+        return answer
+    }
+
+    static func clear() { lock.withLock { known.removeAll() } }
 }

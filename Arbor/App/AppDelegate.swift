@@ -60,6 +60,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         }
         NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
             FileClipboard.shared.checkForExternalChanges()
+            TypeCache.clear()  // an app installed meanwhile may describe some types differently
         }
 
         didFinishLaunching = true

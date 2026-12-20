@@ -37,7 +37,8 @@ final class FileClipboard {
     var isCut: Bool { cutChangeCount != nil && cutChangeCount == pasteboard.changeCount }
 
     /// Paths of items waiting to be moved — shown dimmed, like Explorer.
-    var cutPaths: Set<String> { isCut ? Set(fileURLs.map(\.pathKey)) : [] }
+    /// Both spellings of each path, matched lexically against listed items (`isDimmed`).
+    var cutPaths: Set<String> { isCut ? Set(fileURLs.flatMap { [$0.lexicalPathKey, $0.pathKey] }) : [] }
 
     /// After a cut is pasted, Explorer empties the clipboard.
     func clearAfterMove() {

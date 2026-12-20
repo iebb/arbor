@@ -83,4 +83,44 @@ final class PerformanceTests: XCTestCase {
         // A Trash folder that doesn't exist counts as empty.
         XCTAssertTrue(TrashService.isEmptyFolder(root.appendingPathComponent("missing")))
     }
+
+    // MARK: Opening a big folder
+
+    func testTypesFromTheExtensionMatchWhatMacOSSaysPerFile() throws {
+        let names = ["a.txt", "b.JPG", "c.pdf", "d.png", "e.md", "f.swift", "g.docx", "h.zip", "i.html", "j.json",
+                     "k.mp4", "l.mov", "m.heic", "n.csv", "o.tar.gz", "noext", "p.unknownext123"]
+        for name in names { try Data("x".utf8).write(to: root.appendingPathComponent(name)) }
+        for name in names {
+            let url = root.appendingPathComponent(name)
+            let item = try XCTUnwrap(FileItem(url: url))
+            let values = try url.resourceValues(forKeys: [.localizedTypeDescriptionKey, .contentTypeKey])
+            XCTAssertEqual(item.kind, values.localizedTypeDescription, name)
+            XCTAssertEqual(item.contentType, values.contentType, name)
+        }
+        let folder = root.appendingPathComponent("sub", isDirectory: true)
+        try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        XCTAssertEqual(FileItem(url: folder)?.contentType, .folder)
+    }
+
+    func testListingABigFolderIsQuickAndSkipsTags() async throws {
+        let folder = root.appendingPathComponent("big", isDirectory: true)
+        try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        let extensions = ["txt", "jpg", "pdf", "png", "docx", "mp3", "swift", "json"]
+        for index in 0..<20_000 {
+            fm.createFile(atPath: folder.appendingPathComponent("file \(index).\(extensions[index % extensions.count])").path, contents: nil)
+        }
+        let tagged = folder.appendingPathComponent("file 7.json")
+        try FinderTags.setTags([FinderTag(name: "Red", color: .red)], for: tagged)
+        let start = Date()
+        let items = try await DirectoryLoader.load(folder, showHidden: false)
+        let elapsed = Date().timeIntervalSince(start)
+        XCTAssertEqual(items.count, 20_000)
+        XCTAssertTrue(items.allSatisfy(\.tags.isEmpty), "tags are read in a second pass")
+        // Launch Services per file took over a second for this many; the extension cache doesn't.
+        XCTAssertLessThan(elapsed, 1.0, "listed 20,000 files in \(elapsed) s")
+        let tags = await DirectoryLoader.tags(of: items)
+        XCTAssertEqual(tags.count, 1)
+        let listedPath = try XCTUnwrap(items.first { $0.name == tagged.lastPathComponent }).url.path
+        XCTAssertEqual(tags[listedPath]?.map(\.name), ["Red"])
+    }
 }

@@ -11,7 +11,7 @@ struct PresentationContext {
     var display = DisplayOptions()
 
     func isDimmed(_ item: FileItem) -> Bool {
-        item.isHidden || cutPaths.contains(item.url.pathKey)
+        item.isHidden || (!cutPaths.isEmpty && cutPaths.contains(item.url.lexicalPathKey))
     }
 }
 
@@ -229,7 +229,18 @@ protocol ItemPresenterDelegate: AnyObject {
 }
 
 extension ItemPresenter {
-    func pathKeys(_ urls: Set<URL>) -> Set<String> { Set(urls.map(\.pathKey)) }
+    /// Keys to look `urls` up among the listed items by `rowKey`. Each URL gives its path as written
+    /// and as standardized (`/private/tmp` → `/tmp`), so items are matched without asking the disk per item.
+    func pathKeys(_ urls: Set<URL>) -> Set<String> { Set(urls.flatMap { [$0.lexicalPathKey, $0.pathKey] }) }
+
+    /// What `pathKeys` is matched against: computed without the disk, as it runs for every listed item.
+    func rowKey(_ item: FileItem) -> String { item.url.lexicalPathKey }
+
+    /// Whether a listed item is `url`, matched as `pathKeys` and `rowKey` are.
+    func matcher(for url: URL) -> (FileItem) -> Bool {
+        let keys = pathKeys([url])
+        return { keys.contains($0.url.lexicalPathKey) }  // as `rowKey`
+    }
 }
 
 /// Selects the editable part of a name (without the extension), like Explorer's rename.

@@ -28,7 +28,7 @@ final class DetailsViewController: NSViewController, ItemPresenter, NSTableViewD
     private var itemRows: [Int] { rows.indices.filter { item($0) != nil } }
 
     private func row(of url: URL) -> Int? {
-        rows.indices.first { item($0)?.url.isSameItem(as: url) == true }
+        rows.indices.first { item($0).map(matcher(for: url)) == true }
     }
 
     private static func buildRows(_ items: [FileItem], groupBy: GroupKey, collapsed: Set<String>) -> [Row] {
@@ -186,7 +186,7 @@ final class DetailsViewController: NSViewController, ItemPresenter, NSTableViewD
             return
         }
         deferredShow = nil
-        let previouslySelected = Set(selectedItems.map(\.url.pathKey))
+        let previouslySelected = Set(selectedItems.map(rowKey))
         if scrollToTop || newContext.groupBy != context.groupBy {
             collapsedGroups = []
         }
@@ -199,7 +199,7 @@ final class DetailsViewController: NSViewController, ItemPresenter, NSTableViewD
         tableView.sortDescriptors = [NSSortDescriptor(key: newContext.sort.key.rawValue, ascending: newContext.sort.ascending)]
         suppressSortCallback = false
         tableView.reloadData()
-        let selectedRows = IndexSet(itemRows.filter { previouslySelected.contains(item($0)!.url.pathKey) })
+        let selectedRows = previouslySelected.isEmpty ? IndexSet() : IndexSet(itemRows.filter { previouslySelected.contains(rowKey(item($0)!)) })
         tableView.selectRowIndexes(selectedRows, byExtendingSelection: false)
         if scrollToTop { tableView.scrollRowToVisible(0) }
     }
@@ -216,10 +216,10 @@ final class DetailsViewController: NSViewController, ItemPresenter, NSTableViewD
     }
 
     private func rebuildRowsPreservingSelection() {
-        let previouslySelected = Set(selectedItems.map(\.url.pathKey))
+        let previouslySelected = Set(selectedItems.map(rowKey))
         rows = Self.buildRows(items, groupBy: context.groupBy, collapsed: collapsedGroups)
         tableView.reloadData()
-        let selectedRows = IndexSet(itemRows.filter { previouslySelected.contains(item($0)!.url.pathKey) })
+        let selectedRows = previouslySelected.isEmpty ? IndexSet() : IndexSet(itemRows.filter { previouslySelected.contains(rowKey(item($0)!)) })
         tableView.selectRowIndexes(selectedRows, byExtendingSelection: false)
         delegate?.presenterSelectionDidChange(self)
     }
@@ -229,7 +229,7 @@ final class DetailsViewController: NSViewController, ItemPresenter, NSTableViewD
         let groups = FileGrouping.groups(items, by: context.groupBy)
         var changed = false
         for group in groups where collapsedGroups.contains(group.title) {
-            if group.items.contains(where: { keys.contains($0.url.pathKey) }) {
+            if group.items.contains(where: { keys.contains(rowKey($0)) }) {
                 collapsedGroups.remove(group.title)
                 changed = true
             }
@@ -294,7 +294,7 @@ final class DetailsViewController: NSViewController, ItemPresenter, NSTableViewD
         guard renamingURL == nil else { return }  // changing selection would end the edit
         let keys = pathKeys(urls)
         expandGroupsContaining(keys)
-        let matching = IndexSet(itemRows.filter { keys.contains(item($0)!.url.pathKey) })
+        let matching = IndexSet(itemRows.filter { keys.contains(rowKey(item($0)!)) })
         tableView.selectRowIndexes(matching, byExtendingSelection: false)
         if scroll, let first = matching.first { tableView.scrollRowToVisible(first) }
         delegate?.presenterSelectionDidChange(self)
@@ -350,7 +350,7 @@ final class DetailsViewController: NSViewController, ItemPresenter, NSTableViewD
     // MARK: Rename
 
     func beginRename(_ url: URL) {
-        expandGroupsContaining([url.pathKey])
+        expandGroupsContaining(pathKeys([url]))
         guard let row = row(of: url), let target = item(row),
               let columnIndex = tableView.tableColumns.firstIndex(where: { $0.identifier == Column.name.identifier }) else { return }
         tableView.selectRowIndexes([row], byExtendingSelection: false)
@@ -377,7 +377,7 @@ final class DetailsViewController: NSViewController, ItemPresenter, NSTableViewD
         guard let field = notification.object as? NSTextField, let url = renamingURL else { return }
         renamingURL = nil
         (field.superview as? NameCellView)?.setEditing(false)
-        guard let item = items.first(where: { $0.url.isSameItem(as: url) }) else { return }
+        guard let item = items.first(where: matcher(for: url)) else { return }
         let original = item.displayName(showExtensions: context.showExtensions)
         let newName = field.stringValue
         if renameCancelled || newName == original || newName.trimmingCharacters(in: .whitespaces).isEmpty {
@@ -503,7 +503,7 @@ final class DetailsViewController: NSViewController, ItemPresenter, NSTableViewD
             if IconCache.cachedIcon(for: item.url) == nil {
                 let targetURL = item.url
                 IconCache.loadIcon(for: targetURL) { [weak cell] image in
-                    guard let cell, cell.representedURL?.isSameItem(as: targetURL) == true else { return }
+                    guard let cell, cell.representedURL?.lexicalPathKey == targetURL.lexicalPathKey else { return }
                     cell.imageView?.image = image
                 }
             }
@@ -551,7 +551,7 @@ final class DetailsViewController: NSViewController, ItemPresenter, NSTableViewD
     /// Sets the name's underline and the check box for one row (skipped while that row is being renamed).
     private func decorate(_ cell: NameCellView, row: Int) {
         guard let item = item(row) else { return }
-        if let renamingURL, item.url.isSameItem(as: renamingURL) { return }
+        if let renamingURL, item.url.lexicalPathKey == renamingURL.lexicalPathKey { return }
         let selected = tableView.isRowSelected(row)
         let hovered = row == hoveredRow
         let display = context.display
@@ -872,7 +872,7 @@ final class ExplorerTableView: NSTableView {
 
 final class NameCellView: NSTableCellView {
     let toolTipSource = LazyToolTip()
-    let checkBox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
+    let checkBox = NSButton.cellCheckBox()
     private let tagDotsView = NSImageView()
     private var tagDotsWidth: NSLayoutConstraint!
     var representedURL: URL?

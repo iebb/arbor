@@ -112,7 +112,7 @@ final class DetailsPaneController: NSViewController {
 
     func show(_ items: [FileItem], location: Location, totalCount: Int) {
         guard isViewLoaded else { return }
-        let key = items.map { "\($0.url.pathKey)#\($0.tags.map(\.xattrEntry).joined(separator: ","))" }.joined(separator: "\n") + "|\(location.title)|\(totalCount)"
+        let key = items.map { "\($0.url.lexicalPathKey)#\($0.tags.map(\.xattrEntry).joined(separator: ","))" }.joined(separator: "\n") + "|\(location.title)|\(totalCount)"
         guard key != shownKey else { return }
         shownKey = key
 

@@ -626,3 +626,15 @@ final class ArchiveDragBatch: @unchecked Sendable {
         }
     }
 }
+
+extension NSButton {
+    /// An untitled checkbox for a file cell. `NSButton(checkboxWithTitle:)` sizes itself to fit when made,
+    /// which costs enough that the List layout (hundreds of cells at once) took a second to appear.
+    static func cellCheckBox() -> NSButton {
+        let box = NSButton(frame: NSRect(x: 0, y: 0, width: 16, height: 16))
+        box.setButtonType(.switch)
+        box.imagePosition = .imageOnly
+        box.title = ""
+        return box
+    }
+}

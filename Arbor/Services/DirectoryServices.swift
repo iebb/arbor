@@ -14,7 +14,20 @@ enum DirectoryLoader {
             )
             return urls
                 .filter { !(showHidden && hideProtected && ProtectedFiles.isProtected($0)) }
-                .compactMap { FileItem(url: $0) }
+                .compactMap { FileItem(url: $0, readsTags: false) }
+        }.value
+    }
+
+    /// The Finder tags of `items` (read after the folder is shown): only the items that have any,
+    /// with them, by path.
+    static func tags(of items: [FileItem]) async -> [String: [FinderTag]] {
+        await Task.detached(priority: .utility) {
+            var found: [String: [FinderTag]] = [:]
+            for item in items where !Task.isCancelled {
+                let tags = FinderTags.tags(for: item.url)
+                if !tags.isEmpty { found[item.url.path] = tags }
+            }
+            return found
         }.value
     }
 
@@ -792,7 +805,7 @@ enum IconCache {
     private static let queue = DispatchQueue(label: "io.github.iebb.arbor.icons", qos: .userInitiated)
 
     static func icon(for url: URL) -> NSImage {
-        let key = url.pathKey as NSString
+        let key = url.lexicalPathKey as NSString
         if let cached = cache.object(forKey: key) { return cached }
         let image = resolveIcon(for: url)
         cache.setObject(image, forKey: key)
@@ -800,7 +813,7 @@ enum IconCache {
     }
 
     static func cachedIcon(for url: URL) -> NSImage? {
-        cache.object(forKey: url.pathKey as NSString)
+        cache.object(forKey: url.lexicalPathKey as NSString)
     }
 
     /// Instant zero-disk-I/O placeholder icon based on the item's UTType (or cached exact icon if ready).
@@ -816,7 +829,7 @@ enum IconCache {
 
     /// Resolves the exact file icon off the main thread and delivers it on the main queue.
     static func loadIcon(for url: URL, completion: @escaping (NSImage) -> Void) {
-        let key = url.pathKey as NSString
+        let key = url.lexicalPathKey as NSString
         if let cached = cache.object(forKey: key) {
             completion(cached)
             return
@@ -839,7 +852,7 @@ enum IconCache {
 
     /// Drops one file's cached icon (its picture changed).
     static func forget(_ url: URL) {
-        cache.removeObject(forKey: url.pathKey as NSString)
+        cache.removeObject(forKey: url.lexicalPathKey as NSString)
     }
 
     static func invalidate() {

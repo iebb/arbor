@@ -150,7 +150,7 @@ final class ThisMacViewController: NSViewController {
     func select(_ url: URL?) {
         let changed = url.map { new in selectedURL.map { Self.same($0, new) } != true } ?? (selectedURL != nil)
         selectedURL = url
-        if changed { selectedItem = url.flatMap(FileItem.init(url:)) }
+        if changed { selectedItem = url.flatMap { FileItem(url: $0) } }
         for tile in tiles {
             tile.isSelected = url.map { Self.same(tile.url, $0) } ?? false
             if tile.isSelected { tile.scrollToVisible(tile.bounds) }

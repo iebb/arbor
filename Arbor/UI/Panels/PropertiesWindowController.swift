@@ -76,7 +76,7 @@ final class PropertiesWindowController: NSWindowController, NSWindowDelegate, NS
 
     private func build() {
         guard let window else { return }
-        let items = knownItems ?? urls.compactMap(FileItem.init(url:))
+        let items = knownItems ?? urls.compactMap { FileItem(url: $0) }
         let folders = items.filter(\.isFolder).count
         let files = items.count - folders
 

@@ -20,6 +20,8 @@ final class BrowserViewController: NSViewController {
     private var listingSignature = BrowserViewController.currentListingSignature
     var viewSettings: FolderViewSettings
     private var loadGeneration = 0
+    /// Reads the Finder tags of a listed folder after it's shown.
+    private var tagTask: Task<Void, Never>?
     /// The Trash folders the Trash view last listed (every drive's), to notice a drive coming or going.
     private var listedTrashFolders: [URL] = []
     private var loadTask: Task<Void, Never>?
@@ -466,6 +468,8 @@ final class BrowserViewController: NSViewController {
             let generation = loadGeneration
             loadTask?.cancel()
             let showHidden = Preferences.shared.showHidden
+            let sort = viewSettings.sort
+            tagTask?.cancel()
             // The Trash view shows the Trash on every drive, like Explorer's Recycle Bin.
             // From the background-checked list, so opening the Trash never stats every drive here.
             let otherTrashFolders = url.isTrashFolder
@@ -482,7 +486,9 @@ final class BrowserViewController: NSViewController {
                     for folder in otherTrashFolders {
                         loaded += (try? await DirectoryLoader.load(folder, showHidden: showHidden)) ?? []
                     }
-                    result = .success(loaded)
+                    // Sorted here, off the main thread (20,000 names take a noticeable moment).
+                    let unsorted = loaded
+                    result = .success(await Task.detached(priority: .userInitiated) { unsorted.sorted(by: sort) }.value)
                 } catch {
                     result = .failure(error)
                 }
@@ -495,9 +501,16 @@ final class BrowserViewController: NSViewController {
                     // The Trash view also watches the Trash on other drives (Finder may put items there).
                     self.watcher.watch([url] + otherTrashFolders)
                     self.listedTrashFolders = url.isTrashFolder ? [url] + otherTrashFolders : []
-                    self.rawItems = loaded
+                    // Tags come in a second pass; until then items keep the tags they had (a refresh
+                    // after a change in the folder doesn't blink them away).
+                    let shown = self.itemsByPath
+                    self.rawItems = shown.isEmpty ? loaded : loaded.map { item in
+                        guard let old = shown[item.url.path], !old.tags.isEmpty else { return item }
+                        return item.withTags(old.tags)
+                    }
                     self.contentHost.setMessage(nil)
-                    self.applyItems(scrollToTop: scrollToTop)
+                    self.applyItems(scrollToTop: scrollToTop, alreadySorted: sort == self.viewSettings.sort)
+                    self.readTags(generation: generation)
                 case .failure(let error):
                     self.handleLoadFailure(url, error: error)
                 }
@@ -646,6 +659,27 @@ final class BrowserViewController: NSViewController {
         applyItems()
     }
 
+    /// Reads the Finder tags of the listed items in the background (a disk read per file, so it isn't
+    /// part of the listing) and shows them if any changed.
+    private func readTags(generation: Int) {
+        let listed = rawItems
+        tagTask = Task { [weak self] in
+            let found = await DirectoryLoader.tags(of: listed)
+            guard !Task.isCancelled, let self, generation == self.loadGeneration else { return }
+            var changed = false
+            // `items` is in the order shown, so the tagged list needs no sorting again.
+            let tagged = self.items.map { item -> FileItem in
+                let tags = found[item.url.path] ?? []
+                guard tags != item.tags else { return item }
+                changed = true
+                return item.withTags(tags)
+            }
+            guard changed else { return }
+            self.rawItems = tagged
+            self.applyItems(alreadySorted: true)
+        }
+    }
+
     /// Sorts the loaded items and hands them to the current view.
     func applyItems(scrollToTop: Bool = false, alreadySorted: Bool = false) {
         items = alreadySorted ? rawItems : rawItems.sorted(by: viewSettings.sort)
@@ -679,18 +713,26 @@ final class BrowserViewController: NSViewController {
             if Date() > pendingSelectionDeadline {
                 pendingSelection = []
             } else {
-                let present = Set(items.map(\.url.pathKey))
-                let matched = pendingSelection.filter { present.contains($0.pathKey) }
+                let matched = pendingSelection.compactMap(listedURL(for:))
                 if !matched.isEmpty {
                     presenter?.select(Set(matched), scroll: true)
                     pendingSelection = []
                 }
             }
         }
-        if let rename = pendingRename, items.contains(where: { $0.url.isSameItem(as: rename) }) {
+        if let wanted = pendingRename, let rename = listedURL(for: wanted) {
             pendingRename = nil
             DispatchQueue.main.async { [weak self] in self?.presenter?.beginRename(rename) }
         }
+    }
+
+    /// The listed item's URL for `url`, found without asking the disk per item: by path, or for a path
+    /// spelled another way (`/private/tmp` for `/tmp`) by name when `url` is in the folder shown.
+    private func listedURL(for url: URL) -> URL? {
+        if let item = itemsByPath[url.path] ?? itemsByPath[url.lexicalPathKey] ?? itemsByPath[url.pathKey] { return item.url }
+        guard let folder = location.folderURL, url.deletingLastPathComponent().isSameItem(as: folder) else { return nil }
+        let name = url.lastPathComponent
+        return items.first { $0.name == name }?.url
     }
 
     /// After a paste, drop or create, select the new items once they appear.
