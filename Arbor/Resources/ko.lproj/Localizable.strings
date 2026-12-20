@@ -608,3 +608,4 @@
 "The server can't be reached. Check the address and your network connection." = "서버에 연결할 수 없습니다. 주소와 네트워크 연결을 확인하세요.";
 "The server doesn't have a share with that name." = "서버에 해당 이름의 공유가 없습니다.";
 "This Mac can't connect to this kind of server." = "이 Mac은 이 종류의 서버에 연결할 수 없습니다.";
+"Arbor isn't allowed to read the Trash." = "Arbor에 휴지통을 읽을 권한이 없습니다.";

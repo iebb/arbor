@@ -608,3 +608,4 @@
 "The server can't be reached. Check the address and your network connection." = "ไม่สามารถเข้าถึงเซิร์ฟเวอร์ได้ ตรวจสอบที่อยู่และการเชื่อมต่อเครือข่าย";
 "The server doesn't have a share with that name." = "เซิร์ฟเวอร์ไม่มีการแชร์ชื่อนี้";
 "This Mac can't connect to this kind of server." = "Mac เครื่องนี้เชื่อมต่อกับเซิร์ฟเวอร์ประเภทนี้ไม่ได้";
+"Arbor isn't allowed to read the Trash." = "Arbor ไม่ได้รับอนุญาตให้อ่านถังขยะ";

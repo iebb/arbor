@@ -608,3 +608,4 @@
 "The server can't be reached. Check the address and your network connection." = "Servern kan inte nås. Kontrollera adressen och nätverksanslutningen.";
 "The server doesn't have a share with that name." = "Servern har ingen resurs med det namnet.";
 "This Mac can't connect to this kind of server." = "Den här Macen kan inte ansluta till den här typen av server.";
+"Arbor isn't allowed to read the Trash." = "Arbor får inte läsa papperskorgen.";

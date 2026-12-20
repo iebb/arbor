@@ -608,3 +608,4 @@
 "The server can't be reached. Check the address and your network connection." = "Sunucuya ulaşılamıyor. Adresi ve ağ bağlantınızı denetleyin.";
 "The server doesn't have a share with that name." = "Sunucuda bu adda bir paylaşım yok.";
 "This Mac can't connect to this kind of server." = "Bu Mac bu tür bir sunucuya bağlanamaz.";
+"Arbor isn't allowed to read the Trash." = "Arbor'un Çöp Sepeti'ni okuma izni yok.";

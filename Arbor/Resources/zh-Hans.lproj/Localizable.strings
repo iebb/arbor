@@ -609,3 +609,4 @@
 "The server can't be reached. Check the address and your network connection." = "无法连接到服务器。请检查地址和网络连接。";
 "The server doesn't have a share with that name." = "服务器上没有该名称的共享。";
 "This Mac can't connect to this kind of server." = "此 Mac 无法连接到这种类型的服务器。";
+"Arbor isn't allowed to read the Trash." = "Arbor 无权读取废纸篓。";

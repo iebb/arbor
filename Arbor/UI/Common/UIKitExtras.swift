@@ -428,7 +428,7 @@ final class ArchiveEntryPromiseProvider: NSFilePromiseProvider, NSFilePromisePro
         archive = parsed.archive
         innerPath = parsed.innerPath
         name = item.name
-        batch = ArchiveDragBatch.joining(archive: parsed.archive, innerPath: parsed.innerPath)
+        batch = ArchiveDragBatch.joining(archive: parsed.archive, entry: (parsed.innerPath, parsed.isDirectory))
         super.init()
         fileType = parsed.isDirectory ? UTType.folder.identifier : (item.contentType ?? .data).identifier
         delegate = self
@@ -450,45 +450,89 @@ final class ArchiveEntryPromiseProvider: NSFilePromiseProvider, NSFilePromisePro
 
 /// The archive entries of one drag. AppKit asks each promise for its file separately; the first answer
 /// extracts every entry of the drag in one tool run, and the others take their item from there.
+///
+/// A batch belongs to one drag session: the views call `sessionBegan()` once AppKit has made the drag's
+/// promises and `sessionEnded(operation:)` when it's over. A drag dropped nowhere is discarded; one
+/// whose receiver stops asking (it skipped some files) has its extracted copies removed after a while.
 final class ArchiveDragBatch: @unchecked Sendable {
     let archive: URL
-    private(set) var innerPaths: [String] = []
-    private let created = Date()
+    private(set) var entries: [(path: String, isDirectory: Bool)] = []
     private let lock = NSLock()
     private var extracted: (folder: URL, staging: URL, items: [String: URL])?
     private var remaining = 0
-    private var started = false
-    /// Why the shared extraction failed (a cancelled password prompt): the rest of the drag fails the
-    /// same way instead of asking once per entry.
+    /// The shared extraction was given up (the drag was dropped nowhere, or its receiver went quiet):
+    /// a late request extracts only its own entry.
+    private var discarded = false
+    private var writing = 0
+    private var lastActivity = Date()
+    /// Why the shared extraction failed (a cancelled password prompt, Cancel): the rest of the drag fails
+    /// the same way instead of asking once per entry.
     private var failure: Error?
+    /// Stops the tool run; Cancel in the progress window or in the receiving Arbor window uses it.
+    private let cancellation = ArchiveCancellation()
+    /// False when the drop went to an Arbor window, which shows its own progress with Cancel.
+    private var showsProgress = true
 
     private static let lock = NSLock()
+    /// Batches of the drag whose promises are being made, by archive.
     private static var open: [String: ArchiveDragBatch] = [:]
+    /// Batches of the drag in progress (between `sessionBegan` and `sessionEnded`).
+    private static var inSession: [ArchiveDragBatch] = []
+    /// Extracted copies the receiver hasn't asked for within this long are removed.
+    static let idleLimit: TimeInterval = 120
 
     private init(archive: URL) { self.archive = archive }
 
-    /// AppKit makes every promise of a drag at once when the drag starts, so promises made within a
-    /// moment of each other for the same archive, before any has been written, belong together.
-    static func joining(archive: URL, innerPath: String, now: Date = Date()) -> ArchiveDragBatch {
+    /// Every promise of a drag is made when the drag starts, before `sessionBegan`; those for the
+    /// same archive share a batch.
+    static func joining(archive: URL, entry: (path: String, isDirectory: Bool)) -> ArchiveDragBatch {
         lock.withLock {
             let key = archive.lexicalPathKey
             let batch: ArchiveDragBatch
-            if let current = open[key], !current.isStarted, now.timeIntervalSince(current.created) < 1 {
+            if let current = open[key] {
                 batch = current
             } else {
                 batch = ArchiveDragBatch(archive: archive)
                 open[key] = batch
             }
-            batch.add(innerPath)
+            batch.add(entry)
             return batch
         }
     }
 
-    private var isStarted: Bool { lock.withLock { started } }
-
-    private func add(_ innerPath: String) {
+    /// The drag's promises are all made: a later drag starts batches of its own.
+    static func sessionBegan() {
         lock.withLock {
-            innerPaths.append(innerPath)
+            inSession = Array(open.values)
+            open.removeAll()
+        }
+    }
+
+    /// The drag is over. Dropped nowhere (`operation` empty): nothing will be asked for. Otherwise the
+    /// batches watch for a receiver that stops asking.
+    static func sessionEnded(operation: NSDragOperation) {
+        let batches: [ArchiveDragBatch] = lock.withLock {
+            let all = inSession + Array(open.values)
+            inSession.removeAll()
+            open.removeAll()
+            return all
+        }
+        for batch in batches {
+            if operation.isEmpty { batch.discard() } else { batch.watchForIdle() }
+        }
+    }
+
+    /// The drag is being dropped on an Arbor window, which shows progress itself. Returns what its
+    /// Cancel calls to stop the extraction.
+    static func droppedInArbor() -> () -> Void {
+        let batches: [ArchiveDragBatch] = lock.withLock { inSession + Array(open.values) }
+        for batch in batches { batch.lock.withLock { batch.showsProgress = false } }
+        return { batches.forEach { $0.cancellation.cancel() } }
+    }
+
+    private func add(_ entry: (path: String, isDirectory: Bool)) {
+        lock.withLock {
+            entries.append(entry)
             remaining += 1
         }
     }
@@ -498,22 +542,28 @@ final class ArchiveDragBatch: @unchecked Sendable {
         let fm = FileManager.default
         let folder = url.deletingLastPathComponent()
         lock.lock()
-        started = true
-        let paths = innerPaths
-        var batch = extracted
+        writing += 1
+        lastActivity = Date()
+        let all = entries
+        var batch = discarded ? nil : extracted
         let earlierFailure = failure
+        let isShared = !discarded && (extracted == nil || extracted?.folder.lexicalPathKey == folder.lexicalPathKey)
+        let showsProgress = showsProgress
         lock.unlock()
         defer { finishOne() }
         if batch == nil, let earlierFailure { throw earlierFailure }
-        var isShared = true
-        if batch == nil || batch?.folder.lexicalPathKey != folder.lexicalPathKey {
-            // The whole drag the first time; only this entry if it's somehow dropped somewhere else.
-            isShared = batch == nil
+        if batch == nil || !isShared {
+            // The whole drag the first time; only this entry if it's dropped somewhere else or late.
+            let wanted = isShared ? all : all.filter { $0.path == innerPath }
             let archive = archive
-            let wanted = isShared ? paths : [innerPath]
+            let cancellation = cancellation
+            let progress = showsProgress ? Self.showProgress(for: archive, cancellation: cancellation) : nil
+            defer { if let progress { DispatchQueue.main.async { progress.finish() } } }
             do {
-                let result = try FileOperationService.extractingWithPassword(archive: archive) {
-                    try ArchiveService.extractEntriesToStaging(archive: archive, innerPaths: wanted, in: folder)
+                let result = try ArchiveCancellation.$current.withValue(cancellation) {
+                    try FileOperationService.extractingWithPassword(archive: archive) {
+                        try ArchiveService.extractEntriesToStaging(archive: archive, entries: wanted, in: folder)
+                    }
                 }
                 batch = (folder, result.staging, result.items)
             } catch {
@@ -528,12 +578,51 @@ final class ArchiveDragBatch: @unchecked Sendable {
         try fm.moveItem(at: item, to: url)
     }
 
+    /// Explorer's progress window with Cancel, shown if the extraction takes more than a moment.
+    private static func showProgress(for archive: URL, cancellation: ArchiveCancellation) -> ProgressWindowController? {
+        let make = {
+            MainActor.assumeIsolated {
+                let window = ProgressWindowController(
+                    title: String(localized: "Extracting “\(archive.lastPathComponent)”"), progress: nil, onCancel: cancellation.cancel)
+                window.scheduleShow(after: 1, over: nil)
+                return window
+            }
+        }
+        return Thread.isMainThread ? make() : DispatchQueue.main.sync(execute: make)
+    }
+
     /// The shared staging folder goes once every promise of the drag has been written.
     private func finishOne() {
         let done: URL? = lock.withLock {
             remaining -= 1
-            return remaining == 0 ? extracted?.staging : nil
+            writing -= 1
+            lastActivity = Date()
+            return remaining == 0 ? takeStaging() : nil
         }
         if let done { try? FileManager.default.removeItem(at: done) }
+    }
+
+    /// Hands over the shared staging folder for removal, at most once. Call with `lock` held.
+    private func takeStaging() -> URL? {
+        let staging = discarded ? nil : extracted?.staging
+        discarded = true
+        extracted = nil
+        return staging
+    }
+
+    private func discard() {
+        let staging: URL? = lock.withLock { writing == 0 ? takeStaging() : nil }
+        if let staging { try? FileManager.default.removeItem(at: staging) }
+    }
+
+    /// Checks now and then whether the receiver has stopped asking, and removes the extracted copies then.
+    private func watchForIdle() {
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + Self.idleLimit / 4) { [self] in
+            let state: (finished: Bool, idle: Bool) = lock.withLock {
+                (remaining <= 0 || discarded, writing == 0 && Date().timeIntervalSince(lastActivity) > Self.idleLimit)
+            }
+            if state.finished { return }
+            if state.idle { discard() } else { watchForIdle() }
+        }
     }
 }

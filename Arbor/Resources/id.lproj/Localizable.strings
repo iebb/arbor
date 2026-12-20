@@ -608,3 +608,4 @@
 "The server can't be reached. Check the address and your network connection." = "Server tidak dapat dijangkau. Periksa alamat dan koneksi jaringan Anda.";
 "The server doesn't have a share with that name." = "Server tidak memiliki share dengan nama tersebut.";
 "This Mac can't connect to this kind of server." = "Mac ini tidak dapat terhubung ke jenis server ini.";
+"Arbor isn't allowed to read the Trash." = "Arbor tidak diizinkan membaca Tong Sampah.";

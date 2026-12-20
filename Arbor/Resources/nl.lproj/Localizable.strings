@@ -608,3 +608,4 @@
 "The server can't be reached. Check the address and your network connection." = "De server is niet bereikbaar. Controleer het adres en uw netwerkverbinding.";
 "The server doesn't have a share with that name." = "De server heeft geen share met die naam.";
 "This Mac can't connect to this kind of server." = "Deze Mac kan geen verbinding maken met dit soort server.";
+"Arbor isn't allowed to read the Trash." = "Arbor mag de prullenmand niet lezen.";

@@ -507,16 +507,17 @@ enum ArchiveService {
     /// Extracts several entries of one archive into one new staging folder inside `baseDir`, in a single
     /// tool run. Returns the folder and each entry's extracted item (entries that didn't come out are left
     /// out); the caller moves the items into place and removes the folder.
-    static func extractEntriesToStaging(archive: URL, innerPaths: [String], in baseDir: URL) throws -> (staging: URL, items: [String: URL]) {
+    /// `entries` say which are folders (the drag already knows), so the archive's listing isn't scanned
+    /// once per entry.
+    static func extractEntriesToStaging(archive: URL, entries: [(path: String, isDirectory: Bool)], in baseDir: URL) throws -> (staging: URL, items: [String: URL]) {
         guard let format = ArchiveFormat.detect(for: archive) else { throw CocoaError(.fileReadCorruptFile) }
         let source = try singleFile(for: archive)
         let staging = try makeStagingFolder(in: baseDir)
         do {
-            let entries = innerPaths.map { ($0, parseEntryFolderFlag(archive: archive, innerPath: $0)) }
             try extractEntries(format: format, archive: source, entries: entries, into: staging,
                                password: ArchivePasswords.password(for: archive))
             var items: [String: URL] = [:]
-            for path in innerPaths {
+            for path in entries.map(\.path) {
                 let item = staging.appendingPathComponent(path)
                 if FileManager.default.fileExists(atPath: item.path) { items[path] = item }
             }
@@ -529,15 +530,20 @@ enum ArchiveService {
     }
 
     /// Extracts a single entry to a private temporary folder, for opening it or showing Quick Look.
+    /// Like Explorer's copies of files opened from a zipped folder, the copy is read-only (Locked), so an
+    /// app offers to save a duplicate somewhere else instead of saving into a folder Arbor empties.
     static func extractSingleEntry(archive: URL, innerPath: String) throws -> URL {
         guard let format = ArchiveFormat.detect(for: archive) else { throw CocoaError(.fileReadCorruptFile) }
         let fm = FileManager.default
         let workDir = previewFolder.appendingPathComponent(stableName(for: archive), isDirectory: true)
         try fm.createDirectory(at: workDir, withIntermediateDirectories: true)
+        let target = workDir.appendingPathComponent(innerPath)
+        PreviewCopies.clear(target)
         let isFolder = parseEntryFolderFlag(archive: archive, innerPath: innerPath)
         try extractEntry(format: format, archive: try singleFile(for: archive), innerPath: innerPath, isDirectory: isFolder, into: workDir,
                          password: ArchivePasswords.password(for: archive))
-        return workDir.appendingPathComponent(innerPath)
+        PreviewCopies.lock(target)
+        return target
     }
 
     /// Where entries opened or previewed from an archive, and joined split archives, are kept. Emptied
@@ -546,9 +552,15 @@ enum ArchiveService {
         FileManager.default.temporaryDirectory.appendingPathComponent("ArborArchivePreview", isDirectory: true)
     }
 
+    /// Opened copies someone unlocked (and so may have edited) go to the Trash rather than being erased.
     static func removePreviewFiles() {
         ArchivePasswords.forgetAll()
-        try? FileManager.default.removeItem(at: previewFolder)
+        let fm = FileManager.default
+        for folder in (try? fm.contentsOfDirectory(at: previewFolder, includingPropertiesForKeys: nil)) ?? []
+        where !folder.lastPathComponent.hasPrefix("joined-") {
+            PreviewCopies.clear(folder)
+        }
+        try? fm.removeItem(at: previewFolder)
         joinedLock.withLock { joined.removeAll() }
     }
 
@@ -682,7 +694,40 @@ enum ArchiveService {
     }
 
     /// Several entries in one run of the tool (dragging 300 entries out of a .tar.gz decompresses it once).
+    /// A drag of tens of thousands of entries would pass macOS's limit on a command line's length, so the
+    /// names are split over as few runs as fit.
     private static func extractEntries(format: ArchiveFormat, archive: URL, entries: [(path: String, isDirectory: Bool)], into target: URL, password: String? = nil) throws {
+        for chunk in argumentChunks(entries, size: { $0.path.utf8.count }) {
+            if ArchiveCancellation.current?.isCancelled == true { throw CocoaError(.userCancelled) }
+            try extractEntriesInOneRun(format: format, archive: archive, entries: chunk, into: target, password: password)
+        }
+    }
+
+    /// Room for names on one command line: macOS allows 1 MB (`ARG_MAX`) for the arguments and the
+    /// environment together, so a quarter of it leaves plenty for both.
+    static let argumentBudget = 256 * 1024
+
+    /// `items` in order, split so each part's names (plus a pointer and terminator per name, and room for
+    /// a pattern suffix) fit in `budget` bytes. An item larger than the budget gets a part of its own.
+    static func argumentChunks<T>(_ items: [T], size: (T) -> Int, budget: Int = argumentBudget) -> [[T]] {
+        var chunks: [[T]] = []
+        var current: [T] = []
+        var used = 0
+        for item in items {
+            let cost = size(item) + 16
+            if !current.isEmpty, used + cost > budget {
+                chunks.append(current)
+                current = []
+                used = 0
+            }
+            current.append(item)
+            used += cost
+        }
+        if !current.isEmpty { chunks.append(current) }
+        return chunks
+    }
+
+    private static func extractEntriesInOneRun(format: ArchiveFormat, archive: URL, entries: [(path: String, isDirectory: Bool)], into target: URL, password: String?) throws {
         let sevenZip = sevenZipExecutablePath()
         let password = password ?? ""
         let innerPaths = entries.map(\.path)
@@ -1087,5 +1132,46 @@ enum ArchivePasswords {
 
     static func forgetAll() {
         lock.withLock { byArchive.removeAll() }
+    }
+}
+
+/// The copies of archive entries opened from an archive view. They're Locked, so no app saves into
+/// them; one that isn't Locked any more was unlocked by someone, possibly to save changes, so it's put
+/// in the Trash instead of being erased.
+enum PreviewCopies {
+    /// Locks every file at or below `url`.
+    static func lock(_ url: URL) {
+        forEachFile(at: url) { try? FileManager.default.setAttributes([.immutable: true], ofItemAtPath: $0.path) }
+    }
+
+    static func isLocked(_ url: URL) -> Bool {
+        (try? url.resourceValues(forKeys: [.isUserImmutableKey]))?.isUserImmutable == true
+    }
+
+    /// Removes `url` (a copy, or a folder of copies): Locked files are erased, the rest go to the Trash.
+    static func clear(_ url: URL) {
+        let fm = FileManager.default
+        guard fm.fileExists(atPath: url.path) else { return }
+        forEachFile(at: url) { file in
+            if isLocked(file) {
+                try? fm.setAttributes([.immutable: false], ofItemAtPath: file.path)
+            } else {
+                try? fm.trashItem(at: file, resultingItemURL: nil)
+            }
+        }
+        try? fm.removeItem(at: url)
+    }
+
+    /// Calls `body` for `url` if it's a file, or for every file below it if it's a folder.
+    private static func forEachFile(at url: URL, _ body: (URL) -> Void) {
+        let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+        guard values?.isDirectory == true, values?.isSymbolicLink != true else {
+            if values?.isSymbolicLink != true, values != nil { body(url) }
+            return
+        }
+        let files = FileManager.default.enumerator(at: url, includingPropertiesForKeys: [.isRegularFileKey], options: [])
+        while let file = files?.nextObject() as? URL {
+            if (try? file.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true { body(file) }
+        }
     }
 }

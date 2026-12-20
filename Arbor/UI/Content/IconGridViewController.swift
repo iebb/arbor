@@ -568,6 +568,15 @@ final class IconGridViewController: NSViewController, ItemPresenter, NSCollectio
         items.indices.contains(flat(indexPath)) ? DragDrop.pasteboardWriter(for: items[flat(indexPath)]) : nil
     }
 
+    // Entries dragged out of an archive are extracted per drag session (`ArchiveDragBatch`).
+    func collectionView(_ collectionView: NSCollectionView, draggingSession session: NSDraggingSession, willBeginAt screenPoint: NSPoint, forItemsAt indexPaths: Set<IndexPath>) {
+        ArchiveDragBatch.sessionBegan()
+    }
+
+    func collectionView(_ collectionView: NSCollectionView, draggingSession session: NSDraggingSession, endedAt screenPoint: NSPoint, dragOperation operation: NSDragOperation) {
+        ArchiveDragBatch.sessionEnded(operation: operation)
+    }
+
     private func dropTarget(_ indexPath: IndexPath, _ operation: NSCollectionView.DropOperation) -> FileItem? {
         guard operation == .on, items.indices.contains(flat(indexPath)), items[flat(indexPath)].isFolder else { return nil }
         return items[flat(indexPath)]

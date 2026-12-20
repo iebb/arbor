@@ -600,6 +600,15 @@ final class DetailsViewController: NSViewController, ItemPresenter, NSTableViewD
         return DragDrop.pasteboardWriter(for: item)
     }
 
+    // Entries dragged out of an archive are extracted per drag session (`ArchiveDragBatch`).
+    func tableView(_ tableView: NSTableView, draggingSession session: NSDraggingSession, willBeginAt screenPoint: NSPoint, forRowIndexes rowIndexes: IndexSet) {
+        ArchiveDragBatch.sessionBegan()
+    }
+
+    func tableView(_ tableView: NSTableView, draggingSession session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) {
+        ArchiveDragBatch.sessionEnded(operation: operation)
+    }
+
     private func dropTarget(row: Int, operation: NSTableView.DropOperation) -> FileItem? {
         guard operation == .on, let target = item(row), target.isFolder else { return nil }
         return target

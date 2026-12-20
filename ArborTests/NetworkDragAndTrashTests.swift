@@ -63,16 +63,39 @@ final class NetworkDragAndTrashTests: XCTestCase {
 
     // MARK: Archive drag-outs
 
-    func testPromisesMadeTogetherShareOneExtraction() {
+    func testPromisesOfOneDragShareOneExtraction() {
         let archive = URL(fileURLWithPath: "/tmp/one.tar.gz")
-        let now = Date()
-        let a = ArchiveDragBatch.joining(archive: archive, innerPath: "a.txt", now: now)
-        let b = ArchiveDragBatch.joining(archive: archive, innerPath: "b.txt", now: now.addingTimeInterval(0.01))
+        let a = ArchiveDragBatch.joining(archive: archive, entry: ("a.txt", false))
+        let b = ArchiveDragBatch.joining(archive: archive, entry: ("docs", true))
         XCTAssertTrue(a === b)
-        XCTAssertEqual(a.innerPaths, ["a.txt", "b.txt"])
-        // A later drag, or another archive, gets its own.
-        XCTAssertFalse(ArchiveDragBatch.joining(archive: archive, innerPath: "a.txt", now: now.addingTimeInterval(5)) === a)
-        XCTAssertFalse(ArchiveDragBatch.joining(archive: URL(fileURLWithPath: "/tmp/two.zip"), innerPath: "a.txt", now: now) === a)
+        XCTAssertEqual(a.entries.map(\.path), ["a.txt", "docs"])
+        XCTAssertEqual(a.entries.map(\.isDirectory), [false, true])
+        // Another archive gets its own.
+        XCTAssertFalse(ArchiveDragBatch.joining(archive: URL(fileURLWithPath: "/tmp/two.zip"), entry: ("a.txt", false)) === a)
+        // Once the drag has begun, the next drag (even a moment later) starts a batch of its own.
+        ArchiveDragBatch.sessionBegan()
+        let next = ArchiveDragBatch.joining(archive: archive, entry: ("b.txt", false))
+        XCTAssertFalse(next === a)
+        XCTAssertEqual(next.entries.map(\.path), ["b.txt"])
+        // A drag dropped nowhere (Esc) leaves nothing for a later drag to join.
+        ArchiveDragBatch.sessionBegan()
+        ArchiveDragBatch.sessionEnded(operation: [])
+        XCTAssertFalse(ArchiveDragBatch.joining(archive: archive, entry: ("c.txt", false)) === next)
+        ArchiveDragBatch.sessionEnded(operation: [])
+    }
+
+    func testLongDragsAreSplitOverSeveralToolRuns() {
+        let names = (0..<30_000).map { "folder/subfolder/a-rather-long-file-name-\($0).txt" }
+        let chunks = ArchiveService.argumentChunks(names, size: { $0.utf8.count })
+        XCTAssertGreaterThan(chunks.count, 1)
+        XCTAssertEqual(Array(chunks.joined()), names)  // every name, in order
+        for chunk in chunks {
+            XCTAssertLessThanOrEqual(chunk.reduce(0) { $0 + $1.utf8.count + 16 }, ArchiveService.argumentBudget)
+        }
+        XCTAssertEqual(ArchiveService.argumentChunks(["a", "b"], size: { $0.utf8.count }).count, 1)
+        XCTAssertEqual(ArchiveService.argumentChunks([String](), size: { $0.utf8.count }).count, 0)
+        // A name bigger than the budget still gets a run of its own.
+        XCTAssertEqual(ArchiveService.argumentChunks(["xx", "y"], size: { $0.utf8.count }, budget: 10).count, 2)
     }
 
     func testDraggingSeveralEntriesOutOfAnArchive() throws {
@@ -93,7 +116,9 @@ final class NetworkDragAndTrashTests: XCTestCase {
         let drop = root.appendingPathComponent("drop", isDirectory: true)
         try fm.createDirectory(at: drop, withIntermediateDirectories: true)
         let paths = ["a.txt", "b.txt", "docs"]
-        let batch = paths.map { ArchiveDragBatch.joining(archive: archive, innerPath: $0) }.last!
+        let batch = paths.map { ArchiveDragBatch.joining(archive: archive, entry: ($0, $0 == "docs")) }.last!
+        ArchiveDragBatch.sessionBegan()
+        defer { ArchiveDragBatch.sessionEnded(operation: .copy) }
         for path in paths {
             try batch.write(path, to: drop.appendingPathComponent(path))
         }
@@ -121,5 +146,72 @@ final class NetworkDragAndTrashTests: XCTestCase {
         }
         wait(for: [changed], timeout: 5)
         watcher.stop()
+    }
+
+    // MARK: Put Back records
+
+    func testPutBackDropsTheOldestRecords() {
+        XCTAssertEqual(TrashService.oldestToDrop(count: 2000), 0)
+        XCTAssertEqual(TrashService.oldestToDrop(count: 2001), 501)
+        XCTAssertEqual(TrashService.oldestToDrop(count: 5, limit: 3, kept: 2), 3)
+    }
+
+    func testPutBackOrderSurvivesOldRecords() {
+        let keys = ["/t/a": "/a", "/t/b": "/b", "/t/c": "/c"].keys
+        // Saved order kept; keys no longer recorded dropped; records from before the order was kept
+        // come first, as the oldest.
+        XCTAssertEqual(TrashService.reconciledOrder(["/t/c", "/gone", "/t/b", "/t/c"], keys: keys), ["/t/a", "/t/c", "/t/b"])
+        XCTAssertEqual(TrashService.reconciledOrder([], keys: keys), ["/t/a", "/t/b", "/t/c"])
+    }
+
+    // MARK: Trash Arbor may not read
+
+    func testUnreadableTrashIsNotEmpty() throws {
+        let folder = root.appendingPathComponent("locked-trash", isDirectory: true)
+        try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        try fm.setAttributes([.posixPermissions: 0], ofItemAtPath: folder.path)
+        defer { try? fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder.path) }
+        XCTAssertEqual(TrashService.contents(of: folder), .unreadable)
+        XCTAssertFalse(TrashService.isEmptyFolder(folder))
+        XCTAssertEqual(TrashService.contents(of: root.appendingPathComponent("missing")), .empty)
+    }
+
+    // MARK: Files opened from an archive
+
+    func testOpenedCopiesAreLockedAndClearedWithoutTheTrash() throws {
+        let folder = root.appendingPathComponent("preview", isDirectory: true)
+        try fm.createDirectory(at: folder.appendingPathComponent("docs"), withIntermediateDirectories: true)
+        let file = folder.appendingPathComponent("docs/report.txt")
+        try "x".write(to: file, atomically: true, encoding: .utf8)
+        PreviewCopies.lock(folder)
+        XCTAssertTrue(PreviewCopies.isLocked(file))
+        XCTAssertThrowsError(try "edited".write(to: file, atomically: false, encoding: .utf8))
+        // A copy still locked is Arbor's own and is erased (unlocked first, or removal would fail).
+        PreviewCopies.clear(folder)
+        XCTAssertFalse(fm.fileExists(atPath: folder.path))
+    }
+
+    func testOpeningSeveralArchiveEntriesExtractsEach() throws {
+        let source = root.appendingPathComponent("open-src", isDirectory: true)
+        try fm.createDirectory(at: source, withIntermediateDirectories: true)
+        for name in ["one.txt", "two.txt"] {
+            try name.write(to: source.appendingPathComponent(name), atomically: true, encoding: .utf8)
+        }
+        let archive = root.appendingPathComponent("open.tar.gz")
+        let tar = Process()
+        tar.executableURL = URL(fileURLWithPath: "/usr/bin/tar")
+        tar.currentDirectoryURL = source
+        tar.arguments = ["-czf", archive.path, "one.txt", "two.txt"]
+        try tar.run()
+        tar.waitUntilExit()
+        let first = try ArchiveService.extractSingleEntry(archive: archive, innerPath: "one.txt")
+        let second = try ArchiveService.extractSingleEntry(archive: archive, innerPath: "two.txt")
+        XCTAssertEqual(try String(contentsOf: first, encoding: .utf8), "one.txt")
+        XCTAssertEqual(try String(contentsOf: second, encoding: .utf8), "two.txt")
+        XCTAssertTrue(PreviewCopies.isLocked(first))
+        // Opening it again replaces Arbor's locked copy instead of failing on it.
+        XCTAssertEqual(try ArchiveService.extractSingleEntry(archive: archive, innerPath: "one.txt"), first)
+        PreviewCopies.clear(first)
+        PreviewCopies.clear(second)
     }
 }

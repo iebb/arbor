@@ -608,3 +608,4 @@
 "The server can't be reached. Check the address and your network connection." = "لا يمكن الوصول إلى الخادم. تحقق من العنوان واتصال الشبكة.";
 "The server doesn't have a share with that name." = "لا يحتوي الخادم على مشاركة بهذا الاسم.";
 "This Mac can't connect to this kind of server." = "لا يمكن لهذا الـ Mac الاتصال بهذا النوع من الخوادم.";
+"Arbor isn't allowed to read the Trash." = "لا يُسمح لـ Arbor بقراءة سلة المهملات.";

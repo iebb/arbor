@@ -282,32 +282,59 @@ final class AddressBarView: NSView, NSTextFieldDelegate {
         }
         guard (notification.object as? NSTextField) === pathField,
               let editor = pathField.currentEditor() as? NSTextView else { return }
+        let length = (editor.string as NSString).length
+        lastChangeGrew = length > lastTypedLength
+        lastTypedLength = length
+        completeTypedPath(in: editor)
+    }
+
+    /// Whether the last edit of the path added text (completion is offered only then, not after Delete).
+    private var lastChangeGrew = false
+
+    /// Fills in the rest of the first folder name that starts with what's typed, selected so typing on
+    /// replaces it. The folder is listed in the background the first time (a share that stopped
+    /// answering must not hang typing), and the completion appears when the list arrives.
+    private func completeTypedPath(in editor: NSTextView) {
         let text = editor.string
         let length = (text as NSString).length
-        defer { lastTypedLength = length }
-        guard length > lastTypedLength, editor.selectedRange().location == length else { return }
-
+        guard lastChangeGrew, editor.selectedRange() == NSRange(location: length, length: 0) else { return }
         let expanded = (text as NSString).expandingTildeInPath
         guard let slash = expanded.lastIndex(of: "/") else { return }
         let directory = String(expanded[...slash])
         let prefix = String(expanded[expanded.index(after: slash)...])
         guard !prefix.isEmpty else { return }
-        let names = subfolderNames(in: directory)
-            .filter { !$0.hasPrefix(".") || prefix.hasPrefix(".") }
+        guard let cache = completionCache, cache.directory == directory else {
+            guard completionLoading != directory else { return }
+            completionLoading = directory
+            DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+                let names = Self.subfolderNames(in: directory)
+                DispatchQueue.main.async {
+                    guard let self, self.completionLoading == directory else { return }
+                    self.completionLoading = nil
+                    self.completionCache = (directory, names)
+                    if let editor = self.pathField.currentEditor() as? NSTextView { self.completeTypedPath(in: editor) }
+                }
+            }
+            return
+        }
         let lowered = prefix.lowercased()
-        guard let match = names.first(where: { $0.lowercased().hasPrefix(lowered) }) else { return }
+        guard let match = cache.names.first(where: {
+            (!$0.hasPrefix(".") || prefix.hasPrefix(".")) && $0.lowercased().hasPrefix(lowered)
+        }) else { return }
         let remainder = String(match.dropFirst(prefix.count))
         guard !remainder.isEmpty else { return }
         editor.replaceCharacters(in: NSRange(location: length, length: 0), with: remainder)
         editor.setSelectedRange(NSRange(location: length, length: (remainder as NSString).length))
     }
 
-    /// The folder names in `directory`, sorted, read once per folder while typing rather than on
-    /// every keystroke. Entry types come from the directory itself; only links are looked up.
+    /// The folder names in a directory, sorted, read once per folder while typing rather than on
+    /// every keystroke.
     private var completionCache: (directory: String, names: [String])?
+    /// The directory being listed in the background.
+    private var completionLoading: String?
 
-    private func subfolderNames(in directory: String) -> [String] {
-        if let cache = completionCache, cache.directory == directory { return cache.names }
+    /// Entry types come from the directory itself; only links are looked up.
+    private static func subfolderNames(in directory: String) -> [String] {
         var names: [String] = []
         if let dir = opendir(directory) {
             defer { closedir(dir) }
@@ -326,7 +353,6 @@ final class AddressBarView: NSView, NSTextFieldDelegate {
             }
         }
         names.sort { $0.localizedStandardCompare($1) == .orderedAscending }
-        completionCache = (directory, names)
         return names
     }
 

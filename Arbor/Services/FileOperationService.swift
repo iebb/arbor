@@ -122,11 +122,12 @@ final class FileOperationService {
     private func didApply(_ changes: [FileChange], actionName: String, registersUndo: Bool = true) {
         guard !changes.isEmpty else { return }
         var touchedTrash = false
+        var trashed: [(original: URL, trashURL: URL)] = []
         for change in changes {
             switch change {
             case let .trashed(original, trashURL):
                 touchedTrash = true
-                if let trashURL { TrashService.shared.record(original: original, trashURL: trashURL) }
+                if let trashURL { trashed.append((original, trashURL)) }
             case let .moved(from, _):
                 if from.parentFolder.isTrashFolder { touchedTrash = true }
             case let .rotated(url, _):
@@ -135,6 +136,7 @@ final class FileOperationService {
                 break
             }
         }
+        TrashService.shared.record(trashed)
         if registersUndo { registerUndo(for: changes, actionName: actionName) }
         var folderKeys = Set(changes.flatMap(\.affectedFolders).map(\.pathKey))
         if touchedTrash {

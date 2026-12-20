@@ -7,11 +7,33 @@ final class TrashService: @unchecked Sendable {
     static let shared = TrashService()
 
     private let defaultsKey = "ArborTrashOriginals"
+    private let orderKey = "ArborTrashOriginalsOrder"
     private let lock = NSLock()
     private var originals: [String: String]
+    /// The keys of `originals`, oldest first, so the oldest records are the ones dropped.
+    private var order: [String]
+
+    /// Records kept for Put Back; above `recordLimit` the oldest are dropped down to `recordsKept`.
+    static let recordLimit = 2000
+    static let recordsKept = 1500
 
     private init() {
         originals = (UserDefaults.standard.dictionary(forKey: defaultsKey) as? [String: String]) ?? [:]
+        let saved = UserDefaults.standard.stringArray(forKey: orderKey) ?? []
+        order = Self.reconciledOrder(saved, keys: originals.keys)
+    }
+
+    /// `saved` without keys that are gone, then any key it lacks (records from before the order was
+    /// kept) in front, as the oldest.
+    static func reconciledOrder(_ saved: [String], keys: Dictionary<String, String>.Keys) -> [String] {
+        var seen = Set<String>()
+        let known = saved.filter { keys.contains($0) && seen.insert($0).inserted }
+        return keys.filter { !seen.contains($0) }.sorted() + known
+    }
+
+    /// How many of the oldest records to drop so at most `kept` remain once there are more than `limit`.
+    static func oldestToDrop(count: Int, limit: Int = recordLimit, kept: Int = recordsKept) -> Int {
+        count > limit ? count - kept : 0
     }
 
     var trashURL: URL { FileManager.default.userTrashURL }
@@ -62,7 +84,9 @@ final class TrashService: @unchecked Sendable {
         isRefreshing = true
         DispatchQueue.global(qos: .utility).async { [self] in
             let folders = trashFolders
-            let empty = folders.allSatisfy(Self.isEmptyFolder)
+            // A Trash Arbor may not read (without Full Disk Access) counts as not empty, so Empty Trash
+            // stays available and can explain what's needed.
+            let empty = folders.allSatisfy { Self.contents(of: $0) == .empty }
             DispatchQueue.main.async { [self] in
                 isRefreshing = false
                 let changed = empty != isEmpty || folders != knownTrashFolders
@@ -78,48 +102,79 @@ final class TrashService: @unchecked Sendable {
         }
     }
 
-    /// Stops at the first real item instead of listing a Trash that may hold thousands.
-    static func isEmptyFolder(_ folder: URL) -> Bool {
-        guard let dir = opendir(folder.path) else { return true }
+    enum Contents: Equatable { case empty, items, unreadable }
+
+    /// Stops at the first real item instead of listing a Trash that may hold thousands. A folder that
+    /// isn't there is empty; one Arbor isn't allowed to read is `unreadable`.
+    static func contents(of folder: URL) -> Contents {
+        guard let dir = opendir(folder.path) else {
+            return errno == EPERM || errno == EACCES ? .unreadable : .empty
+        }
         defer { closedir(dir) }
         while let entry = readdir(dir) {
             let name = withUnsafeBytes(of: entry.pointee.d_name) { raw in
                 String(decoding: raw.prefix(Int(entry.pointee.d_namlen)), as: UTF8.self)
             }
-            if ![".", "..", ".DS_Store", ".localized"].contains(name) { return false }
+            if ![".", "..", ".DS_Store", ".localized"].contains(name) { return .items }
         }
-        return true
+        return .empty
     }
 
-    /// Remembers where a trashed item originally lived so Put Back can restore it.
-    func record(original: URL, trashURL: URL) {
+    static func isEmptyFolder(_ folder: URL) -> Bool { contents(of: folder) == .empty }
+
+    /// Remembers where trashed items originally lived so Put Back can restore them. Called once per
+    /// operation and saved once, so trashing thousands of items doesn't rewrite the list per item.
+    func record(_ pairs: [(original: URL, trashURL: URL)]) {
+        guard !pairs.isEmpty else { return }
+        // Lexical keys: these run on the main thread per item and must not touch the disk.
+        let keyed = pairs.map { ($0.trashURL.lexicalPathKey, $0.original.lexicalPathKey) }
         lock.withLock {
-            originals[trashURL.pathKey] = original.pathKey
-            if originals.count > 2000 {
-                let keysToDrop = Array(originals.keys.prefix(originals.count - 1500))
-                keysToDrop.forEach { originals.removeValue(forKey: $0) }
+            for (trash, original) in keyed {
+                if originals.updateValue(original, forKey: trash) != nil, let index = order.firstIndex(of: trash) {
+                    order.remove(at: index)
+                }
+                order.append(trash)
             }
-            UserDefaults.standard.set(originals, forKey: defaultsKey)
+            let drop = Self.oldestToDrop(count: order.count)
+            if drop > 0 {
+                order.prefix(drop).forEach { originals.removeValue(forKey: $0) }
+                order.removeFirst(drop)
+            }
+            save()
         }
     }
 
     func originalURL(for trashedURL: URL) -> URL? {
-        lock.withLock {
-            originals[trashedURL.pathKey].map { URL(fileURLWithPath: $0) }
+        let key = trashedURL.lexicalPathKey
+        return lock.withLock {
+            originals[key].map { URL(fileURLWithPath: $0) }
         }
     }
 
     func forget(_ trashedURLs: [URL]) {
+        guard !trashedURLs.isEmpty else { return }
+        let keys = Set(trashedURLs.map(\.lexicalPathKey))
         lock.withLock {
-            for url in trashedURLs { originals.removeValue(forKey: url.pathKey) }
-            UserDefaults.standard.set(originals, forKey: defaultsKey)
+            var removed = false
+            for key in keys where originals.removeValue(forKey: key) != nil { removed = true }
+            guard removed else { return }
+            order.removeAll { keys.contains($0) }
+            save()
         }
+    }
+
+    /// Call with `lock` held.
+    private func save() {
+        UserDefaults.standard.set(originals, forKey: defaultsKey)
+        UserDefaults.standard.set(order, forKey: orderKey)
     }
 
     func clearHistory() {
         lock.withLock {
             originals.removeAll()
+            order.removeAll()
             UserDefaults.standard.removeObject(forKey: defaultsKey)
+            UserDefaults.standard.removeObject(forKey: orderKey)
         }
     }
 
@@ -181,15 +236,49 @@ final class TrashService: @unchecked Sendable {
         }
     }
 
-    /// Confirms and permanently deletes all items in the Trash on every drive.
+    /// Confirms and permanently deletes all items in the Trash on every drive. The Trash folders are
+    /// listed in the background first (a sleeping disk or a Trash of 50,000 items mustn't freeze the app).
     @MainActor
     func emptyTrash(window: NSWindow?, confirm: Bool = true, completion: (() -> Void)? = nil) {
-        let folders = trashFolders
-        let items = folders.flatMap { folder in
-            ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil, options: [])) ?? [])
-                .filter { $0.lastPathComponent != ".DS_Store" && $0.lastPathComponent != ".localized" }
+        DispatchQueue.global(qos: .userInitiated).async { [self] in
+            let folders = trashFolders
+            var items: [URL] = []
+            var unreadable = false
+            for folder in folders {
+                do {
+                    items += try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil, options: [])
+                        .filter { $0.lastPathComponent != ".DS_Store" && $0.lastPathComponent != ".localized" }
+                } catch {
+                    if Self.isPermissionError(error) { unreadable = true }
+                }
+            }
+            DispatchQueue.main.async { [self] in
+                MainActor.assumeIsolated {
+                    if items.isEmpty, unreadable {
+                        FileOperationService.shared.showAlert(
+                            message: String(localized: "Arbor isn't allowed to read the Trash."),
+                            info: Edition.isAppStore
+                                ? String(localized: "Arbor doesn't have access to this folder yet.\n\nChoose Arbor › Grant Disk Access… and select your startup disk.")
+                                : String(localized: "You don't currently have permission to access this folder.\n\nTo open it, give Arbor access in System Settings › Privacy & Security › Files and Folders (or Full Disk Access)."),
+                            window: window)
+                        completion?()
+                        return
+                    }
+                    erase(items, from: folders, window: window, confirm: confirm, completion: completion)
+                }
+            }
         }
+    }
 
+    private static func isPermissionError(_ error: Error) -> Bool {
+        let nsError = error as NSError
+        if nsError.domain == NSCocoaErrorDomain, nsError.code == NSFileReadNoPermissionError { return true }
+        let posix = (nsError.userInfo[NSUnderlyingErrorKey] as? NSError) ?? nsError
+        return posix.domain == NSPOSIXErrorDomain && (posix.code == Int(EPERM) || posix.code == Int(EACCES))
+    }
+
+    @MainActor
+    private func erase(_ items: [URL], from folders: [URL], window: NSWindow?, confirm: Bool, completion: (() -> Void)?) {
         guard !items.isEmpty else {
             completion?()
             return

@@ -608,3 +608,4 @@
 "The server can't be reached. Check the address and your network connection." = "Сервер недоступен. Проверьте адрес и подключение к сети.";
 "The server doesn't have a share with that name." = "На сервере нет общей папки с таким именем.";
 "This Mac can't connect to this kind of server." = "Этот Mac не может подключаться к серверам такого типа.";
+"Arbor isn't allowed to read the Trash." = "Arbor не может читать Корзину: нет разрешения.";

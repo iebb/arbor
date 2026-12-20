@@ -190,28 +190,17 @@ extension BrowserViewController: NSMenuItemValidation {
     // MARK: Open
 
     func open(_ items: [FileItem], inNewTab: Bool = false) {
-        // Browsing inside a virtual archive folder
-        if items.count == 1, items[0].isArchiveEntry, let parsed = ArchiveService.parseEntryURL(items[0].url) {
-            if parsed.isDirectory {
-                let target = Location.archive(url: parsed.archive, innerPath: parsed.innerPath)
-                if inNewTab { AppDelegate.shared.openTab(target, from: view.window) } else { navigate(to: target) }
+        // Entries inside an archive view: folders open as archive locations, files are extracted
+        // (one run of password prompts for all of them) and opened.
+        let entries = items.filter(\.isArchiveEntry).compactMap { ArchiveService.parseEntryURL($0.url) }
+        if !entries.isEmpty {
+            let folders = entries.filter(\.isDirectory).map { Location.archive(url: $0.archive, innerPath: $0.innerPath) }
+            if folders.count == 1, entries.count == 1, !inNewTab {
+                navigate(to: folders[0])
             } else {
-                let window = view.window
-                let name = items[0].name
-                FileOperationService.shared.withArchivePassword(archive: parsed.archive, work: {
-                    try ArchiveService.extractSingleEntry(archive: parsed.archive, innerPath: parsed.innerPath)
-                }) { result in
-                    switch result {
-                    case .success(let extracted):
-                        _ = NSWorkspace.shared.open(extracted)
-                    case .failure(let error):
-                        guard (error as? CocoaError)?.code != .userCancelled else { return }
-                        let reason = (error as? ArchiveError)?.errorDescription
-                        FileOperationService.shared.showAlert(
-                            message: String(localized: "Arbor couldn't extract “\(name)”."), info: reason, window: window)
-                    }
-                }
+                for folder in folders { AppDelegate.shared.openTab(folder, from: view.window) }
             }
+            openArchiveEntries(entries.filter { !$0.isDirectory }.map { ($0.archive, $0.innerPath) })
             return
         }
 
@@ -239,6 +228,55 @@ extension BrowserViewController: NSMenuItemValidation {
             for folder in folders { AppDelegate.shared.openTab(.folder(folder), from: view.window) }
         } else if let folder = folders.first {
             navigate(to: .folder(folder))
+        }
+    }
+
+    /// Extracts each entry into the preview folder and opens it. Entries of one archive go one after
+    /// another in one background task, so an encrypted archive asks for its password once.
+    private func openArchiveEntries(_ entries: [(archive: URL, innerPath: String)]) {
+        let window = view.window
+        let byArchive = Dictionary(grouping: entries, by: { $0.archive.lexicalPathKey })
+        for group in byArchive.values {
+            let archive = group[0].archive
+            let paths = group.map(\.innerPath)
+            FileOperationService.shared.withArchivePassword(archive: archive, work: { () -> [Result<URL, Error>] in
+                // A password prompt starts the list again; entries before it are simply extracted anew.
+                try paths.map { path in
+                    do {
+                        return .success(try ArchiveService.extractSingleEntry(archive: archive, innerPath: path))
+                    } catch let error as ArchiveError {
+                        if case .passwordRequired = error { throw error }
+                        return .failure(error)
+                    } catch let error as CocoaError where error.code == .userCancelled {
+                        throw error
+                    } catch {
+                        return .failure(error)
+                    }
+                }
+            }) { result in
+                switch result {
+                case .success(let results):
+                    var firstFailure: (name: String, error: Error)?
+                    for (path, outcome) in zip(paths, results) {
+                        switch outcome {
+                        case .success(let extracted):
+                            NSWorkspace.shared.open(extracted)
+                        case .failure(let error):
+                            if firstFailure == nil { firstFailure = ((path as NSString).lastPathComponent, error) }
+                        }
+                    }
+                    if let firstFailure {
+                        FileOperationService.shared.showAlert(
+                            message: String(localized: "Arbor couldn't extract “\(firstFailure.name)”."),
+                            info: (firstFailure.error as? ArchiveError)?.errorDescription, window: window)
+                    }
+                case .failure(let error):
+                    guard (error as? CocoaError)?.code != .userCancelled else { return }
+                    FileOperationService.shared.showAlert(
+                        message: String(localized: "Arbor couldn't extract “\((paths[0] as NSString).lastPathComponent)”."),
+                        info: (error as? ArchiveError)?.errorDescription, window: window)
+                }
+            }
         }
     }
 

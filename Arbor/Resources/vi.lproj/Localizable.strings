@@ -608,3 +608,4 @@
 "The server can't be reached. Check the address and your network connection." = "Không thể kết nối tới máy chủ. Hãy kiểm tra địa chỉ và kết nối mạng.";
 "The server doesn't have a share with that name." = "Máy chủ không có thư mục chia sẻ nào có tên đó.";
 "This Mac can't connect to this kind of server." = "Máy Mac này không thể kết nối tới loại máy chủ này.";
+"Arbor isn't allowed to read the Trash." = "Arbor không được phép đọc Thùng rác.";

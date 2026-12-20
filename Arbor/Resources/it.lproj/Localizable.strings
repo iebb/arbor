@@ -608,3 +608,4 @@
 "The server can't be reached. Check the address and your network connection." = "Il server non è raggiungibile. Controlla l’indirizzo e la connessione di rete.";
 "The server doesn't have a share with that name." = "Il server non ha una condivisione con quel nome.";
 "This Mac can't connect to this kind of server." = "Questo Mac non può connettersi a questo tipo di server.";
+"Arbor isn't allowed to read the Trash." = "Arbor non è autorizzato a leggere il Cestino.";

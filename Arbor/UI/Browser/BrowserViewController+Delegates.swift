@@ -306,7 +306,11 @@ extension BrowserViewController: ItemPresenterDelegate {
             }
             return true
         }
-        if urls.isEmpty { return receivePromisedFiles(DragDrop.promises(from: info), into: destination) }
+        if urls.isEmpty {
+            // Entries dragged from an archive view here: this window's Cancel stops their extraction too.
+            let cancelSource: (() -> Void)? = info.draggingSource != nil ? ArchiveDragBatch.droppedInArbor() : nil
+            return receivePromisedFiles(DragDrop.promises(from: info), into: destination, cancelSource: cancelSource)
+        }
         // Defer so any conflict prompt doesn't run inside the drag session.
         DispatchQueue.main.async { [weak self] in
             FileOperationService.shared.transfer(urls, to: destination, move: operation == .move, window: self?.view.window) { created in
@@ -318,7 +322,7 @@ extension BrowserViewController: ItemPresenterDelegate {
 
     /// Files promised by an archive view or another app are written into a hidden staging folder in
     /// the destination, then moved into place like a paste (conflict prompts, Undo removes them).
-    private func receivePromisedFiles(_ promises: [NSFilePromiseReceiver], into destination: URL) -> Bool {
+    private func receivePromisedFiles(_ promises: [NSFilePromiseReceiver], into destination: URL, cancelSource: (() -> Void)? = nil) -> Bool {
         guard !promises.isEmpty else { return false }
         let staging = destination.appendingPathComponent(ArchiveService.stagingPrefix + UUID().uuidString, isDirectory: true)
         guard (try? FileManager.default.createDirectory(at: staging, withIntermediateDirectories: false)) != nil else { return false }
@@ -333,7 +337,9 @@ extension BrowserViewController: ItemPresenterDelegate {
         let finish: () -> Void = { [weak self] in
             guard !finished else { return }
             finished = true
+            if outstanding > 0 { cancelSource?() }
             progressWindow?.finish()
+            progressWindow = nil  // it holds this closure as its Cancel action
             let window = self?.view.window
             let report = {
                 guard let problem = failures.first else { return }
@@ -547,12 +553,17 @@ extension BrowserViewController: QLPreviewPanelDataSource, QLPreviewPanelDelegat
         DispatchQueue.global(qos: .userInitiated).async { [weak self, weak panel] in
             var extracted: [URL] = []
             for entry in archiveEntries {
-                // An encrypted entry asks for the archive's password once (and remembers it).
-                if let parsed = ArchiveService.parseEntryURL(entry.url),
-                   let temp = try? FileOperationService.extractingWithPassword(archive: parsed.archive, work: {
-                       try ArchiveService.extractSingleEntry(archive: parsed.archive, innerPath: parsed.innerPath)
-                   }) {
-                    extracted.append(temp)
+                guard let parsed = ArchiveService.parseEntryURL(entry.url) else { continue }
+                // An encrypted entry asks for the archive's password once (and remembers it); Cancel
+                // there stops asking for the rest of the selection.
+                do {
+                    extracted.append(try FileOperationService.extractingWithPassword(archive: parsed.archive) {
+                        try ArchiveService.extractSingleEntry(archive: parsed.archive, innerPath: parsed.innerPath)
+                    })
+                } catch let error as CocoaError where error.code == .userCancelled {
+                    break
+                } catch {
+                    continue
                 }
             }
             guard !extracted.isEmpty else { return }

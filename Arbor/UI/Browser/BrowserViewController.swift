@@ -20,6 +20,8 @@ final class BrowserViewController: NSViewController {
     private var listingSignature = BrowserViewController.currentListingSignature
     var viewSettings: FolderViewSettings
     private var loadGeneration = 0
+    /// The Trash folders the Trash view last listed (every drive's), to notice a drive coming or going.
+    private var listedTrashFolders: [URL] = []
     private var loadTask: Task<Void, Never>?
     private var searchTask: Task<Void, Never>?
     private(set) var isBusy = false { didSet { statusBar.setBusy(isBusy) } }
@@ -223,6 +225,13 @@ final class BrowserViewController: NSViewController {
                 self.history.replaceCurrent(with: .thisMac)
                 self.displayLocation()
             }
+        })
+        observers.append(center.addObserver(forName: .arborTrashChanged, object: nil, queue: .main) { [weak self] _ in
+            // The background check found another drive's Trash (or lost one): list the Trash view again.
+            guard let self, self.location.isTrash,
+                  Set(TrashService.shared.knownTrashFolders.map(\.lexicalPathKey)) != Set(self.listedTrashFolders.map(\.lexicalPathKey))
+            else { return }
+            self.refreshContents()
         })
         observers.append(center.addObserver(forName: .arborRecentsChanged, object: nil, queue: .main) { [weak self] _ in
             guard let self, self.location.isThisMac else { return }
@@ -485,6 +494,7 @@ final class BrowserViewController: NSViewController {
                 case .success(let loaded):
                     // The Trash view also watches the Trash on other drives (Finder may put items there).
                     self.watcher.watch([url] + otherTrashFolders)
+                    self.listedTrashFolders = url.isTrashFolder ? [url] + otherTrashFolders : []
                     self.rawItems = loaded
                     self.contentHost.setMessage(nil)
                     self.applyItems(scrollToTop: scrollToTop)
@@ -527,18 +537,35 @@ final class BrowserViewController: NSViewController {
     }
 
     private func handleLoadFailure(_ url: URL, error: Error) {
-        if !FileManager.default.fileExists(atPath: url.path) {
-            // The folder disappeared (deleted, renamed, drive ejected): go to the nearest folder that exists.
-            var candidate = url.parentFolder
-            while !FileManager.default.fileExists(atPath: candidate.path), candidate.pathKey != "/" {
-                candidate = candidate.parentFolder
-            }
-            history.replaceCurrent(with: .folder(candidate))
-            displayLocation()
-            return
-        }
         rawItems = []
         applyItems()
+        let generation = loadGeneration
+        // Whether the folder is gone is asked off the main thread: on a network share that stopped
+        // answering, each check can wait as long as the failed load did.
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let fm = FileManager.default
+            var nearest: URL?
+            if !fm.fileExists(atPath: url.path) {
+                // Deleted, renamed or ejected: go to the nearest folder that exists.
+                var candidate = url.parentFolder
+                while candidate.lexicalPathKey != "/", !fm.fileExists(atPath: candidate.path) {
+                    candidate = candidate.parentFolder
+                }
+                nearest = candidate
+            }
+            DispatchQueue.main.async {
+                guard let self, generation == self.loadGeneration else { return }
+                if let nearest {
+                    self.history.replaceCurrent(with: .folder(nearest))
+                    self.displayLocation()
+                } else {
+                    self.showLoadError(error)
+                }
+            }
+        }
+    }
+
+    private func showLoadError(_ error: Error) {
         let nsError = error as NSError
         let isNoPermission = (nsError.domain == NSCocoaErrorDomain && nsError.code == NSFileReadNoPermissionError)
             || (nsError.domain == NSPOSIXErrorDomain && (nsError.code == Int(EPERM) || nsError.code == Int(EACCES)))

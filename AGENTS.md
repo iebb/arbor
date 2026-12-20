@@ -20,7 +20,7 @@ adding or removing a source file**, or the new file won't compile.
 
 ```bash
 make run        # xcodegen + Debug build + open
-make test       # unit tests (ArborTests, 127 tests in ArborTests/)
+make test       # unit tests (ArborTests, 133 tests in ArborTests/)
 xcodebuild -project Arbor.xcodeproj -scheme "Arbor App Store" -configuration Release build
 build/DerivedData/Build/Products/Debug/Arbor.app/Contents/MacOS/Arbor /some/folder   # open at a folder
 ```
@@ -69,7 +69,9 @@ packaging/        homebrew/arbor.rb (cask template)
     existing name (`ArchiveService.checkDestination`); the service asks and *trashes* the old item.
   - Working folders (`.arbor-extract-…`, `.arbor-compress-…`, `.arbor-rotate-…`) are recorded in
     `StagingRegistry`; the next launch removes any a crash left behind (only names with those prefixes).
-    Opening a single entry extracts into one preview folder per archive, removed at quit.
+    Opening an entry extracts into one preview folder per archive, removed at quit. Those copies are
+    Locked (`PreviewCopies`), like Explorer's read-only copies, so apps offer Save As; a copy someone
+    unlocked goes to the Trash instead of being erased.
   - Split archives (`x.7z.001…`, `x.zip` + `x.z01…`) are joined once into the preview folder
     (`ArchiveService.singleFile(for:)`) and then handled like any other archive.
   - Extraction always goes into a fresh hidden `.arbor-extract-…` staging folder; Extract Here and
@@ -119,7 +121,9 @@ packaging/        homebrew/arbor.rb (cask template)
   - The Trash covers every drive, like the Recycle Bin: `TrashService.trashFolders` is ~/.Trash plus
     `<drive>/.Trashes/<uid>` on local drives, `isTrashFolder` recognises both from the path, and the Trash
     view lists them together. Empty Trash and Shift+Delete use `continueOnError` and keep Put Back
-    records for items they couldn't erase.
+    records for items they couldn't erase. Put Back records are saved once per operation and the oldest
+    are dropped first (`TrashService.record(_:)`). A Trash Arbor can't read (no Full Disk Access) counts
+    as not empty, and Empty Trash explains what's needed; it lists the Trash folders in the background.
 - **Large folders stay fast** (`ArborTests/PerformanceTests.swift`; checked by hand on 20,000 files):
   - Code that runs per selected item or per redraw (command validation, menus, `isTrashFolder`,
     `isVolumeRoot`) must not touch the disk: use `lexicalPathKey`, the cached home/Trash paths,
@@ -141,7 +145,10 @@ packaging/        homebrew/arbor.rb (cask template)
 - **Drag and drop** (`DragDrop` in `UIKitExtras.swift`): the home folder, Trash, drives and the standard
   home folders (`DragDrop.isProtected`) can't be dragged into a move or to the Trash; a copy (another drive,
   or ⌥) still works (`DragDrop.decide`). Dragging many archive entries out extracts them in one tool run
-  (`ArchiveDragBatch`). Promised files from other apps have no time limit; a progress window with Cancel
+  (`ArchiveDragBatch`), split over several runs when the names would pass the command-line limit
+  (`ArchiveService.argumentChunks`). A batch belongs to one drag session (the presenters call
+  `sessionBegan` / `sessionEnded`); one dropped nowhere is discarded, and copies the receiver doesn't ask
+  for within two minutes are removed. The extraction shows a progress window with Cancel. Promised files from other apps have no time limit; a progress window with Cancel
   appears instead, and what arrives after Cancel is dropped with its staging folder.
   Entries in an archive view are dragged as file promises (`ArchiveEntryPromiseProvider`) that extract
   where they're dropped; promised files dropped on Arbor go through a staging folder and `transfer`.
