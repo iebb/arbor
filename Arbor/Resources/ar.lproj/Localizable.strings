@@ -450,7 +450,7 @@
 "macOS keeps Finder for the Desktop and the Dock, and recent versions don't let another app open folders." = "يُبقي macOS على Finder لسطح المكتب وDock، ولا تسمح الإصدارات الحديثة لتطبيق آخر بفتح المجلدات.";
 "Use Backspace to go back (otherwise it deletes)" = "استخدام Backspace للرجوع للخلف (وإلا فإنه يحذف)";
 "Use check boxes to select items" = "استخدام خانات الاختيار لتحديد العناصر";
-"Use smb://, afp://, nfs://, ftp:// or webdav://, or \\\\server\\share." = "استخدم smb:// أو afp:// أو nfs:// أو ftp:// أو webdav:// أو \\\\server\\share.";
+"Use smb://, nfs://, ftp://, webdav:// (or https://), or \\\\server\\share." = "استخدم smb:// أو nfs:// أو ftp:// أو webdav:// (https://) أو \\\\server\\share.";
 "Utilities" = "الأدوات المساعدة";
 "Various folders" = "مجلدات متنوعة";
 "View" = "عرض";
@@ -602,3 +602,9 @@
 "The password is incorrect. Try again." = "كلمة المرور غير صحيحة. حاول مرة أخرى.";
 "This archive is password-protected." = "هذا الأرشيف محمي بكلمة مرور.";
 "This ZIP file uses encryption or compression that macOS can't open. Install 7-Zip to open it." = "يستخدم ملف ZIP هذا تشفيرًا أو ضغطًا لا يستطيع macOS فتحه. ثبّت 7-Zip لفتحه.";
+
+/* Network drives */
+"The user name or password is incorrect, or you don't have access to this share." = "اسم المستخدم أو كلمة المرور غير صحيحة، أو ليس لديك إذن بالوصول إلى هذا المشاركة.";
+"The server can't be reached. Check the address and your network connection." = "لا يمكن الوصول إلى الخادم. تحقق من العنوان واتصال الشبكة.";
+"The server doesn't have a share with that name." = "لا يحتوي الخادم على مشاركة بهذا الاسم.";
+"This Mac can't connect to this kind of server." = "لا يمكن لهذا الـ Mac الاتصال بهذا النوع من الخوادم.";

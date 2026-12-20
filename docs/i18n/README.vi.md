@@ -104,7 +104,7 @@ Chuyển từ Windows sang macOS thường đồng nghĩa với việc phải h�
 - **Xóa an toàn, Thùng rác & Hoàn tác/Làm lại đầy đủ** — `Delete` / `⌘⌫` chuyển vào Thùng rác; `⇧Delete` / `⌥⌘⌫` xóa vĩnh viễn sau khi xác nhận; `⇧⌘⌫` dọn sạch Thùng rác. `⌘Z` / `⇧⌘Z` trên toàn ứng dụng giúp hoàn tác và làm lại các thao tác sao chép, di chuyển, đổi tên, xóa, tạo thư mục/tệp mới và nén.
 
 ### Mạng, Phím tắt toàn cục & Tùy chọn thư mục
-- **Thư mục chia sẻ qua mạng** — Kết nối tới máy chủ (`⌘K`) và Ánh xạ ổ đĩa mạng cho SMB, AFP, NFS, WebDAV và FTP (`\\server\share` hoặc `smb://server/share`), có tùy chọn kết nối lại khi khởi động.
+- **Thư mục chia sẻ qua mạng** — Kết nối tới máy chủ (`⌘K`) và Ánh xạ ổ đĩa mạng cho SMB, NFS, WebDAV và FTP (`\\server\share` hoặc `smb://server/share`), có tùy chọn kết nối lại khi khởi động.
 - **Mở từ bất cứ đâu** — Phím tắt toàn cục tùy chọn (ví dụ `⌥⌘E`, giống `Win+E`) và *Mở Arbor khi đăng nhập*.
 - **Tùy chọn thư mục (`⌘,`)** — Hộp thoại 3 tab của Explorer (*Chung*, *Xem*, *Tìm kiếm*) với OK / Hủy / Áp dụng và Khôi phục mặc định: vị trí khởi đầu, nhấp một lần để mở (gạch chân khi di chuột qua), hộp kiểm mục, chế độ xem thu gọn, ẩn phần mở rộng cho các loại tệp đã biết, tệp ẩn & tệp hệ điều hành được bảo vệ, khôi phục cửa sổ trước đó khi khởi động, hành vi phím Backspace, gõ để tìm kiếm và nhiều tùy chọn khác.
 - **Nút cửa sổ kiểu Windows (tùy chọn)** — Tùy chọn thư mục › Xem có thể thay ba nút "đèn giao thông" bằng các nút Thu nhỏ, Phóng to / Khôi phục xuống và Đóng của Windows 11 ở bên phải thanh tiêu đề, với nút Đóng chuyển đỏ khi di chuột qua. Tắt theo mặc định.

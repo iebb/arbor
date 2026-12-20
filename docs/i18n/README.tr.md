@@ -104,7 +104,7 @@ Windows'tan macOS'e geçmek, çoğu zaman yıllar içinde oturmuş dosya yöneti
 - **Güvenli silme, Çöp Sepeti ve tam Geri Al/Yinele** — `Delete` / `⌘⌫` Çöp Sepeti'ne taşır; `⇧Delete` / `⌥⌘⌫` onaydan sonra kalıcı olarak siler; `⇧⌘⌫` Çöp Sepeti'ni boşaltır. Uygulama genelinde `⌘Z` / `⇧⌘Z`; kopyalama, taşıma, yeniden adlandırma, silme, yeni klasör/dosya ve sıkıştırma işlemlerini geri alır ve yineler.
 
 ### Ağ, Kısayol Tuşu ve Klasör Seçenekleri
-- **Ağ paylaşımları** — SMB, AFP, NFS, WebDAV ve FTP için Sunucuya Bağlan (`⌘K`) ve Ağ sürücüsüne bağlan (`\\server\share` veya `smb://server/share`); isteğe bağlı olarak başlangıçta yeniden bağlanma.
+- **Ağ paylaşımları** — SMB, NFS, WebDAV ve FTP için Sunucuya Bağlan (`⌘K`) ve Ağ sürücüsüne bağlan (`\\server\share` veya `smb://server/share`); isteğe bağlı olarak başlangıçta yeniden bağlanma.
 - **Her yerden açın** — İsteğe bağlı genel kısayol tuşu (ör. `Win+E` gibi `⌥⌘E`) ve *Oturum açıldığında Arbor'ı aç*.
 - **Klasör Seçenekleri (`⌘,`)** — Gezgin'in 3 sekmeli iletişim kutusu (*Genel*, *Görünüm*, *Ara*); Tamam / İptal / Uygula ve Varsayılanları Geri Yükle ile birlikte: başlangıç konumu, tek tıklamayla açma (üzerine gelindiğinde alt çizgiyle), öğe onay kutuları, kompakt görünüm, bilinen dosya türleri için uzantıları gizleme, gizli ve korunan işletim sistemi dosyaları, başlangıçta önceki pencereleri geri yükleme, Backspace davranışı, yazarak aramaya geçme ve daha fazlası.
 - **Windows tarzı pencere düğmeleri (isteğe bağlı)** — Klasör Seçenekleri › Görünüm, trafik ışıklarını başlık çubuğunun sağındaki Windows 11 Simge durumuna küçült, Ekranı kapla / Aşağı geri getir ve Kapat düğmeleriyle değiştirebilir; Kapat, üzerine gelindiğinde kırmızı olur. Varsayılan olarak kapalıdır.

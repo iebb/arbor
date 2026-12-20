@@ -450,7 +450,7 @@
 "macOS keeps Finder for the Desktop and the Dock, and recent versions don't let another app open folders." = "macOS vẫn dùng Finder cho màn hình nền và Dock, và các phiên bản gần đây không cho ứng dụng khác mở thư mục.";
 "Use Backspace to go back (otherwise it deletes)" = "Dùng phím Backspace để quay lại (nếu không sẽ xóa)";
 "Use check boxes to select items" = "Dùng hộp kiểm để chọn mục";
-"Use smb://, afp://, nfs://, ftp:// or webdav://, or \\\\server\\share." = "Sử dụng smb://, afp://, nfs://, ftp:// hoặc webdav://, hay \\\\server\\share.";
+"Use smb://, nfs://, ftp://, webdav:// (or https://), or \\\\server\\share." = "Sử dụng smb://, nfs://, ftp:// hoặc webdav:// (https://), hay \\\\server\\share.";
 "Utilities" = "Tiện ích";
 "Various folders" = "Nhiều thư mục";
 "View" = "Xem";
@@ -602,3 +602,9 @@
 "The password is incorrect. Try again." = "Mật khẩu không đúng. Hãy thử lại.";
 "This archive is password-protected." = "Tệp nén này được bảo vệ bằng mật khẩu.";
 "This ZIP file uses encryption or compression that macOS can't open. Install 7-Zip to open it." = "Tệp ZIP này dùng kiểu mã hóa hoặc nén mà macOS không mở được. Hãy cài 7-Zip để mở.";
+
+/* Network drives */
+"The user name or password is incorrect, or you don't have access to this share." = "Tên người dùng hoặc mật khẩu không đúng, hoặc bạn không có quyền truy cập thư mục chia sẻ này.";
+"The server can't be reached. Check the address and your network connection." = "Không thể kết nối tới máy chủ. Hãy kiểm tra địa chỉ và kết nối mạng.";
+"The server doesn't have a share with that name." = "Máy chủ không có thư mục chia sẻ nào có tên đó.";
+"This Mac can't connect to this kind of server." = "Máy Mac này không thể kết nối tới loại máy chủ này.";

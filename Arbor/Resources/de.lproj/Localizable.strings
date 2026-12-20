@@ -320,7 +320,7 @@
 "macOS keeps Finder for the Desktop and the Dock, and recent versions don't let another app open folders." = "macOS behält Finder für den Schreibtisch und das Dock, und neuere Versionen lassen keine andere App Ordner öffnen.";
 "Use Backspace to go back (otherwise it deletes)" = "Rücktaste für Zurück verwenden (sonst Löschen)";
 "Use check boxes to select items" = "Kontrollkästchen zur Auswahl von Elementen verwenden";
-"Use smb://, afp://, nfs://, ftp:// or webdav://, or \\\\server\\share." = "Verwenden Sie smb://, afp://, nfs://, ftp:// oder webdav://, oder \\\\Server\\Freigabe.";
+"Use smb://, nfs://, ftp://, webdav:// (or https://), or \\\\server\\share." = "Verwenden Sie smb://, nfs://, ftp:// oder webdav:// (https://), oder \\\\Server\\Freigabe.";
 "Utilities" = "Dienstprogramme";
 "Various folders" = "Verschiedene Ordner";
 "View" = "Ansicht";
@@ -602,3 +602,9 @@
 "The password is incorrect. Try again." = "Das Kennwort ist falsch. Versuchen Sie es erneut.";
 "This archive is password-protected." = "Dieses Archiv ist kennwortgeschützt.";
 "This ZIP file uses encryption or compression that macOS can't open. Install 7-Zip to open it." = "Diese ZIP-Datei verwendet eine Verschlüsselung oder Komprimierung, die macOS nicht öffnen kann. Installieren Sie 7-Zip, um sie zu öffnen.";
+
+/* Network drives */
+"The user name or password is incorrect, or you don't have access to this share." = "Der Benutzername oder das Kennwort ist falsch, oder Sie haben keinen Zugriff auf diese Freigabe.";
+"The server can't be reached. Check the address and your network connection." = "Der Server ist nicht erreichbar. Prüfen Sie die Adresse und Ihre Netzwerkverbindung.";
+"The server doesn't have a share with that name." = "Der Server hat keine Freigabe mit diesem Namen.";
+"This Mac can't connect to this kind of server." = "Dieser Mac kann keine Verbindung zu dieser Art von Server herstellen.";

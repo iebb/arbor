@@ -450,7 +450,7 @@
 "macOS keeps Finder for the Desktop and the Dock, and recent versions don't let another app open folders." = "macOS tetap memakai Finder untuk Desktop dan Dock, dan versi terbaru tidak mengizinkan app lain membuka folder.";
 "Use Backspace to go back (otherwise it deletes)" = "Gunakan tombol Backspace untuk kembali (jika tidak, akan menghapus)";
 "Use check boxes to select items" = "Gunakan kotak centang untuk memilih item";
-"Use smb://, afp://, nfs://, ftp:// or webdav://, or \\\\server\\share." = "Gunakan smb://, afp://, nfs://, ftp:// atau webdav://, atau \\\\server\\share.";
+"Use smb://, nfs://, ftp://, webdav:// (or https://), or \\\\server\\share." = "Gunakan smb://, nfs://, ftp:// atau webdav:// (https://), atau \\\\server\\share.";
 "Utilities" = "Utilitas";
 "Various folders" = "Berbagai folder";
 "View" = "Tampilan";
@@ -602,3 +602,9 @@
 "The password is incorrect. Try again." = "Kata sandi salah. Coba lagi.";
 "This archive is password-protected." = "Arsip ini dilindungi kata sandi.";
 "This ZIP file uses encryption or compression that macOS can't open. Install 7-Zip to open it." = "File ZIP ini menggunakan enkripsi atau kompresi yang tidak dapat dibuka macOS. Instal 7-Zip untuk membukanya.";
+
+/* Network drives */
+"The user name or password is incorrect, or you don't have access to this share." = "Nama pengguna atau kata sandi salah, atau Anda tidak memiliki akses ke share ini.";
+"The server can't be reached. Check the address and your network connection." = "Server tidak dapat dijangkau. Periksa alamat dan koneksi jaringan Anda.";
+"The server doesn't have a share with that name." = "Server tidak memiliki share dengan nama tersebut.";
+"This Mac can't connect to this kind of server." = "Mac ini tidak dapat terhubung ke jenis server ini.";

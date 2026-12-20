@@ -10,7 +10,11 @@ extension BrowserViewController {
         let flags = event.modifierFlags.intersection([.command, .option, .control, .shift])
         let responder = view.window?.firstResponder
         let editingText = responder is NSText
-        let inContent = presenter?.containsFirstResponder == true || (location.isThisMac && !navigationPane.hasFocus && !editingText)
+        // This Mac's page counts as focused when it (or nothing at all) has focus, never while a toolbar
+        // button has it: with Full Keyboard Access, Space and the arrows belong to that button.
+        let thisMacFocused = location.isThisMac && !editingText
+            && ((responder as? NSView).map { $0.isDescendant(of: thisMacController.view) } ?? true)
+        let inContent = presenter?.containsFirstResponder == true || thisMacFocused
         let code = event.keyCode
 
         // Keys that work everywhere, even while typing.
@@ -108,7 +112,7 @@ extension BrowserViewController {
             }
         case (KeyCode.returnKey, [.option]):
             showProperties(nil)
-        case (KeyCode.space, []):
+        case (KeyCode.space, []) where inContent:
             if Date().timeIntervalSince(lastTypeSelect) < 1 { return false }  // part of type-to-select
             guard !selectedContentItems.isEmpty else { return false }
             quickLook(nil)
@@ -319,43 +323,65 @@ extension BrowserViewController: ItemPresenterDelegate {
         let staging = destination.appendingPathComponent(ArchiveService.stagingPrefix + UUID().uuidString, isDirectory: true)
         guard (try? FileManager.default.createDirectory(at: staging, withIntermediateDirectories: false)) != nil else { return false }
         StagingRegistry.register(staging)
-        // Callbacks arrive on the main queue. A source app that never answers mustn't leave the drop
-        // hanging: after the timeout, what has arrived is placed and the rest is reported.
+        // Callbacks arrive on the main queue. There's no time limit (a long video export can take a
+        // while); a progress window with Cancel appears instead, and Cancel places what has arrived.
         var received: [URL] = []
         var failures: [Error] = []
         var outstanding = promises.count
         var finished = false
+        var progressWindow: ProgressWindowController?
         let finish: () -> Void = { [weak self] in
             guard !finished else { return }
             finished = true
+            progressWindow?.finish()
             let window = self?.view.window
-            let problem: Error? = failures.first ?? (outstanding > 0 ? CocoaError(.fileWriteUnknown) : nil)
             let report = {
-                guard let problem else { return }
+                guard let problem = failures.first else { return }
                 let missing = promises.count - received.count
                 FileOperationService.shared.showAlert(
                     message: String(localized: "\(Format.items(missing)) couldn't be copied here."),
                     info: (problem as NSError).localizedDescription, window: window)
             }
-            guard !received.isEmpty else {
-                try? FileManager.default.removeItem(at: staging)
+            // After Cancel the source may still be writing into `staging`, so what has arrived is moved
+            // to a folder of its own first; `staging` goes once the last answer comes in (or at next launch).
+            var placing = received
+            var placingFolder = staging
+            if outstanding > 0, !received.isEmpty,
+               let own = try? ArchiveService.makeStagingFolder(in: destination) {
+                placing = received.compactMap { item in
+                    let target = own.appendingPathComponent(item.lastPathComponent)
+                    return (try? FileManager.default.moveItem(at: item, to: target)) != nil ? target : nil
+                }
+                placingFolder = own
+            }
+            guard !placing.isEmpty else {
+                if outstanding == 0 || placingFolder != staging { try? FileManager.default.removeItem(at: placingFolder) }
                 report()
                 return
             }
-            FileOperationService.shared.transfer(received, to: destination, move: true, stagingFolder: staging, window: window) { created in
+            FileOperationService.shared.transfer(placing, to: destination, move: true, stagingFolder: placingFolder, window: window) { created in
                 self?.selectAfterOperation(created, in: destination)
                 report()
             }
         }
         for promise in promises {
             promise.receivePromisedFiles(atDestination: staging, options: [:], operationQueue: .main) { url, error in
-                guard !finished else { return }
-                if let error { failures.append(error) } else { received.append(url) }
                 outstanding -= 1
+                guard !finished else {
+                    // Arrived after Cancel: dropped with the rest of the staging folder.
+                    if outstanding == 0 { try? FileManager.default.removeItem(at: staging) }
+                    return
+                }
+                if let error { failures.append(error) } else { received.append(url) }
                 if outstanding == 0 { finish() }
             }
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 600, execute: finish)
+        if outstanding > 0 {
+            let title = String(localized: "Copying \(Format.items(promises.count)) to “\(destination.lastPathComponent)”")
+            let window = ProgressWindowController(title: title, progress: nil, onCancel: finish)
+            progressWindow = window
+            window.scheduleShow(after: 1, over: view.window)
+        }
         return true
     }
 }
@@ -425,7 +451,7 @@ extension BrowserViewController: AddressBarDelegate {
             return true
         }
         // \\server\share and smb://server/share connect to the server, as in Explorer.
-        if trimmed.hasPrefix("\\\\") || trimmed.range(of: "^(smb|cifs|afp|nfs|webdav)://", options: [.regularExpression, .caseInsensitive]) != nil,
+        if trimmed.hasPrefix("\\\\") || trimmed.range(of: "^(smb|cifs|afp|nfs|webdavs?)://", options: [.regularExpression, .caseInsensitive]) != nil,
            let url = NetworkLocations.normalizedURL(trimmed) {
             connect(to: url, remember: false, reconnect: false)
             return true

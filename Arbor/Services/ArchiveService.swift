@@ -504,6 +504,30 @@ enum ArchiveService {
         }
     }
 
+    /// Extracts several entries of one archive into one new staging folder inside `baseDir`, in a single
+    /// tool run. Returns the folder and each entry's extracted item (entries that didn't come out are left
+    /// out); the caller moves the items into place and removes the folder.
+    static func extractEntriesToStaging(archive: URL, innerPaths: [String], in baseDir: URL) throws -> (staging: URL, items: [String: URL]) {
+        guard let format = ArchiveFormat.detect(for: archive) else { throw CocoaError(.fileReadCorruptFile) }
+        let source = try singleFile(for: archive)
+        let staging = try makeStagingFolder(in: baseDir)
+        do {
+            let entries = innerPaths.map { ($0, parseEntryFolderFlag(archive: archive, innerPath: $0)) }
+            try extractEntries(format: format, archive: source, entries: entries, into: staging,
+                               password: ArchivePasswords.password(for: archive))
+            var items: [String: URL] = [:]
+            for path in innerPaths {
+                let item = staging.appendingPathComponent(path)
+                if FileManager.default.fileExists(atPath: item.path) { items[path] = item }
+            }
+            guard !items.isEmpty else { throw CocoaError(.fileNoSuchFile) }
+            return (staging, items)
+        } catch {
+            try? FileManager.default.removeItem(at: staging)
+            throw error
+        }
+    }
+
     /// Extracts a single entry to a private temporary folder, for opening it or showing Quick Look.
     static func extractSingleEntry(archive: URL, innerPath: String) throws -> URL {
         guard let format = ArchiveFormat.detect(for: archive) else { throw CocoaError(.fileReadCorruptFile) }
@@ -611,7 +635,7 @@ enum ArchiveService {
 
     /// Creates the staging folder and returns its canonical path (symlinks such as /tmp → /private/tmp
     /// resolved), so the items listed inside it share its exact path prefix.
-    private static func makeStagingFolder(in baseDir: URL, prefix: String = stagingPrefix) throws -> URL {
+    static func makeStagingFolder(in baseDir: URL, prefix: String = stagingPrefix) throws -> URL {
         let staging = baseDir.appendingPathComponent(prefix + UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
         StagingRegistry.register(staging)
@@ -654,11 +678,17 @@ enum ArchiveService {
     /// `password`: what the user gave for this archive, if anything. An encrypted entry without the
     /// right one throws `ArchiveError.passwordRequired`, so the caller can ask and try again.
     private static func extractEntry(format: ArchiveFormat, archive: URL, innerPath: String, isDirectory: Bool = false, into target: URL, password: String? = nil) throws {
+        try extractEntries(format: format, archive: archive, entries: [(innerPath, isDirectory)], into: target, password: password)
+    }
+
+    /// Several entries in one run of the tool (dragging 300 entries out of a .tar.gz decompresses it once).
+    private static func extractEntries(format: ArchiveFormat, archive: URL, entries: [(path: String, isDirectory: Bool)], into target: URL, password: String? = nil) throws {
         let sevenZip = sevenZipExecutablePath()
         let password = password ?? ""
+        let innerPaths = entries.map(\.path)
         func with7z(_ bin: String) throws {
             // 7-Zip extracts a folder entry with everything below it. An empty -p keeps it from waiting for input.
-            try run(bin, ["x", "-y", "-p\(password)", "-o\(target.path)", "--", archive.path, innerPath])
+            try run(bin, ["x", "-y", "-p\(password)", "-o\(target.path)", "--", archive.path] + innerPaths)
         }
         do {
             switch format {
@@ -669,10 +699,10 @@ enum ArchiveService {
                     return
                 }
                 // A folder is everything below it (ZIPs often have no entry for the folder itself).
-                let pattern = isDirectory ? unzipPattern(innerPath) + "/*" : unzipPattern(innerPath)
+                let patterns = entries.map { $0.isDirectory ? unzipPattern($0.path) + "/*" : unzipPattern($0.path) }
                 var args = ["-qq", "-o"]
                 if !password.isEmpty { args += ["-P", password] }
-                args += [archive.path, pattern, "-d", target.path]
+                args += [archive.path] + patterns + ["-d", target.path]
                 do {
                     try run("/usr/bin/unzip", args)
                 } catch ArchiveError.toolFailed(_, let status) where status == unzipUnsupported {
@@ -686,10 +716,10 @@ enum ArchiveService {
                 if let sevenZip {
                     try with7z(sevenZip)
                 } else {
-                    try run("/usr/bin/tar", ["-xf", archive.path, "-C", target.path, "--", innerPath])
+                    try run("/usr/bin/tar", ["-xf", archive.path, "-C", target.path, "--"] + innerPaths)
                 }
             case .tar, .tarGz, .tarBz2, .tarXz:
-                try run("/usr/bin/tar", ["-xf", archive.path, "-C", target.path, "--", innerPath])
+                try run("/usr/bin/tar", ["-xf", archive.path, "-C", target.path, "--"] + innerPaths)
             }
         } catch ArchiveError.toolFailed(let message, let status) {
             if let problem = passwordProblem(status: status, message: message, hadPassword: !password.isEmpty) { throw problem }

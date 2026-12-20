@@ -8,8 +8,10 @@ final class PropertiesWindowController: NSWindowController, NSWindowDelegate, NS
     private static var open: [PropertiesWindowController] = []
 
     @discardableResult
-    static func show(for urls: [URL]) -> PropertiesWindowController {
-        let controller = PropertiesWindowController(urls: urls)
+    /// `knownItems`: the items as the folder view already loaded them, so a big selection isn't read
+    /// from disk again here (Select All in 20,000 files, then ⌥Return).
+    static func show(for urls: [URL], knownItems: [FileItem]? = nil) -> PropertiesWindowController {
+        let controller = PropertiesWindowController(urls: urls, knownItems: knownItems)
         open.append(controller)
         controller.showWindow(nil)
         controller.window?.makeKeyAndOrderFront(nil)
@@ -41,8 +43,11 @@ final class PropertiesWindowController: NSWindowController, NSWindowDelegate, NS
     private var draft = PropertiesDraft()
     private let applyButton = NSButton(title: String(localized: "Apply"), target: nil, action: nil)
 
-    private init(urls: [URL]) {
+    private let knownItems: [FileItem]?
+
+    private init(urls: [URL], knownItems: [FileItem]?) {
         self.urls = urls
+        self.knownItems = knownItems?.count == urls.count ? knownItems : nil
         let panel = NSPanel(
             contentRect: NSRect(x: 0, y: 0, width: 460, height: 440),
             styleMask: [.titled, .closable, .utilityWindow],
@@ -71,7 +76,7 @@ final class PropertiesWindowController: NSWindowController, NSWindowDelegate, NS
 
     private func build() {
         guard let window else { return }
-        let items = urls.compactMap(FileItem.init(url:))
+        let items = knownItems ?? urls.compactMap(FileItem.init(url:))
         let folders = items.filter(\.isFolder).count
         let files = items.count - folders
 
@@ -272,13 +277,31 @@ final class PropertiesWindowController: NSWindowController, NSWindowDelegate, NS
 
         let locked = NSButton(checkboxWithTitle: String(localized: "Read-only (Locked)"), target: self, action: #selector(toggleLocked(_:)))
         let hidden = NSButton(checkboxWithTitle: String(localized: "Hidden"), target: self, action: #selector(toggleHidden(_:)))
-        let flags = urls.compactMap { try? $0.resourceValues(forKeys: [.isUserImmutableKey, .isHiddenKey]) }
-        locked.state = state(flags.map { $0.isUserImmutable ?? false })
-        hidden.state = state(flags.map { $0.isHidden ?? false })
         locked.allowsMixedState = true
         hidden.allowsMixedState = true
-        initialLocked = locked.state == .mixed ? nil : locked.state == .on
+        // Hidden is in the loaded items. Locked needs a read per item: done here for a few items, and in
+        // the background for a big selection (the box is unavailable until the answer is in).
+        hidden.state = state(items.map(\.isHidden))
         initialHidden = hidden.state == .mixed ? nil : hidden.state == .on
+        let showLocked: ([Bool]) -> Void = { [weak self, weak locked] values in
+            guard let self, let locked else { return }
+            locked.state = self.state(values)
+            locked.isEnabled = true
+            self.initialLocked = locked.state == .mixed ? nil : locked.state == .on
+        }
+        let lockedFlags: ([URL]) -> [Bool] = { urls in
+            urls.map { (try? $0.resourceValues(forKeys: [.isUserImmutableKey]))?.isUserImmutable ?? false }
+        }
+        if urls.count <= 64 {
+            showLocked(lockedFlags(urls))
+        } else {
+            locked.isEnabled = false
+            let urls = self.urls
+            DispatchQueue.global(qos: .userInitiated).async {
+                let values = lockedFlags(urls)
+                DispatchQueue.main.async { showLocked(values) }
+            }
+        }
         let attributes = NSStackView(views: [locked, hidden])
         attributes.orientation = .horizontal
         attributes.alignment = .centerY

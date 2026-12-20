@@ -636,7 +636,8 @@ extension BrowserViewController: NSMenuItemValidation {
         var urls = targetURLs(sender)
         if urls.isEmpty, let folder = location.scopeURL { urls = [folder] }
         guard !urls.isEmpty else { return }
-        PropertiesWindowController.show(for: urls)
+        // From the loaded listing; only an item that isn't listed (the tree's folder) is read from disk.
+        PropertiesWindowController.show(for: urls, knownItems: urls.compactMap(knownItem(for:)))
     }
 
     @objc func togglePin(_ sender: Any?) {
@@ -651,11 +652,18 @@ extension BrowserViewController: NSMenuItemValidation {
 
     @objc func ejectVolume(_ sender: Any?) {
         guard let volume = targetURLs(sender).first else { return }
-        do {
-            try NSWorkspace.shared.unmountAndEjectDevice(at: volume)
-            NotificationCenter.default.post(name: .arborVolumesChanged, object: nil)
-        } catch {
-            FileOperationService.shared.present(error, window: view.window)
+        // In the background: a busy disk or a stuck share can take a long time to let go, and the
+        // windows must keep working meanwhile.
+        statusBar.setBusy(true)
+        FileManager.default.unmountVolume(at: volume, options: [.allPartitionsAndEjectDisk]) { [weak self] error in
+            DispatchQueue.main.async {
+                self?.statusBar.setBusy(false)
+                if let error {
+                    FileOperationService.shared.present(error, window: self?.view.window)
+                } else {
+                    NotificationCenter.default.post(name: .arborVolumesChanged, object: nil)
+                }
+            }
         }
     }
 
@@ -674,17 +682,26 @@ extension BrowserViewController: NSMenuItemValidation {
     }
 
     func connect(to url: URL, remember: Bool, reconnect: Bool) {
-        guard NetworkLocations.isMountable(url) else {
+        switch NetworkLocations.mounting(for: url) {
+        case .openInApp:
             NSWorkspace.shared.open(url)
             return
+        case .unsupported:
+            FileOperationService.shared.showAlert(
+                message: String(localized: "Arbor couldn't connect to “\(url.absoluteString)”."),
+                info: String(localized: "This Mac can't connect to this kind of server."), window: view.window)
+            return
+        case .mount:
+            break
         }
-        if remember { NetworkLocations.save(NetworkLocation(address: url.absoluteString, reconnectAtLaunch: reconnect)) }
         statusBar.setBusy(true)
         NetworkLocations.connect(url) { [weak self] result in
             guard let self else { return }
             self.statusBar.setBusy(false)
             switch result {
             case .success(let mountPoint):
+                // Kept on This Mac only once it has connected, so a mistyped address isn't saved.
+                if remember { NetworkLocations.save(NetworkLocation(address: url.absoluteString, reconnectAtLaunch: reconnect)) }
                 self.navigate(to: .folder(mountPoint))
             case .failure(let error as CocoaError) where error.code == .userCancelled:
                 break

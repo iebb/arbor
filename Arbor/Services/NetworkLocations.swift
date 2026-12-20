@@ -16,10 +16,10 @@ struct NetworkLocation: Codable, Equatable {
     }
 }
 
-/// Explorer's network drives for the Mac: connect to SMB / AFP / NFS / WebDAV / FTP servers with the
+/// Explorer's network drives for the Mac: connect to SMB / NFS / WebDAV / FTP servers (AFP where macOS still has it) with the
 /// system's own sign-in sheet, and remember mapped servers.
 enum NetworkLocations {
-    static let schemes: Set<String> = ["smb", "cifs", "afp", "nfs", "ftp", "http", "https", "webdav", "vnc"]
+    static let schemes: Set<String> = ["smb", "cifs", "afp", "nfs", "ftp", "http", "https", "webdav", "webdavs", "vnc"]
     private static let storageKey = "NetworkLocations"
     private static let recentKey = "RecentServers"
 
@@ -32,15 +32,60 @@ enum NetworkLocations {
         } else if !address.contains("://") {
             address = "smb://" + address
         }
-        guard let url = URL(string: address.addingPercentEncoding(withAllowedCharacters: .urlFragmentAllowed) ?? address),
+        guard var url = URL(string: address.addingPercentEncoding(withAllowedCharacters: .urlFragmentAllowed) ?? address),
               let scheme = url.scheme?.lowercased(), schemes.contains(scheme), url.host != nil else { return nil }
+        // WebDAV is mounted through macOS's http(s) file system; there is no webdav:// scheme to mount.
+        if scheme == "webdav" || scheme == "webdavs", var parts = URLComponents(url: url, resolvingAgainstBaseURL: false) {
+            parts.scheme = scheme == "webdav" ? "http" : "https"
+            url = parts.url ?? url
+        }
         return url
     }
 
-    /// Network URLs Arbor can mount itself (http/https/vnc go to the browser or Screen Sharing).
-    static func isMountable(_ url: URL) -> Bool {
-        guard let scheme = url.scheme?.lowercased() else { return false }
-        return ["smb", "cifs", "afp", "nfs", "ftp", "webdav"].contains(scheme)
+    /// The scheme's NetFS plugin, if this macOS has one (recent macOS dropped AFP).
+    static func hasMountPlugin(forScheme scheme: String) -> Bool {
+        let bundle = ["cifs": "smb", "https": "http", "ftps": "ftp"][scheme] ?? scheme
+        return FileManager.default.fileExists(atPath: "/System/Library/Filesystems/NetFSPlugins/\(bundle).bundle")
+    }
+
+    enum Mounting: Equatable {
+        /// Connect and show the share as a drive.
+        case mount
+        /// Not a file server (vnc): hand it to the app macOS picks.
+        case openInApp
+        /// A file server type this Mac can't mount (AFP on recent macOS).
+        case unsupported
+    }
+
+    /// What connecting to `url` does. http(s) is mounted as WebDAV, as Finder's Connect to Server does.
+    static func mounting(for url: URL, hasPlugin: (String) -> Bool = hasMountPlugin(forScheme:)) -> Mounting {
+        guard let scheme = url.scheme?.lowercased() else { return .unsupported }
+        guard ["smb", "cifs", "afp", "nfs", "ftp", "http", "https"].contains(scheme) else { return .openInApp }
+        return hasPlugin(scheme) ? .mount : .unsupported
+    }
+
+    /// Why a mount failed, in words: NetFS returns an errno (or an OSStatus when negative).
+    static func failureReason(status: Int32) -> String {
+        switch status {
+        case EAUTH, EACCES, EPERM:
+            return String(localized: "The user name or password is incorrect, or you don't have access to this share.")
+        case EHOSTUNREACH, EHOSTDOWN, ETIMEDOUT, ECONNREFUSED, ENETUNREACH, ENETDOWN:
+            return String(localized: "The server can't be reached. Check the address and your network connection.")
+        case ENOENT, -6003:  // -6003: NetFS's "no shares available"
+            return String(localized: "The server doesn't have a share with that name.")
+        case ENOTSUP, EPROTONOSUPPORT, EPFNOSUPPORT:
+            return String(localized: "This Mac can't connect to this kind of server.")
+        default:
+            if status > 0 { return String(cString: strerror(status)) }
+            return NSError(domain: NSOSStatusErrorDomain, code: Int(status)).localizedDescription
+        }
+    }
+
+    static func connectionError(for url: URL, status: Int32) -> NSError {
+        NSError(domain: NSPOSIXErrorDomain, code: Int(status), userInfo: [
+            NSLocalizedDescriptionKey: String(localized: "Arbor couldn't connect to “\(url.absoluteString)”."),
+            NSLocalizedRecoverySuggestionErrorKey: failureReason(status: status),
+        ])
     }
 
     // MARK: Saved locations
@@ -99,19 +144,18 @@ enum NetworkLocations {
             } else if status == Int32(ECANCELED) || status == Int32(userCanceledErr) {
                 completion(.failure(CocoaError(.userCancelled)))
             } else {
-                let message = String(localized: "Arbor couldn't connect to “\(url.absoluteString)”.")
-                completion(.failure(NSError(domain: NSPOSIXErrorDomain, code: Int(status), userInfo: [NSLocalizedDescriptionKey: message])))
+                completion(.failure(connectionError(for: url, status: status == 0 ? ENOENT : status)))
             }
         }
         if status != 0 {
-            completion(.failure(NSError(domain: NSPOSIXErrorDomain, code: Int(status))))
+            completion(.failure(connectionError(for: url, status: status)))
         }
     }
 
     /// "Reconnect at sign-in": mounts mapped servers in the background when Arbor starts.
     static func reconnectSaved() {
         for location in saved where location.reconnectAtLaunch {
-            guard let url = location.url, mountedURL(for: url) == nil else { continue }
+            guard let url = location.url, mounting(for: url) == .mount, mountedURL(for: url) == nil else { continue }
             connect(url) { _ in }
         }
     }
@@ -154,7 +198,7 @@ enum ConnectToServerDialog {
             guard let url = NetworkLocations.normalizedURL(field.stringValue) else {
                 let problem = NSAlert()
                 problem.messageText = String(localized: "That isn't a server address Arbor understands.")
-                problem.informativeText = String(localized: "Use smb://, afp://, nfs://, ftp:// or webdav://, or \\\\server\\share.")
+                problem.informativeText = String(localized: "Use smb://, nfs://, ftp://, webdav:// (or https://), or \\\\server\\share.")
                 problem.runModal()
                 continue
             }

@@ -450,7 +450,7 @@
 "macOS keeps Finder for the Desktop and the Dock, and recent versions don't let another app open folders." = "macOS, masaüstü ve Dock için Finder’ı kullanmaya devam eder ve yeni sürümler klasörleri başka bir uygulamanın açmasına izin vermez.";
 "Use Backspace to go back (otherwise it deletes)" = "Geri gitmek için Backspace tuşunu kullan (aksi halde siler)";
 "Use check boxes to select items" = "Öğeleri seçmek için onay kutuları kullan";
-"Use smb://, afp://, nfs://, ftp:// or webdav://, or \\\\server\\share." = "smb://, afp://, nfs://, ftp://, webdav:// veya \\\\sunucu\\paylaşım kullanın.";
+"Use smb://, nfs://, ftp://, webdav:// (or https://), or \\\\server\\share." = "smb://, nfs://, ftp://, webdav:// (https://) veya \\\\sunucu\\paylaşım kullanın.";
 "Utilities" = "İzlenceler";
 "Various folders" = "Çeşitli klasörler";
 "View" = "Görünüm";
@@ -602,3 +602,9 @@
 "The password is incorrect. Try again." = "Parola yanlış. Yeniden deneyin.";
 "This archive is password-protected." = "Bu arşiv parola korumalı.";
 "This ZIP file uses encryption or compression that macOS can't open. Install 7-Zip to open it." = "Bu ZIP dosyası macOS’un açamadığı bir şifreleme veya sıkıştırma kullanıyor. Açmak için 7-Zip’i yükleyin.";
+
+/* Network drives */
+"The user name or password is incorrect, or you don't have access to this share." = "Kullanıcı adı veya parola yanlış ya da bu paylaşıma erişiminiz yok.";
+"The server can't be reached. Check the address and your network connection." = "Sunucuya ulaşılamıyor. Adresi ve ağ bağlantınızı denetleyin.";
+"The server doesn't have a share with that name." = "Sunucuda bu adda bir paylaşım yok.";
+"This Mac can't connect to this kind of server." = "Bu Mac bu tür bir sunucuya bağlanamaz.";

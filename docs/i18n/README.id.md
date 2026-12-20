@@ -104,7 +104,7 @@ Beralih dari Windows ke macOS sering kali berarti mempelajari ulang kebiasaan me
 - **Penghapusan aman, Tong Sampah & Urungkan/Ulangi penuh** — `Delete` / `⌘⌫` memindahkan ke Tong Sampah; `⇧Delete` / `⌥⌘⌫` menghapus secara permanen setelah konfirmasi; `⇧⌘⌫` mengosongkan Tong Sampah. `⌘Z` / `⇧⌘Z` di seluruh aplikasi mengurungkan dan mengulangi operasi salin, pindah, ubah nama, hapus, folder/file baru, dan kompres.
 
 ### Jaringan, Tombol Pintas & Opsi Folder
-- **Berbagi jaringan** — Hubungkan ke Server (`⌘K`) dan Petakan drive jaringan untuk SMB, AFP, NFS, WebDAV, dan FTP (`\\server\share` atau `smb://server/share`), dengan opsi menyambung ulang saat aplikasi dibuka.
+- **Berbagi jaringan** — Hubungkan ke Server (`⌘K`) dan Petakan drive jaringan untuk SMB, NFS, WebDAV, dan FTP (`\\server\share` atau `smb://server/share`), dengan opsi menyambung ulang saat aplikasi dibuka.
 - **Buka dari mana saja** — Tombol pintas global opsional (mis. `⌥⌘E`, seperti `Win+E`) dan *Buka Arbor saat masuk*.
 - **Opsi Folder (`⌘,`)** — Dialog 3 tab ala Explorer (*Umum*, *Tampilan*, *Cari*) dengan OK / Batal / Terapkan dan Pulihkan Bawaan: lokasi awal, klik sekali untuk membuka (dengan garis bawah saat diarahkan), kotak centang item, tampilan ringkas, sembunyikan ekstensi untuk jenis file yang dikenal, file tersembunyi & file sistem operasi yang dilindungi, pulihkan jendela sebelumnya saat dibuka, perilaku Backspace, ketik untuk mencari, dan banyak lagi.
 - **Tombol jendela gaya Windows (opsional)** — Opsi Folder › Tampilan dapat mengganti lampu lalu lintas dengan tombol Minimalkan, Maksimalkan / Pulihkan Ke Bawah, dan Tutup ala Windows 11 di sisi kanan bilah judul, dengan tombol Tutup berwarna merah saat diarahkan. Nonaktif secara bawaan.

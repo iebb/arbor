@@ -33,6 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     func applicationDidFinishLaunching(_ notification: Notification) {
         StagingRegistry.sweepLeftovers()
         MacServices.prewarm()
+        TrashService.shared.startMonitoring()
         ArchiveService.removePreviewFiles()
         installKeyMonitor()
         GlobalHotKey.shared.onPress = { [weak self] in

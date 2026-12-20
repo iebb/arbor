@@ -104,7 +104,7 @@ Przejście z Windows na macOS często oznacza konieczność oduczenia się nawyk
 - **Bezpieczne usuwanie, Kosz i pełne Cofnij/Ponów** — `Delete` / `⌘⌫` przenosi do Kosza; `⇧Delete` / `⌥⌘⌫` usuwa trwale po potwierdzeniu; `⇧⌘⌫` opróżnia Kosz. `⌘Z` / `⇧⌘Z` w całej aplikacji cofają i ponawiają kopiowanie, przenoszenie, zmianę nazwy, usuwanie, tworzenie folderów/plików i kompresję.
 
 ### Sieć, skrót globalny i Opcje folderów
-- **Udziały sieciowe** — Połącz z serwerem (`⌘K`) i Mapuj dysk sieciowy dla SMB, AFP, NFS, WebDAV i FTP (`\\server\share` lub `smb://server/share`), z opcjonalnym ponownym łączeniem przy uruchomieniu.
+- **Udziały sieciowe** — Połącz z serwerem (`⌘K`) i Mapuj dysk sieciowy dla SMB, NFS, WebDAV i FTP (`\\server\share` lub `smb://server/share`), z opcjonalnym ponownym łączeniem przy uruchomieniu.
 - **Otwieranie z dowolnego miejsca** — opcjonalny globalny skrót klawiszowy (np. `⌥⌘E`, jak `Win+E`) i *Otwórz Arbor przy logowaniu*.
 - **Opcje folderów (`⌘,`)** — trzykartowe okno Eksploratora (*Ogólne*, *Widok*, *Wyszukiwanie*) z przyciskami OK / Anuluj / Zastosuj i Przywróć domyślne: lokalizacja startowa, otwieranie pojedynczym kliknięciem (z podkreśleniem po najechaniu), pola wyboru elementów, widok kompaktowy, ukrywanie rozszerzeń znanych typów plików, ukryte i chronione pliki systemu operacyjnego, przywracanie poprzednich okien przy uruchamianiu, działanie klawisza Backspace, wpisywanie w pole wyszukiwania i wiele więcej.
 - **Przyciski okna w stylu Windows (opcjonalne)** — w Opcjach folderów › Widok można zastąpić „sygnalizację świetlną” przyciskami Minimalizuj, Maksymalizuj / Przywróć w dół i Zamknij z Windows 11 po prawej stronie paska tytułu, z czerwonym przyciskiem Zamknij po najechaniu. Domyślnie wyłączone.

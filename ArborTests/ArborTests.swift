@@ -519,8 +519,9 @@ final class NetworkLocationTests: XCTestCase {
         XCTAssertEqual(NetworkLocations.normalizedURL("smb://nas/My Files")?.path, "/My Files")
         XCTAssertNil(NetworkLocations.normalizedURL("  "))
         XCTAssertNil(NetworkLocations.normalizedURL("gopher://old"))
-        XCTAssertTrue(NetworkLocations.isMountable(URL(string: "smb://nas/a")!))
-        XCTAssertFalse(NetworkLocations.isMountable(URL(string: "https://example.com")!))
+        XCTAssertEqual(NetworkLocations.mounting(for: URL(string: "smb://nas/a")!), .mount)
+        // https is mounted as WebDAV, as Finder's Connect to Server does.
+        XCTAssertEqual(NetworkLocations.mounting(for: URL(string: "https://example.com")!), .mount)
     }
 
     func testDisplayName() {

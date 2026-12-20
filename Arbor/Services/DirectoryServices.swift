@@ -74,33 +74,40 @@ enum ProtectedFiles {
 /// Opens the directory descriptor off the main thread so TCC prompts or slow mounts never stall the UI.
 final class DirectoryWatcher {
     var onChange: (() -> Void)?
-    private var source: DispatchSourceFileSystemObject?
+    private var sources: [DispatchSourceFileSystemObject] = []
     private var pending: DispatchWorkItem?
     private var generation = 0
 
     func watch(_ url: URL?) {
+        watch(url.map { [$0] } ?? [])
+    }
+
+    /// Watches several folders as one (the Trash view lists the Trash of every drive).
+    func watch(_ urls: [URL]) {
         stop()
-        guard let url else { return }
+        guard !urls.isEmpty else { return }
         generation += 1
         let expected = generation
-        let path = url.path
+        let paths = urls.map(\.path)
         DispatchQueue.global(qos: .utility).async { [weak self] in
-            let descriptor = open(path, O_EVTONLY)
-            guard descriptor >= 0 else { return }
+            let descriptors = paths.map { open($0, O_EVTONLY) }.filter { $0 >= 0 }
+            guard !descriptors.isEmpty else { return }
             DispatchQueue.main.async {
                 guard let self, self.generation == expected else {
-                    close(descriptor)
+                    descriptors.forEach { close($0) }
                     return
                 }
-                let source = DispatchSource.makeFileSystemObjectSource(
-                    fileDescriptor: descriptor,
-                    eventMask: [.write, .delete, .rename, .link, .extend, .attrib],
-                    queue: .main
-                )
-                source.setEventHandler { [weak self] in self?.scheduleChange() }
-                source.setCancelHandler { close(descriptor) }
-                self.source = source
-                source.resume()
+                for descriptor in descriptors {
+                    let source = DispatchSource.makeFileSystemObjectSource(
+                        fileDescriptor: descriptor,
+                        eventMask: [.write, .delete, .rename, .link, .extend, .attrib],
+                        queue: .main
+                    )
+                    source.setEventHandler { [weak self] in self?.scheduleChange() }
+                    source.setCancelHandler { close(descriptor) }
+                    self.sources.append(source)
+                    source.resume()
+                }
             }
         }
     }
@@ -109,8 +116,8 @@ final class DirectoryWatcher {
         generation += 1
         pending?.cancel()
         pending = nil
-        source?.cancel()
-        source = nil
+        sources.forEach { $0.cancel() }
+        sources = []
     }
 
     private var burstStarted: Date?
@@ -131,7 +138,7 @@ final class DirectoryWatcher {
         DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
     }
 
-    deinit { source?.cancel() }
+    deinit { sources.forEach { $0.cancel() } }
 }
 
 /// A thread-safe cancellation flag for background work.

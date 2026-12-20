@@ -450,7 +450,7 @@
 "macOS keeps Finder for the Desktop and the Dock, and recent versions don't let another app open folders." = "macOS behåller Finder för skrivbordet och Dock, och nyare versioner låter inte en annan app öppna mappar.";
 "Use Backspace to go back (otherwise it deletes)" = "Använd backsteg för att gå tillbaka (annars tas objekt bort)";
 "Use check boxes to select items" = "Använd kryssrutor för att markera objekt";
-"Use smb://, afp://, nfs://, ftp:// or webdav://, or \\\\server\\share." = "Använd smb://, afp://, nfs://, ftp:// eller webdav://, eller \\\\server\\resurs.";
+"Use smb://, nfs://, ftp://, webdav:// (or https://), or \\\\server\\share." = "Använd smb://, nfs://, ftp:// eller webdav:// (https://), eller \\\\server\\resurs.";
 "Utilities" = "Verktygsprogram";
 "Various folders" = "Olika mappar";
 "View" = "Visa";
@@ -602,3 +602,9 @@
 "The password is incorrect. Try again." = "Lösenordet är fel. Försök igen.";
 "This archive is password-protected." = "Arkivet är lösenordsskyddat.";
 "This ZIP file uses encryption or compression that macOS can't open. Install 7-Zip to open it." = "Den här ZIP-filen använder kryptering eller komprimering som macOS inte kan öppna. Installera 7-Zip för att öppna den.";
+
+/* Network drives */
+"The user name or password is incorrect, or you don't have access to this share." = "Användarnamnet eller lösenordet är fel, eller så har du inte åtkomst till den här resursen.";
+"The server can't be reached. Check the address and your network connection." = "Servern kan inte nås. Kontrollera adressen och nätverksanslutningen.";
+"The server doesn't have a share with that name." = "Servern har ingen resurs med det namnet.";
+"This Mac can't connect to this kind of server." = "Den här Macen kan inte ansluta till den här typen av server.";

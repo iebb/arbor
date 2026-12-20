@@ -295,7 +295,7 @@
 "macOS keeps Finder for the Desktop and the Dock, and recent versions don't let another app open folders." = "デスクトップと Dock では macOS は Finder を使い続けます。最近のバージョンでは、ほかのアプリでフォルダーを開くようには変更できません。";
 "Use Backspace to go back (otherwise it deletes)" = "Backspace キーで戻る (オフのときは削除)";
 "Use check boxes to select items" = "チェック ボックスを使用して項目を選択する";
-"Use smb://, afp://, nfs://, ftp:// or webdav://, or \\\\server\\share." = "smb://、afp://、nfs://、ftp://、webdav:// または \\\\server\\share の形式で入力してください。";
+"Use smb://, nfs://, ftp://, webdav:// (or https://), or \\\\server\\share." = "smb://、nfs://、ftp://、webdav:// (https://) または \\\\server\\share の形式で入力してください。";
 "Utilities" = "ユーティリティ";
 "Various folders" = "複数のフォルダー";
 "View" = "表示";
@@ -603,3 +603,9 @@
 "The password is incorrect. Try again." = "パスワードが正しくありません。もう一度入力してください。";
 "This archive is password-protected." = "このアーカイブはパスワードで保護されています。";
 "This ZIP file uses encryption or compression that macOS can't open. Install 7-Zip to open it." = "この ZIP ファイルは macOS で開けない暗号化または圧縮方式を使っています。開くには 7-Zip をインストールしてください。";
+
+/* Network drives */
+"The user name or password is incorrect, or you don't have access to this share." = "ユーザー名またはパスワードが正しくないか、この共有へのアクセス権がありません。";
+"The server can't be reached. Check the address and your network connection." = "サーバーに接続できません。アドレスとネットワーク接続を確認してください。";
+"The server doesn't have a share with that name." = "サーバーにその名前の共有はありません。";
+"This Mac can't connect to this kind of server." = "この Mac はこの種類のサーバーに接続できません。";

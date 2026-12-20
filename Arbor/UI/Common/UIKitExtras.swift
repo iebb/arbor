@@ -379,13 +379,26 @@ enum DragDrop {
             return []
         }
         if mask == .copy { return .copy }
-        if urls.contains(where: isProtected) { return [] }
         let allInPlace = urls.allSatisfy { $0.parentFolder.refersToSameFile(as: destination) }
         if allInPlace { return [] }
-        if mask == .generic { return .move }
-        if sameVolume(urls[0], destination), mask.contains(.move) || mask.contains(.generic) { return .move }
-        if mask.contains(.copy) { return .copy }
-        return mask.contains(.move) ? .move : []
+        return decide(mask: mask, sameVolume: sameVolume(urls[0], destination), anyProtected: urls.contains(where: isProtected))
+    }
+
+    /// Explorer's rule: the same drive moves, another drive copies. A protected folder is never moved by a
+    /// drag, but copying it (to another drive, or with ⌥ held) is fine.
+    static func decide(mask: NSDragOperation, sameVolume: Bool, anyProtected: Bool) -> NSDragOperation {
+        if mask == .copy { return .copy }
+        let operation: NSDragOperation
+        if mask == .generic {
+            operation = .move
+        } else if sameVolume, mask.contains(.move) || mask.contains(.generic) {
+            operation = .move
+        } else if mask.contains(.copy) {
+            operation = .copy
+        } else {
+            operation = mask.contains(.move) ? .move : []
+        }
+        return operation == .move && anyProtected ? [] : operation
     }
 
     private static func sameVolume(_ a: URL, _ b: URL) -> Bool {
@@ -401,9 +414,12 @@ final class ArchiveEntryPromiseProvider: NSFilePromiseProvider, NSFilePromisePro
     private let archive: URL
     private let innerPath: String
     private let name: String
+    private let batch: ArchiveDragBatch
+    /// One write at a time: the first extracts the whole drag, the rest only move their item.
     private static let queue: OperationQueue = {
         let queue = OperationQueue()
         queue.qualityOfService = .userInitiated
+        queue.maxConcurrentOperationCount = 1
         return queue
     }()
 
@@ -412,6 +428,7 @@ final class ArchiveEntryPromiseProvider: NSFilePromiseProvider, NSFilePromisePro
         archive = parsed.archive
         innerPath = parsed.innerPath
         name = item.name
+        batch = ArchiveDragBatch.joining(archive: parsed.archive, innerPath: parsed.innerPath)
         super.init()
         fileType = parsed.isDirectory ? UTType.folder.identifier : (item.contentType ?? .data).identifier
         delegate = self
@@ -422,17 +439,101 @@ final class ArchiveEntryPromiseProvider: NSFilePromiseProvider, NSFilePromisePro
     func operationQueue(for filePromiseProvider: NSFilePromiseProvider) -> OperationQueue { Self.queue }
 
     func filePromiseProvider(_ filePromiseProvider: NSFilePromiseProvider, writePromiseTo url: URL, completionHandler: @escaping (Error?) -> Void) {
-        let fm = FileManager.default
         do {
-            // An encrypted entry asks for the archive's password (once per archive).
-            let staged = try FileOperationService.extractingWithPassword(archive: archive) {
-                try ArchiveService.extractEntryToStaging(archive: archive, innerPath: innerPath, in: url.deletingLastPathComponent())
-            }
-            defer { try? fm.removeItem(at: staged.staging) }
-            try fm.moveItem(at: staged.item, to: url)  // fails rather than replacing anything
+            try batch.write(innerPath, to: url)
             completionHandler(nil)
         } catch {
             completionHandler(error)
         }
+    }
+}
+
+/// The archive entries of one drag. AppKit asks each promise for its file separately; the first answer
+/// extracts every entry of the drag in one tool run, and the others take their item from there.
+final class ArchiveDragBatch: @unchecked Sendable {
+    let archive: URL
+    private(set) var innerPaths: [String] = []
+    private let created = Date()
+    private let lock = NSLock()
+    private var extracted: (folder: URL, staging: URL, items: [String: URL])?
+    private var remaining = 0
+    private var started = false
+    /// Why the shared extraction failed (a cancelled password prompt): the rest of the drag fails the
+    /// same way instead of asking once per entry.
+    private var failure: Error?
+
+    private static let lock = NSLock()
+    private static var open: [String: ArchiveDragBatch] = [:]
+
+    private init(archive: URL) { self.archive = archive }
+
+    /// AppKit makes every promise of a drag at once when the drag starts, so promises made within a
+    /// moment of each other for the same archive, before any has been written, belong together.
+    static func joining(archive: URL, innerPath: String, now: Date = Date()) -> ArchiveDragBatch {
+        lock.withLock {
+            let key = archive.lexicalPathKey
+            let batch: ArchiveDragBatch
+            if let current = open[key], !current.isStarted, now.timeIntervalSince(current.created) < 1 {
+                batch = current
+            } else {
+                batch = ArchiveDragBatch(archive: archive)
+                open[key] = batch
+            }
+            batch.add(innerPath)
+            return batch
+        }
+    }
+
+    private var isStarted: Bool { lock.withLock { started } }
+
+    private func add(_ innerPath: String) {
+        lock.withLock {
+            innerPaths.append(innerPath)
+            remaining += 1
+        }
+    }
+
+    /// Puts `innerPath` at `url` (never replacing anything there). Runs on the promise queue.
+    func write(_ innerPath: String, to url: URL) throws {
+        let fm = FileManager.default
+        let folder = url.deletingLastPathComponent()
+        lock.lock()
+        started = true
+        let paths = innerPaths
+        var batch = extracted
+        let earlierFailure = failure
+        lock.unlock()
+        defer { finishOne() }
+        if batch == nil, let earlierFailure { throw earlierFailure }
+        var isShared = true
+        if batch == nil || batch?.folder.lexicalPathKey != folder.lexicalPathKey {
+            // The whole drag the first time; only this entry if it's somehow dropped somewhere else.
+            isShared = batch == nil
+            let archive = archive
+            let wanted = isShared ? paths : [innerPath]
+            do {
+                let result = try FileOperationService.extractingWithPassword(archive: archive) {
+                    try ArchiveService.extractEntriesToStaging(archive: archive, innerPaths: wanted, in: folder)
+                }
+                batch = (folder, result.staging, result.items)
+            } catch {
+                if isShared { lock.withLock { failure = error } }
+                throw error
+            }
+            if isShared { lock.withLock { extracted = batch } }
+        }
+        guard let batch else { throw CocoaError(.fileNoSuchFile) }
+        defer { if !isShared { try? fm.removeItem(at: batch.staging) } }
+        guard let item = batch.items[innerPath] else { throw CocoaError(.fileNoSuchFile) }
+        try fm.moveItem(at: item, to: url)
+    }
+
+    /// The shared staging folder goes once every promise of the drag has been written.
+    private func finishOne() {
+        let done: URL? = lock.withLock {
+            remaining -= 1
+            return remaining == 0 ? extracted?.staging : nil
+        }
+        if let done { try? FileManager.default.removeItem(at: done) }
     }
 }

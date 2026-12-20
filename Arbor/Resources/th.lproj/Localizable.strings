@@ -450,7 +450,7 @@
 "macOS keeps Finder for the Desktop and the Dock, and recent versions don't let another app open folders." = "macOS ยังใช้ Finder สำหรับเดสก์ท็อปและ Dock และเวอร์ชันล่าสุดไม่อนุญาตให้แอปอื่นเปิดโฟลเดอร์";
 "Use Backspace to go back (otherwise it deletes)" = "ใช้ปุ่ม Backspace เพื่อย้อนกลับ (มิฉะนั้นจะเป็นการลบ)";
 "Use check boxes to select items" = "ใช้กล่องกาเครื่องหมายเพื่อเลือกรายการ";
-"Use smb://, afp://, nfs://, ftp:// or webdav://, or \\\\server\\share." = "ใช้ smb://, afp://, nfs://, ftp:// หรือ webdav:// หรือ \\\\server\\share";
+"Use smb://, nfs://, ftp://, webdav:// (or https://), or \\\\server\\share." = "ใช้ smb://, nfs://, ftp:// หรือ webdav:// (https://) หรือ \\\\server\\share";
 "Utilities" = "ยูทิลิตี้";
 "Various folders" = "หลายโฟลเดอร์";
 "View" = "มุมมอง";
@@ -602,3 +602,9 @@
 "The password is incorrect. Try again." = "รหัสผ่านไม่ถูกต้อง ลองอีกครั้ง";
 "This archive is password-protected." = "ไฟล์บีบอัดนี้ป้องกันด้วยรหัสผ่าน";
 "This ZIP file uses encryption or compression that macOS can't open. Install 7-Zip to open it." = "ไฟล์ ZIP นี้ใช้การเข้ารหัสหรือการบีบอัดที่ macOS เปิดไม่ได้ ติดตั้ง 7-Zip เพื่อเปิด";
+
+/* Network drives */
+"The user name or password is incorrect, or you don't have access to this share." = "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง หรือคุณไม่มีสิทธิ์เข้าถึงการแชร์นี้";
+"The server can't be reached. Check the address and your network connection." = "ไม่สามารถเข้าถึงเซิร์ฟเวอร์ได้ ตรวจสอบที่อยู่และการเชื่อมต่อเครือข่าย";
+"The server doesn't have a share with that name." = "เซิร์ฟเวอร์ไม่มีการแชร์ชื่อนี้";
+"This Mac can't connect to this kind of server." = "Mac เครื่องนี้เชื่อมต่อกับเซิร์ฟเวอร์ประเภทนี้ไม่ได้";

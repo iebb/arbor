@@ -104,7 +104,7 @@ Att byta från Windows till macOS innebär ofta att man måste lära om årtiond
 - **Säker borttagning, Papperskorgen och fullständig Ångra/Gör om** – `Delete` / `⌘⌫` flyttar till papperskorgen; `⇧Delete` / `⌥⌘⌫` tar bort permanent efter bekräftelse; `⇧⌘⌫` tömmer papperskorgen. `⌘Z` / `⇧⌘Z` fungerar i hela appen och ångrar och gör om kopiering, flytt, namnbyte, borttagning, ny mapp/fil och komprimering.
 
 ### Nätverk, snabbkommando och Mappalternativ
-- **Nätverksresurser** – Anslut till server (`⌘K`) och Anslut nätverksenhet för SMB, AFP, NFS, WebDAV och FTP (`\\server\share` eller `smb://server/share`), med valfri återanslutning vid start.
+- **Nätverksresurser** – Anslut till server (`⌘K`) och Anslut nätverksenhet för SMB, NFS, WebDAV och FTP (`\\server\share` eller `smb://server/share`), med valfri återanslutning vid start.
 - **Öppna varifrån som helst** – Valfritt globalt snabbkommando (t.ex. `⌥⌘E`, som `Win+E`) och *Öppna Arbor vid inloggning*.
 - **Mappalternativ (`⌘,`)** – Utforskarens dialogruta med 3 flikar (*Allmänt*, *Visa*, *Sök*) med OK / Avbryt / Verkställ och Återställ standardinställningar: startplats, enkelklick för att öppna (med understrykning när pekaren hålls över), kryssrutor för objekt, kompakt vy, dölj filnamnstillägg för kända filtyper, dolda filer och skyddade operativsystemfiler, återställ föregående fönster vid start, beteende för Backspace, skriv för att söka med mera.
 - **Fönsterknappar i Windows-stil (valfritt)** – Under Mappalternativ › Visa kan trafikljusen bytas mot Windows 11:s knappar Minimera, Maximera / Återställ nedåt och Stäng till höger i namnlisten, där Stäng blir röd när pekaren hålls över. Avstängt som standard.

@@ -124,6 +124,8 @@ final class ThisMacViewController: NSViewController {
         for tile in sectionTiles {
             tile.onClick = { [weak self, weak tile] clickCount in
                 guard let self, let tile else { return }
+                // Clicking a tile puts keyboard focus on the page, so the arrow keys move from there.
+                self.view.window?.makeFirstResponder(self.document)
                 self.select(tile.url)
                 if clickCount == 2 { self.delegate?.thisMac(self, open: tile.url) }
             }

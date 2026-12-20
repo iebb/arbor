@@ -458,7 +458,9 @@ final class BrowserViewController: NSViewController {
             loadTask?.cancel()
             let showHidden = Preferences.shared.showHidden
             // The Trash view shows the Trash on every drive, like Explorer's Recycle Bin.
-            let otherTrashFolders = url.isTrashFolder ? Array(TrashService.shared.trashFolders.dropFirst()) : []
+            // From the background-checked list, so opening the Trash never stats every drive here.
+            let otherTrashFolders = url.isTrashFolder
+                ? TrashService.shared.knownTrashFolders.filter { $0.lexicalPathKey != url.lexicalPathKey } : []
             folderLoadInFlight = true
             let busyTimer = DispatchWorkItem { [weak self] in
                 if self?.loadGeneration == generation { self?.isBusy = true }
@@ -481,7 +483,8 @@ final class BrowserViewController: NSViewController {
                 self.folderLoadInFlight = false
                 switch result {
                 case .success(let loaded):
-                    self.watcher.watch(url)
+                    // The Trash view also watches the Trash on other drives (Finder may put items there).
+                    self.watcher.watch([url] + otherTrashFolders)
                     self.rawItems = loaded
                     self.contentHost.setMessage(nil)
                     self.applyItems(scrollToTop: scrollToTop)

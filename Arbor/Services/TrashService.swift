@@ -1,8 +1,9 @@
 import AppKit
 
 /// Tracks original locations for items trashed by Arbor (enabling Put Back across restarts)
-/// and provides Empty Trash and Trash status checks.
-final class TrashService {
+/// and provides Empty Trash and Trash status checks. `originals` is guarded by `lock`; the empty-state
+/// cache is touched on the main thread only, so sharing the service across threads is safe.
+final class TrashService: @unchecked Sendable {
     static let shared = TrashService()
 
     private let defaultsKey = "ArborTrashOriginals"
@@ -27,9 +28,54 @@ final class TrashService {
         return folders
     }
 
-    /// Fast check for whether any Trash contains visible items.
-    var isEmpty: Bool {
-        trashFolders.allSatisfy(Self.isEmptyFolder)
+    /// Whether every Trash is empty, as last checked in the background. Menu validation and the tree's
+    /// Trash icon read this, so they never wait on a drive (a sleeping USB disk would spin up).
+    /// Main thread only, like `knownTrashFolders`.
+    private(set) var isEmpty = true
+    /// `trashFolders` as of the last background check: what the Trash view lists and watches.
+    private(set) var knownTrashFolders: [URL] = []
+    private var isRefreshing = false
+    private var refreshAgain = false
+    private var observers: [NSObjectProtocol] = []
+    private let watcher = DirectoryWatcher()
+
+    /// Starts keeping `isEmpty` current: at launch, when Arbor or another app (through the Trash
+    /// folders' watcher) changes a Trash, when drives come and go, and when Arbor becomes active.
+    @MainActor
+    func startMonitoring() {
+        guard observers.isEmpty else { return }
+        knownTrashFolders = [trashURL]
+        watcher.onChange = { [weak self] in self?.refreshEmptyState() }
+        let center = NotificationCenter.default
+        for name in [Notification.Name.arborTrashChanged, .arborVolumesChanged, NSApplication.didBecomeActiveNotification] {
+            observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
+                guard let self, note.object as AnyObject? !== self else { return }
+                self.refreshEmptyState()
+            })
+        }
+        refreshEmptyState()
+    }
+
+    /// Re-checks in the background; posts `.arborTrashChanged` when the answer or the folder list changed.
+    func refreshEmptyState() {
+        guard !isRefreshing else { refreshAgain = true; return }
+        isRefreshing = true
+        DispatchQueue.global(qos: .utility).async { [self] in
+            let folders = trashFolders
+            let empty = folders.allSatisfy(Self.isEmptyFolder)
+            DispatchQueue.main.async { [self] in
+                isRefreshing = false
+                let changed = empty != isEmpty || folders != knownTrashFolders
+                if folders != knownTrashFolders { watcher.watch(folders) }
+                isEmpty = empty
+                knownTrashFolders = folders
+                if changed { NotificationCenter.default.post(name: .arborTrashChanged, object: self) }
+                if refreshAgain {
+                    refreshAgain = false
+                    refreshEmptyState()
+                }
+            }
+        }
     }
 
     /// Stops at the first real item instead of listing a Trash that may hold thousands.

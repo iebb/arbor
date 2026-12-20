@@ -20,7 +20,7 @@ adding or removing a source file**, or the new file won't compile.
 
 ```bash
 make run        # xcodegen + Debug build + open
-make test       # unit tests (ArborTests, 120 tests in ArborTests/)
+make test       # unit tests (ArborTests, 127 tests in ArborTests/)
 xcodebuild -project Arbor.xcodeproj -scheme "Arbor App Store" -configuration Release build
 build/DerivedData/Build/Products/Debug/Arbor.app/Contents/MacOS/Arbor /some/folder   # open at a folder
 ```
@@ -139,7 +139,10 @@ packaging/        homebrew/arbor.rb (cask template)
     keyed by path, size and modification date, so a changed file never shows its old picture.
   - `DragDrop.operation` is computed once per drag session and folder (AppKit asks on every mouse move).
 - **Drag and drop** (`DragDrop` in `UIKitExtras.swift`): the home folder, Trash, drives and the standard
-  home folders (`DragDrop.isProtected`) can't be dragged into a move or to the Trash; ⌥ (copy) still works.
+  home folders (`DragDrop.isProtected`) can't be dragged into a move or to the Trash; a copy (another drive,
+  or ⌥) still works (`DragDrop.decide`). Dragging many archive entries out extracts them in one tool run
+  (`ArchiveDragBatch`). Promised files from other apps have no time limit; a progress window with Cancel
+  appears instead, and what arrives after Cancel is dropped with its staging folder.
   Entries in an archive view are dragged as file promises (`ArchiveEntryPromiseProvider`) that extract
   where they're dropped; promised files dropped on Arbor go through a staging folder and `transfer`.
 - **Rotate** is a `FileOp` (`.rotate`, undoable). JPEG/HEIC/TIFF only get a new orientation tag
@@ -150,6 +153,13 @@ packaging/        homebrew/arbor.rb (cask template)
   `layoutAttribute` must be set in `init` — set later, AppKit adds an empty band under the title bar.
   Testing tip: `defaults write io.github.iebb.arbor …` goes to the old sandbox container when one exists;
   pass the setting as a launch argument (`-WindowsCaptionButtons YES`) instead.
+- **Network drives** (`NetworkLocations`): `webdav(s)://` becomes `http(s)://`, which is mounted as WebDAV
+  (`mounting(for:)`). AFP is offered only when this macOS still has its NetFS plugin; vnc opens in Screen
+  Sharing. Mount errors carry the reason (`failureReason`), and a mapped drive is saved only after it connects.
+- **The Trash's empty state** is checked in the background (`TrashService.refreshEmptyState`, kept current
+  by a watcher on every drive's Trash, drive changes and app activation). `isEmpty` and `knownTrashFolders`
+  are cached for validation, the tree icon and the Trash view, which watches all of them. Eject unmounts
+  in the background.
 - **Mouse buttons 4/5 and trackpad swipes** go Back/Forward (local event monitor in `AppDelegate`).
   Drops on the Trash view trash the items; archive entries can't be dropped onto archive-view folders.
 - **Services come from installed apps.** `MacServices` scans `NSServices` in the Services and Applications
@@ -167,6 +177,8 @@ packaging/        homebrew/arbor.rb (cask template)
   key that runs a command checks `canPerform` first (as the menus do), and the actions check it again.
   Home/End/Page Up/Page Down (Shift extends from an anchor) go through `SelectionMove`; Shift+F10 opens
   the context menu at the selection; ⌘-scroll steps through layouts (Explorer's Ctrl+wheel).
+  Space (Quick Look) and This Mac's arrow keys act only when the file list or the page has focus, so a
+  focused button keeps them with Full Keyboard Access.
   Letter shortcuts match the letter the layout types (`KeyCode.letter`), never the key position, so
   Dvorak/AZERTY work; only layouts without Latin letters fall back to the US position. F6 swaps panes in
   dual pane, otherwise cycles address bar → navigation pane → file list (`FocusArea`). This Mac's tiles
@@ -236,5 +248,5 @@ store build as the unit-test host and CI failed with "Could not launch ArborTest
 
 1. **Homebrew tap (`iebb/homebrew-tap`):** Live at `iebb/homebrew-tap` (`brew install --cask iebb/tap/arbor`), synced automatically via `.github/workflows/update-arbor.yml` (scheduled every 30 min + immediate dispatch if `HOMEBREW_TAP_TOKEN` is set in `iebb/arbor`).
 2. **Never tested by hand:** drag and drop (within Arbor and with Finder, including dragging out of an
-   archive), the Trash on an external drive, right-click menus, Properties window, mounting a real SMB/AFP share, Sparkle updating from one signed release to the next.
+   archive), the Trash on an external drive, right-click menus, Properties window, mounting a real SMB or WebDAV share, Sparkle updating from one signed release to the next.
 3. Future ideas: PowerRename regex batch dialog, async subfolder sizes column, Git status badges.

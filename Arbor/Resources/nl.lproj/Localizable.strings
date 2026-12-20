@@ -450,7 +450,7 @@
 "macOS keeps Finder for the Desktop and the Dock, and recent versions don't let another app open folders." = "macOS houdt Finder voor het bureaublad en het Dock, en recente versies laten geen andere app mappen openen.";
 "Use Backspace to go back (otherwise it deletes)" = "Backspace gebruiken om terug te gaan (anders verwijderen)";
 "Use check boxes to select items" = "Selectievakjes gebruiken om items te selecteren";
-"Use smb://, afp://, nfs://, ftp:// or webdav://, or \\\\server\\share." = "Gebruik smb://, afp://, nfs://, ftp:// of webdav://, of \\\\server\\share.";
+"Use smb://, nfs://, ftp://, webdav:// (or https://), or \\\\server\\share." = "Gebruik smb://, nfs://, ftp:// of webdav:// (https://), of \\\\server\\share.";
 "Utilities" = "Hulpprogramma's";
 "Various folders" = "Diverse mappen";
 "View" = "Beeld";
@@ -602,3 +602,9 @@
 "The password is incorrect. Try again." = "Het wachtwoord is onjuist. Probeer het opnieuw.";
 "This archive is password-protected." = "Dit archief is met een wachtwoord beveiligd.";
 "This ZIP file uses encryption or compression that macOS can't open. Install 7-Zip to open it." = "Dit ZIP-bestand gebruikt versleuteling of compressie die macOS niet kan openen. Installeer 7-Zip om het te openen.";
+
+/* Network drives */
+"The user name or password is incorrect, or you don't have access to this share." = "De gebruikersnaam of het wachtwoord is onjuist, of u hebt geen toegang tot deze share.";
+"The server can't be reached. Check the address and your network connection." = "De server is niet bereikbaar. Controleer het adres en uw netwerkverbinding.";
+"The server doesn't have a share with that name." = "De server heeft geen share met die naam.";
+"This Mac can't connect to this kind of server." = "Deze Mac kan geen verbinding maken met dit soort server.";

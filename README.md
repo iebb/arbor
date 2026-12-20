@@ -104,7 +104,7 @@ Switching from Windows to macOS often means relearning decades of file-managemen
 - **Safe delete, Trash & full Undo/Redo** — `Delete` / `⌘⌫` moves to Trash; `⇧Delete` / `⌥⌘⌫` deletes permanently after confirmation; `⇧⌘⌫` empties Trash. App-wide `⌘Z` / `⇧⌘Z` undoes and redoes copy, move, rename, delete, new folder/file, and compress operations.
 
 ### Network, Hotkey & Folder Options
-- **Network shares** — Connect to Server (`⌘K`) and Map network drive for SMB, AFP, NFS, WebDAV, and FTP (`\\server\share` or `smb://server/share`), with optional reconnect at launch.
+- **Network shares** — Connect to Server (`⌘K`) and Map network drive for SMB, NFS, WebDAV, and FTP (`\\server\share` or `smb://server/share`), with optional reconnect at launch.
 - **Open from anywhere** — Optional global hotkey (e.g. `⌥⌘E`, like `Win+E`) and *Open at login*.
 - **Folder Options (`⌘,`)** — Explorer's 3-tab dialog (*General*, *View*, *Search*) with OK / Cancel / Apply and Restore Defaults: start location, single-click to open (with hover underline), item check boxes, compact view, hide extensions for known file types, hidden & protected OS files, restore previous windows at launch, Backspace behavior, type-into-search, and more.
 - **Windows-style window buttons (optional)** — Folder Options › View can swap the traffic lights for Windows 11's Minimize, Maximize / Restore Down and Close buttons at the right of the title bar, with the red Close on hover. Off by default.

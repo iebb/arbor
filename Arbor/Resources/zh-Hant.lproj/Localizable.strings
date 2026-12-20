@@ -320,7 +320,7 @@
 "macOS keeps Finder for the Desktop and the Dock, and recent versions don't let another app open folders." = "macOS 在桌面和 Dock 中仍使用 Finder，較新的版本不允許其他 App 打開檔案夾。";
 "Use Backspace to go back (otherwise it deletes)" = "使用 Backspace 鍵返回上一頁 (否則刪除)";
 "Use check boxes to select items" = "使用核取方塊選取項目";
-"Use smb://, afp://, nfs://, ftp:// or webdav://, or \\\\server\\share." = "請使用 smb://、afp://、nfs://、ftp://、webdav:// 或 \\\\server\\share。";
+"Use smb://, nfs://, ftp://, webdav:// (or https://), or \\\\server\\share." = "請使用 smb://、nfs://、ftp://、webdav:// (https://) 或 \\\\server\\share。";
 "Utilities" = "工具程式";
 "Various folders" = "多個資料夾";
 "View" = "檢視";
@@ -602,3 +602,9 @@
 "The password is incorrect. Try again." = "密碼不正確。請再試一次。";
 "This archive is password-protected." = "此壓縮檔受密碼保護。";
 "This ZIP file uses encryption or compression that macOS can't open. Install 7-Zip to open it." = "此 ZIP 檔使用了 macOS 無法開啟的加密或壓縮方式。請安裝 7-Zip 來開啟。";
+
+/* Network drives */
+"The user name or password is incorrect, or you don't have access to this share." = "使用者名稱或密碼不正確，或者你沒有存取此共享的權限。";
+"The server can't be reached. Check the address and your network connection." = "無法連線到伺服器。請檢查位址和網路連線。";
+"The server doesn't have a share with that name." = "伺服器上沒有該名稱的共享。";
+"This Mac can't connect to this kind of server." = "此 Mac 無法連線到這種類型的伺服器。";
