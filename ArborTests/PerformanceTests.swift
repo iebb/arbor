@@ -70,9 +70,17 @@ final class PerformanceTests: XCTestCase {
         XCTAssertEqual(ItemToolTip.firstEntries(of: root, limit: 1000).filter(\.1).map(\.0), ["sub"])
     }
 
-    func testEmptyTrashCheckIgnoresBookkeepingFiles() {
-        // Only checks that it answers quickly and consistently with a listing of the real Trash.
-        let listed = ((try? fm.contentsOfDirectory(atPath: fm.userTrashURL.path)) ?? []).filter { $0 != ".DS_Store" && $0 != ".localized" }
-        XCTAssertEqual(TrashService.shared.isEmpty, listed.isEmpty)
+    func testEmptyTrashCheckIgnoresBookkeepingFiles() throws {
+        // The check `TrashService` runs in the background for each Trash folder (`isEmpty` is its cached
+        // answer, so it isn't compared with the real Trash here).
+        let trash = root.appendingPathComponent("FakeTrash", isDirectory: true)
+        try fm.createDirectory(at: trash, withIntermediateDirectories: true)
+        try Data().write(to: trash.appendingPathComponent(".DS_Store"))
+        try Data().write(to: trash.appendingPathComponent(".localized"))
+        XCTAssertTrue(TrashService.isEmptyFolder(trash))
+        try Data().write(to: trash.appendingPathComponent("old report.txt"))
+        XCTAssertFalse(TrashService.isEmptyFolder(trash))
+        // A Trash folder that doesn't exist counts as empty.
+        XCTAssertTrue(TrashService.isEmptyFolder(root.appendingPathComponent("missing")))
     }
 }

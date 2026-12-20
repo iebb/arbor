@@ -79,7 +79,7 @@ final class TrashService: @unchecked Sendable {
     }
 
     /// Stops at the first real item instead of listing a Trash that may hold thousands.
-    private static func isEmptyFolder(_ folder: URL) -> Bool {
+    static func isEmptyFolder(_ folder: URL) -> Bool {
         guard let dir = opendir(folder.path) else { return true }
         defer { closedir(dir) }
         while let entry = readdir(dir) {
