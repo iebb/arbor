@@ -104,6 +104,9 @@ final class AddressBarView: NSView, NSTextFieldDelegate {
         for (button, action) in [(backButton, #selector(back)), (forwardButton, #selector(forward)), (upButton, #selector(up)), (refreshButton, #selector(refresh))] {
             button.target = self
             button.action = action
+            // The system decides how wide these want to be, and that differs between macOS versions. In a
+            // narrow bar they shrink to their minimum before the address and search boxes do.
+            button.setContentCompressionResistancePriority(NSLayoutConstraint.Priority(465), for: .horizontal)
         }
 
         addressBox.translatesAutoresizingMaskIntoConstraints = false

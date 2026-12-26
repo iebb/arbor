@@ -110,6 +110,8 @@ final class WindowAndWelcomeTests: XCTestCase {
         command.setFrameSize(NSSize(width: 1400, height: 38))
         XCTAssertEqual(command.plan, CommandBarPlan())
         XCTAssertEqual(settledWidth(AddressBarView(frame: .zero), wanting: 360), 360, accuracy: 1)
+        // Room to spare: button widths come from the system and differ between macOS versions.
+        XCTAssertLessThanOrEqual(settledWidth(AddressBarView(frame: .zero), wanting: 100), 330)
     }
 
     func testIconOnlyButtonKeepsItsSpokenName() {
