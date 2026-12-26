@@ -78,8 +78,8 @@ enum Breadcrumbs {
 final class AddressBarView: NSView, NSTextFieldDelegate {
     weak var delegate: AddressBarDelegate?
 
-    let backButton = HoverButton(symbol: "arrow.left", toolTip: String(localized: "Back (⌥←)"), target: nil, action: nil)
-    let forwardButton = HoverButton(symbol: "arrow.right", toolTip: String(localized: "Forward (⌥→)"), target: nil, action: nil)
+    let backButton = HoverButton(symbol: "arrow.backward", toolTip: String(localized: "Back (⌥←)"), target: nil, action: nil)
+    let forwardButton = HoverButton(symbol: "arrow.forward", toolTip: String(localized: "Forward (⌥→)"), target: nil, action: nil)
     let upButton = HoverButton(symbol: "arrow.up", toolTip: String(localized: "Up to parent folder (⌥↑)"), target: nil, action: nil)
     let refreshButton = HoverButton(symbol: "arrow.clockwise", toolTip: String(localized: "Refresh (F5)"), target: nil, action: nil)
     let addressBox = AddressBoxView()
@@ -140,6 +140,15 @@ final class AddressBarView: NSView, NSTextFieldDelegate {
 
         [backButton, forwardButton, upButton, refreshButton, addressBox, searchBox].forEach(addSubview)
 
+        // The search box takes 22% of the bar but gives way in a narrow window (or half of Dual Pane), so
+        // the bar never keeps the window from shrinking. These stay below the priority of a window resize.
+        let searchShare = searchBox.widthAnchor.constraint(equalTo: widthAnchor, multiplier: 0.22)
+        searchShare.priority = NSLayoutConstraint.Priority(470)
+        let searchComfort = searchBox.widthAnchor.constraint(greaterThanOrEqualToConstant: 168)
+        searchComfort.priority = NSLayoutConstraint.Priority(475)
+        let addressComfort = addressBox.widthAnchor.constraint(greaterThanOrEqualToConstant: 200)
+        addressComfort.priority = NSLayoutConstraint.Priority(480)
+
         NSLayoutConstraint.activate([
             backButton.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
             backButton.centerYAnchor.constraint(equalTo: centerYAnchor),
@@ -167,8 +176,9 @@ final class AddressBarView: NSView, NSTextFieldDelegate {
             searchBox.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
             searchBox.centerYAnchor.constraint(equalTo: centerYAnchor),
             searchBox.heightAnchor.constraint(equalToConstant: ArborMetrics.barHeight),
-            searchBox.widthAnchor.constraint(equalTo: widthAnchor, multiplier: 0.22),
-            searchBox.widthAnchor.constraint(greaterThanOrEqualToConstant: 168),
+            searchShare, searchComfort, addressComfort,
+            searchBox.widthAnchor.constraint(greaterThanOrEqualToConstant: 76),
+            addressBox.widthAnchor.constraint(greaterThanOrEqualToConstant: 84),
         ])
     }
 
@@ -546,7 +556,7 @@ final class BreadcrumbView: NSView {
         super.init(frame: frameRect)
         iconView.imageScaling = .scaleProportionallyUpOrDown
         addSubview(iconView)
-        overflowButton.image = NSImage.symbol("chevron.left.2", size: 9, weight: .semibold)
+        overflowButton.image = NSImage.symbol("chevron.backward.2", size: 9, weight: .semibold)
         overflowButton.bezelStyle = .recessed
         overflowButton.showsBorderOnlyWhileMouseInside = true
         overflowButton.target = self
@@ -574,7 +584,7 @@ final class BreadcrumbView: NSView {
             return button
         }
         chevronButtons = newSegments.enumerated().map { index, _ in
-            let button = NSButton(image: NSImage.symbol("chevron.right", size: 9, weight: .semibold) ?? NSImage(), target: self, action: #selector(chevronClicked(_:)))
+            let button = NSButton(image: NSImage.symbol("chevron.forward", size: 9, weight: .semibold) ?? NSImage(), target: self, action: #selector(chevronClicked(_:)))
             button.bezelStyle = .recessed
             button.showsBorderOnlyWhileMouseInside = true
             button.tag = index
@@ -623,6 +633,10 @@ final class BreadcrumbView: NSView {
             x += chevronWidth
         }
         overflowButton.tag = first
+        // Laid out left to right above; flipped for right-to-left languages.
+        if userInterfaceLayoutDirection == .rightToLeft {
+            for view in subviews { view.frame.origin.x = bounds.width - view.frame.maxX }
+        }
     }
 
     override func mouseDown(with event: NSEvent) {

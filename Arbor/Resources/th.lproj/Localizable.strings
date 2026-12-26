@@ -609,3 +609,29 @@
 "The server doesn't have a share with that name." = "เซิร์ฟเวอร์ไม่มีการแชร์ชื่อนี้";
 "This Mac can't connect to this kind of server." = "Mac เครื่องนี้เชื่อมต่อกับเซิร์ฟเวอร์ประเภทนี้ไม่ได้";
 "Arbor isn't allowed to read the Trash." = "Arbor ไม่ได้รับอนุญาตให้อ่านถังขยะ";
+
+/* Welcome page and drive properties */
+"Welcome to Arbor" = "ยินดีต้อนรับสู่ Arbor";
+"Choose how Arbor looks and works, or just press Get started." = "เลือกหน้าตาและการทำงานของ Arbor หรือกด เริ่มใช้งาน ได้เลย";
+"Window buttons" = "ปุ่มหน้าต่าง";
+"Mac style, on the left" = "แบบ Mac ทางซ้าย";
+"Windows style, on the right" = "แบบ Windows ทางขวา";
+"Full menu" = "เมนูเต็ม";
+"Windows 11 short menu" = "เมนูสั้นแบบ Windows 11";
+"Hide (Report)" = "ซ่อน (Report)";
+"Show (Report.docx)" = "แสดง (Report.docx)";
+"Use Arbor instead of Finder" = "ใช้ Arbor แทน Finder";
+"“Show in Finder” in other apps then opens Arbor. macOS keeps Finder for the Desktop and the Dock." = "“Show in Finder” ในแอปอื่นจะเปิดใน Arbor macOS ยังใช้ Finder สำหรับเดสก์ท็อปและ Dock";
+"Disk access" = "การเข้าถึงดิสก์";
+"The App Store version can only see the disks and folders you choose. Choose your startup disk to let Arbor show all your files." = "เวอร์ชัน App Store เห็นเฉพาะดิสก์และโฟลเดอร์ที่คุณเลือก เลือกดิสก์เริ่มต้นระบบเพื่อให้ Arbor แสดงไฟล์ทั้งหมดของคุณ";
+"Arbor can now show your files." = "ตอนนี้ Arbor แสดงไฟล์ของคุณได้แล้ว";
+"You can change these later in Folder Options." = "คุณเปลี่ยนได้ภายหลังในตัวเลือกโฟลเดอร์";
+"Get started" = "เริ่มใช้งาน";
+"Show Welcome Again" = "แสดงหน้าต้อนรับอีกครั้ง";
+"File system" = "ระบบไฟล์";
+"Used space" = "พื้นที่ที่ใช้";
+"Free space" = "พื้นที่ว่าง";
+"Capacity" = "ความจุ";
+"Local Disk" = "ดิสก์ภายในเครื่อง";
+"Removable Disk" = "ดิสก์แบบถอดได้";
+"Network Drive" = "ไดรฟ์เครือข่าย";

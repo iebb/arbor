@@ -895,7 +895,6 @@ final class NameCellView: NSTableCellView {
         field.font = .systemFont(ofSize: 13)
         field.lineBreakMode = .byTruncatingTail
         field.translatesAutoresizingMaskIntoConstraints = false
-        field.cell?.isScrollable = true
         field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         tagDotsView.imageScaling = .scaleNone
         tagDotsView.translatesAutoresizingMaskIntoConstraints = false
@@ -964,6 +963,8 @@ final class NameCellView: NSTableCellView {
         field.drawsBackground = editing
         field.backgroundColor = editing ? .textBackgroundColor : .clear
         field.isBordered = editing
+        // A scrollable cell never draws the "…" of a long name, so the field scrolls only while it's edited.
+        field.cell?.isScrollable = editing
         field.lineBreakMode = editing ? .byClipping : .byTruncatingTail
         tagDotsView.isHidden = editing || tagDotsView.image == nil
     }
@@ -1018,7 +1019,7 @@ final class GroupHeaderView: NSTableCellView {
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     func set(title: String, count: Int, collapsed: Bool) {
-        chevron.image = NSImage.symbol(collapsed ? "chevron.right" : "chevron.down", size: 10, weight: .semibold)
+        chevron.image = NSImage.symbol(collapsed ? "chevron.forward" : "chevron.down", size: 10, weight: .semibold)
         label.stringValue = "\(title) (\(count))"
     }
 }

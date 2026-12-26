@@ -609,3 +609,29 @@
 "The server doesn't have a share with that name." = "伺服器上沒有該名稱的共享。";
 "This Mac can't connect to this kind of server." = "此 Mac 無法連線到這種類型的伺服器。";
 "Arbor isn't allowed to read the Trash." = "Arbor 無權讀取垃圾桶。";
+
+/* Welcome page and drive properties */
+"Welcome to Arbor" = "歡迎使用 Arbor";
+"Choose how Arbor looks and works, or just press Get started." = "選擇 Arbor 的外觀和操作方式，也可以直接按「開始使用」。";
+"Window buttons" = "視窗按鈕";
+"Mac style, on the left" = "Mac 樣式，在左側";
+"Windows style, on the right" = "Windows 樣式，在右側";
+"Full menu" = "完整選單";
+"Windows 11 short menu" = "Windows 11 簡短選單";
+"Hide (Report)" = "隱藏 (Report)";
+"Show (Report.docx)" = "顯示 (Report.docx)";
+"Use Arbor instead of Finder" = "使用 Arbor 取代 Finder";
+"“Show in Finder” in other apps then opens Arbor. macOS keeps Finder for the Desktop and the Dock." = "其他 App 中的「在 Finder 中顯示」會改為打開 Arbor。macOS 在桌面和 Dock 中仍使用 Finder。";
+"Disk access" = "磁碟存取權";
+"The App Store version can only see the disks and folders you choose. Choose your startup disk to let Arbor show all your files." = "App Store 版本只能看到您選取的磁碟和資料夾。選取啟動磁碟後，Arbor 就能顯示您的所有檔案。";
+"Arbor can now show your files." = "Arbor 現在可以顯示您的檔案了。";
+"You can change these later in Folder Options." = "之後可以在「資料夾選項」中更改這些設定。";
+"Get started" = "開始使用";
+"Show Welcome Again" = "再次顯示歡迎頁面";
+"File system" = "檔案系統";
+"Used space" = "已使用空間";
+"Free space" = "可用空間";
+"Capacity" = "容量";
+"Local Disk" = "本機磁碟";
+"Removable Disk" = "抽取式磁碟";
+"Network Drive" = "網路磁碟機";

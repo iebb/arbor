@@ -515,8 +515,15 @@ extension BrowserViewController {
         return menu
     }
 
-    func moreMenu() -> NSMenu {
+    /// The command bar's ⋯ menu. `hidden` are the commands whose buttons don't fit at the moment.
+    func moreMenu(including hidden: [CommandBarItem] = []) -> NSMenu {
         let menu = NSMenu()
+        for group in [CommandBarItem.editing, CommandBarItem.layout, CommandBarItem.panes] {
+            let items = group.filter(hidden.contains)
+            guard !items.isEmpty else { continue }
+            items.map(commandBarMenuItem).forEach(menu.addItem)
+            menu.addItem(.separator())
+        }
         menu.addItem(menuItem(String(localized: "Undo"), Selector(("undo:")), symbol: "arrow.uturn.backward", key: "z"))
         menu.items.last?.target = nil
         menu.addItem(.separator())
@@ -544,6 +551,45 @@ extension BrowserViewController {
         options.image = NSImage.symbol("gearshape")
         menu.addItem(options)
         return menu
+    }
+
+    /// A command bar button as a menu item, for when the button doesn't fit.
+    private func commandBarMenuItem(_ item: CommandBarItem) -> NSMenuItem {
+        func withSubmenu(_ title: String, _ symbol: String, _ submenu: NSMenu) -> NSMenuItem {
+            let entry = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            entry.image = NSImage.symbol(symbol)
+            entry.submenu = submenu
+            return entry
+        }
+        switch item {
+        case .new: return withSubmenu(String(localized: "New"), "plus.circle", newMenu())
+        case .cut: return menuItem(String(localized: "Cut"), #selector(cut(_:)), symbol: "scissors", key: "x")
+        case .copy: return menuItem(String(localized: "Copy"), #selector(copy(_:)), symbol: "doc.on.doc", key: "c")
+        case .paste: return menuItem(String(localized: "Paste"), #selector(paste(_:)), symbol: "doc.on.clipboard", key: "v")
+        case .rename: return menuItem(String(localized: "Rename"), #selector(renameSelection(_:)), symbol: "character.cursor.ibeam", key: functionKey(NSF2FunctionKey), modifiers: [])
+        case .share:
+            let urls = targetURLs(nil)
+            guard !urls.isEmpty else {
+                let share = NSMenuItem(title: String(localized: "Share"), action: nil, keyEquivalent: "")
+                share.image = NSImage.symbol("square.and.arrow.up")
+                share.isEnabled = false
+                return share
+            }
+            let picker = NSSharingServicePicker(items: urls)
+            sharePicker = picker
+            return picker.standardShareMenuItem
+        case .delete: return menuItem(String(localized: "Delete"), #selector(moveToTrash(_:)), symbol: "trash", key: "\u{8}")
+        case .sort: return withSubmenu(String(localized: "Sort"), "arrow.up.arrow.down", sortMenu())
+        case .view: return withSubmenu(String(localized: "View"), "square.grid.2x2", viewMenu())
+        case .preview:
+            let entry = menuItem(String(localized: "Preview"), #selector(togglePreviewPane(_:)), symbol: "sidebar.right")
+            entry.state = !previewSplitItem.isCollapsed && sidePaneMode == .preview ? .on : .off
+            return entry
+        case .details:
+            let entry = menuItem(String(localized: "Details"), #selector(toggleDetailsPane(_:)), symbol: "info.circle")
+            entry.state = !previewSplitItem.isCollapsed && sidePaneMode == .details ? .on : .off
+            return entry
+        }
     }
 
     // MARK: Tree, This Mac and history menus

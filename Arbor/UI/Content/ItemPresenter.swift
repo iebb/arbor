@@ -268,7 +268,10 @@ final class ContentHostViewController: NSViewController {
         messageLabel.font = .systemFont(ofSize: 13)
         messageLabel.alignment = .center
         messageLabel.lineBreakMode = .byWordWrapping
-        messageLabel.maximumNumberOfLines = 4
+        messageLabel.maximumNumberOfLines = 10
+        messageLabel.cell?.truncatesLastVisibleLine = true
+        // A long message wraps; it must never widen the window (whose size is then saved).
+        messageLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         messageLabel.isHidden = true
         root.addSubview(messageLabel)
         NSLayoutConstraint.activate([
@@ -277,6 +280,12 @@ final class ContentHostViewController: NSViewController {
             messageLabel.widthAnchor.constraint(lessThanOrEqualTo: root.widthAnchor, constant: -60),
         ])
         view = root
+    }
+
+    override func viewDidLayout() {
+        super.viewDidLayout()
+        let width = min(max(view.bounds.width - 60, 100), 560)
+        if messageLabel.preferredMaxLayoutWidth != width { messageLabel.preferredMaxLayoutWidth = width }
     }
 
     func show(_ controller: NSViewController) {

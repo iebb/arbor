@@ -10,9 +10,12 @@ class ExplorerDialog: NSObject, NSWindowDelegate {
     private let footer = DialogFooterView()
     private let footerButtons = NSStackView()
     private(set) var footerAccessory: NSView?
+    private let width: CGFloat
+    private var footerButtonsTop: NSLayoutConstraint!
     private var result: NSApplication.ModalResponse = .cancel
 
     init(title: String, width: CGFloat = 480) {
+        self.width = width
         panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: width, height: 200), styleMask: [.titled, .closable], backing: .buffered, defer: true)
         panel.title = title
         panel.isReleasedWhenClosed = false
@@ -34,6 +37,7 @@ class ExplorerDialog: NSObject, NSWindowDelegate {
         root.translatesAutoresizingMaskIntoConstraints = false
         root.addSubview(content)
         root.addSubview(footer)
+        footerButtonsTop = footerButtons.topAnchor.constraint(equalTo: footer.topAnchor, constant: 12)
         NSLayoutConstraint.activate([
             root.widthAnchor.constraint(equalToConstant: width),
             content.topAnchor.constraint(equalTo: root.topAnchor),
@@ -43,7 +47,7 @@ class ExplorerDialog: NSObject, NSWindowDelegate {
             footer.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             footer.trailingAnchor.constraint(equalTo: root.trailingAnchor),
             footer.bottomAnchor.constraint(equalTo: root.bottomAnchor),
-            footerButtons.topAnchor.constraint(equalTo: footer.topAnchor, constant: 12),
+            footerButtonsTop,
             footerButtons.bottomAnchor.constraint(equalTo: footer.bottomAnchor, constant: -12),
             footerButtons.trailingAnchor.constraint(equalTo: footer.trailingAnchor, constant: -20),
         ])
@@ -74,11 +78,28 @@ class ExplorerDialog: NSObject, NSWindowDelegate {
         footerAccessory = view
         view.translatesAutoresizingMaskIntoConstraints = false
         footer.addSubview(view)
-        NSLayoutConstraint.activate([
-            view.leadingAnchor.constraint(equalTo: footer.leadingAnchor, constant: 20),
-            view.centerYAnchor.constraint(equalTo: footerButtons.centerYAnchor),
-            view.trailingAnchor.constraint(lessThanOrEqualTo: footerButtons.leadingAnchor, constant: -12),
-        ])
+        view.leadingAnchor.constraint(equalTo: footer.leadingAnchor, constant: 20).isActive = true
+    }
+
+    /// Whether the accessory fits on the buttons' line without being cut off.
+    static func accessoryFits(_ accessory: CGFloat, buttons: CGFloat, width: CGFloat) -> Bool {
+        20 + accessory + 12 + buttons + 20 <= width
+    }
+
+    /// Places the accessory once all the buttons are there: beside them, or on a line of its own above
+    /// them when the text is too long (most languages need that in the narrower dialogs).
+    private func placeFooterAccessory() {
+        guard let view = footerAccessory else { return }
+        if Self.accessoryFits(view.fittingSize.width, buttons: footerButtons.fittingSize.width, width: width) {
+            view.centerYAnchor.constraint(equalTo: footerButtons.centerYAnchor).isActive = true
+        } else {
+            footerButtonsTop.isActive = false
+            NSLayoutConstraint.activate([
+                view.topAnchor.constraint(equalTo: footer.topAnchor, constant: 12),
+                view.trailingAnchor.constraint(lessThanOrEqualTo: footer.trailingAnchor, constant: -20),
+                footerButtons.topAnchor.constraint(equalTo: view.bottomAnchor, constant: 10),
+            ])
+        }
     }
 
     func finish(_ response: NSApplication.ModalResponse) {
@@ -96,6 +117,7 @@ class ExplorerDialog: NSObject, NSWindowDelegate {
 
     func runModal() -> NSApplication.ModalResponse {
         result = .cancel
+        placeFooterAccessory()
         panel.contentView?.layoutSubtreeIfNeeded()
         if let size = panel.contentView?.fittingSize { panel.setContentSize(size) }
         if let parent = NSApp.keyWindow ?? NSApp.mainWindow {

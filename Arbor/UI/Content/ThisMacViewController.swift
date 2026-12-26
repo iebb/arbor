@@ -168,8 +168,8 @@ final class ThisMacViewController: NSViewController {
     func handleNavigationKey(_ code: UInt16) -> Bool {
         let direction: TileNavigation.Direction
         switch code {
-        case KeyCode.left: direction = .left
-        case KeyCode.right: direction = .right
+        case KeyCode.left: direction = view.userInterfaceLayoutDirection == .rightToLeft ? .right : .left
+        case KeyCode.right: direction = view.userInterfaceLayoutDirection == .rightToLeft ? .left : .right
         case KeyCode.up: direction = .up
         case KeyCode.down: direction = .down
         case KeyCode.home: direction = .first
@@ -236,7 +236,7 @@ enum TileNavigation {
     }
 }
 
-/// Lays out fixed-size tiles left to right, wrapping into rows.
+/// Lays out fixed-size tiles in reading direction, wrapping into rows.
 final class FlowView: NSView {
     var tileSize = NSSize(width: 230, height: 58)
     var spacing: CGFloat = 8
@@ -264,7 +264,8 @@ final class FlowView: NSView {
                 x = 0
                 y += tileSize.height + spacing
             }
-            view.frame = NSRect(origin: NSPoint(x: x, y: y), size: tileSize)
+            let left = userInterfaceLayoutDirection == .rightToLeft ? bounds.width - x - tileSize.width : x
+            view.frame = NSRect(origin: NSPoint(x: left, y: y), size: tileSize)
             x += tileSize.width + spacing
         }
         let height = subviews.isEmpty ? 0 : y + tileSize.height
@@ -385,7 +386,8 @@ final class CapacityBar: NSView {
         NSColor.quaternaryLabelColor.setFill()
         track.fill()
         let fillWidth = max(fraction > 0 ? 2 : 0, bounds.width * fraction)
-        let fillRect = NSRect(x: 0, y: 0, width: min(bounds.width, fillWidth), height: bounds.height)
+        let shown = min(bounds.width, fillWidth)
+        let fillRect = NSRect(x: userInterfaceLayoutDirection == .rightToLeft ? bounds.width - shown : 0, y: 0, width: shown, height: bounds.height)
         NSGraphicsContext.saveGraphicsState()
         track.addClip()
         (fraction > 0.9 ? NSColor.systemRed : NSColor.controlAccentColor).setFill()

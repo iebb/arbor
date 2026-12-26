@@ -609,3 +609,29 @@
 "The server doesn't have a share with that name." = "De server heeft geen share met die naam.";
 "This Mac can't connect to this kind of server." = "Deze Mac kan geen verbinding maken met dit soort server.";
 "Arbor isn't allowed to read the Trash." = "Arbor mag de prullenmand niet lezen.";
+
+/* Welcome page and drive properties */
+"Welcome to Arbor" = "Welkom bij Arbor";
+"Choose how Arbor looks and works, or just press Get started." = "Kies hoe Arbor eruitziet en werkt, of klik gewoon op Aan de slag.";
+"Window buttons" = "Vensterknoppen";
+"Mac style, on the left" = "Mac-stijl, links";
+"Windows style, on the right" = "Windows-stijl, rechts";
+"Full menu" = "Volledig menu";
+"Windows 11 short menu" = "Kort menu van Windows 11";
+"Hide (Report)" = "Verbergen (Report)";
+"Show (Report.docx)" = "Weergeven (Report.docx)";
+"Use Arbor instead of Finder" = "Arbor gebruiken in plaats van Finder";
+"“Show in Finder” in other apps then opens Arbor. macOS keeps Finder for the Desktop and the Dock." = "‘Show in Finder’ in andere apps opent dan Arbor. macOS houdt Finder voor het bureaublad en het Dock.";
+"Disk access" = "Schijftoegang";
+"The App Store version can only see the disks and folders you choose. Choose your startup disk to let Arbor show all your files." = "De App Store-versie ziet alleen de schijven en mappen die u kiest. Kies uw opstartschijf zodat Arbor al uw bestanden kan weergeven.";
+"Arbor can now show your files." = "Arbor kan uw bestanden nu weergeven.";
+"You can change these later in Folder Options." = "U kunt dit later wijzigen in Mapopties.";
+"Get started" = "Aan de slag";
+"Show Welcome Again" = "Welkomstscherm opnieuw weergeven";
+"File system" = "Bestandssysteem";
+"Used space" = "Gebruikte ruimte";
+"Free space" = "Vrije ruimte";
+"Capacity" = "Capaciteit";
+"Local Disk" = "Lokale schijf";
+"Removable Disk" = "Verwisselbare schijf";
+"Network Drive" = "Netwerkstation";

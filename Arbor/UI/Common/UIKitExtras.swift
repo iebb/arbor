@@ -97,10 +97,21 @@ final class HoverButton: NSButton {
         self.action = action
         self.font = .systemFont(ofSize: 12.5)
         self.translatesAutoresizingMaskIntoConstraints = false
-        if title == nil {
+        if title == nil || !symbol.isEmpty {
             widthAnchor.constraint(greaterThanOrEqualToConstant: height < 24 ? 26 : 30).isActive = true
         }
         heightAnchor.constraint(equalToConstant: height).isActive = true
+    }
+
+    /// Off: only the icon is drawn (a narrow command bar). VoiceOver still reads the name. Buttons made
+    /// without a title aren't affected.
+    var showsTitle: Bool {
+        get { imagePosition != .imageOnly }
+        set {
+            guard !title.isEmpty, image != nil else { return }
+            imagePosition = newValue ? .imageLeading : .imageOnly
+            setAccessibilityLabel(newValue ? nil : title.replacingOccurrences(of: " ▾", with: ""))
+        }
     }
 
     /// The tooltip without its trailing shortcut: "Cut (⌘X)" → "Cut", "Refresh (F5)" → "Refresh".

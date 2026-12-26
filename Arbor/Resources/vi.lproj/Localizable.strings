@@ -609,3 +609,29 @@
 "The server doesn't have a share with that name." = "Máy chủ không có thư mục chia sẻ nào có tên đó.";
 "This Mac can't connect to this kind of server." = "Máy Mac này không thể kết nối tới loại máy chủ này.";
 "Arbor isn't allowed to read the Trash." = "Arbor không được phép đọc Thùng rác.";
+
+/* Welcome page and drive properties */
+"Welcome to Arbor" = "Chào mừng đến với Arbor";
+"Choose how Arbor looks and works, or just press Get started." = "Chọn giao diện và cách hoạt động của Arbor, hoặc chỉ cần nhấn Bắt đầu.";
+"Window buttons" = "Nút cửa sổ";
+"Mac style, on the left" = "Kiểu Mac, bên trái";
+"Windows style, on the right" = "Kiểu Windows, bên phải";
+"Full menu" = "Menu đầy đủ";
+"Windows 11 short menu" = "Menu ngắn của Windows 11";
+"Hide (Report)" = "Ẩn (Report)";
+"Show (Report.docx)" = "Hiện (Report.docx)";
+"Use Arbor instead of Finder" = "Dùng Arbor thay cho Finder";
+"“Show in Finder” in other apps then opens Arbor. macOS keeps Finder for the Desktop and the Dock." = "“Show in Finder” trong các ứng dụng khác khi đó sẽ mở Arbor. macOS vẫn dùng Finder cho màn hình nền và Dock.";
+"Disk access" = "Quyền truy cập ổ đĩa";
+"The App Store version can only see the disks and folders you choose. Choose your startup disk to let Arbor show all your files." = "Phiên bản App Store chỉ thấy các ổ đĩa và thư mục bạn chọn. Hãy chọn ổ đĩa khởi động để Arbor hiển thị tất cả tệp của bạn.";
+"Arbor can now show your files." = "Arbor hiện có thể hiển thị tệp của bạn.";
+"You can change these later in Folder Options." = "Bạn có thể thay đổi sau trong Tùy chọn thư mục.";
+"Get started" = "Bắt đầu";
+"Show Welcome Again" = "Hiện lại trang chào mừng";
+"File system" = "Hệ thống tệp";
+"Used space" = "Dung lượng đã dùng";
+"Free space" = "Dung lượng trống";
+"Capacity" = "Tổng dung lượng";
+"Local Disk" = "Ổ đĩa cục bộ";
+"Removable Disk" = "Ổ đĩa di động";
+"Network Drive" = "Ổ đĩa mạng";

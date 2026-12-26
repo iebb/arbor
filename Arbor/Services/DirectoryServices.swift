@@ -640,6 +640,16 @@ struct VolumeInfo: Hashable {
     var remountURL: URL? = nil
     /// A removable drive with nothing on it (for "Hide empty drives"). Read with the rest of the list.
     var isEmpty = false
+    /// The file system in words ("APFS", "MS-DOS (FAT32)").
+    var format: String? = nil
+
+    var usedCapacity: Int64 { max(0, totalCapacity - availableCapacity) }
+
+    /// Explorer's "Type" for a drive.
+    var typeDescription: String {
+        if isNetwork { return String(localized: "Network Drive") }
+        return isEjectable ? String(localized: "Removable Disk") : String(localized: "Local Disk")
+    }
 
     var usedFraction: Double {
         guard totalCapacity > 0 else { return 0 }
@@ -653,7 +663,7 @@ enum VolumeService {
     private static let keys: [URLResourceKey] = [
         .volumeLocalizedNameKey, .volumeTotalCapacityKey, .volumeAvailableCapacityKey,
         .volumeAvailableCapacityForImportantUsageKey, .volumeIsBrowsableKey, .volumeIsRootFileSystemKey,
-        .volumeIsEjectableKey, .volumeIsRemovableKey, .volumeIsLocalKey,
+        .volumeIsEjectableKey, .volumeIsRemovableKey, .volumeIsLocalKey, .volumeLocalizedFormatDescriptionKey,
     ]
     private static let cacheLock = NSLock()
     private static var cached: (volumes: [VolumeInfo], at: Date)?
@@ -759,7 +769,8 @@ enum VolumeService {
                 isEjectable: isEjectable,
                 isNetwork: isNetwork,
                 remountURL: values.volumeURLForRemounting,
-                isEmpty: isEmpty
+                isEmpty: isEmpty,
+                format: values.volumeLocalizedFormatDescription
             )
         }
         return volumes.sorted { a, b in
@@ -805,6 +816,7 @@ enum IconCache {
     private static let queue = DispatchQueue(label: "io.github.iebb.arbor.icons", qos: .userInitiated)
 
     static func icon(for url: URL) -> NSImage {
+        if let icon = archiveEntryIcon(for: url) { return icon }
         let key = url.lexicalPathKey as NSString
         if let cached = cache.object(forKey: key) { return cached }
         let image = resolveIcon(for: url)
@@ -813,13 +825,23 @@ enum IconCache {
     }
 
     static func cachedIcon(for url: URL) -> NSImage? {
-        cache.object(forKey: url.lexicalPathKey as NSString)
+        archiveEntryIcon(for: url) ?? cache.object(forKey: url.lexicalPathKey as NSString)
     }
 
     /// Instant zero-disk-I/O placeholder icon based on the item's UTType (or cached exact icon if ready).
     static func fastIcon(for item: FileItem) -> NSImage {
         if let cached = cachedIcon(for: item.url) { return cached }
-        let type: UTType = item.isFolder ? .folder : (item.contentType ?? .data)
+        return icon(for: item.isFolder ? .folder : (item.contentType ?? .data))
+    }
+
+    /// An entry inside an archive isn't on disk, so its icon comes from its type.
+    private static func archiveEntryIcon(for url: URL) -> NSImage? {
+        guard url.scheme == ArchiveService.entryScheme, let entry = ArchiveService.parseEntryURL(url) else { return nil }
+        if entry.isDirectory { return icon(for: .folder) }
+        return icon(for: UTType(filenameExtension: (entry.innerPath as NSString).pathExtension) ?? .data)
+    }
+
+    private static func icon(for type: UTType) -> NSImage {
         let typeKey = type.identifier as NSString
         if let cached = typeCache.object(forKey: typeKey) { return cached }
         let image = NSWorkspace.shared.icon(for: type)
@@ -829,6 +851,10 @@ enum IconCache {
 
     /// Resolves the exact file icon off the main thread and delivers it on the main queue.
     static func loadIcon(for url: URL, completion: @escaping (NSImage) -> Void) {
+        if let icon = archiveEntryIcon(for: url) {
+            completion(icon)
+            return
+        }
         let key = url.lexicalPathKey as NSString
         if let cached = cache.object(forKey: key) {
             completion(cached)

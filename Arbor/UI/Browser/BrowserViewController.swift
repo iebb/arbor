@@ -11,7 +11,7 @@ final class BrowserViewController: NSViewController {
     var location: Location { history.current }
     private(set) var rawItems: [FileItem] = []
     private(set) var items: [FileItem] = []
-    /// `items` keyed by `url.path`, for looking an item up without touching the disk.
+    /// `items` keyed by `itemKey`, for looking an item up without touching the disk.
     private(set) var itemsByPath: [String: FileItem] = [:]
     /// A folder read is running; refreshes asked for meanwhile are folded into one more read after it.
     private var folderLoadInFlight = false
@@ -80,7 +80,12 @@ final class BrowserViewController: NSViewController {
     private var observers: [NSObjectProtocol] = []
     private var didApplyInitialSplit = false
 
-    init(location: Location, select: [URL] = []) {
+    /// The right half of Dual Pane. It starts without a navigation pane, and its pane layout is its own:
+    /// it's never saved as the layout for new windows.
+    let isSecondary: Bool
+
+    init(location: Location, select: [URL] = [], isSecondary: Bool = false) {
+        self.isSecondary = isSecondary
         let start = location.normalized
         history = NavigationHistory(start: start)
         viewSettings = FolderViewStore.shared.settings(for: start)
@@ -105,14 +110,14 @@ final class BrowserViewController: NSViewController {
         let split = splitController.splitView
         split.isVertical = true
         split.dividerStyle = .thin
-        split.autosaveName = "ArborMainSplit"
+        if !isSecondary { split.autosaveName = "ArborMainSplit" }
 
         navigationSplitItem = NSSplitViewItem(viewController: navigationPane)
         navigationSplitItem.minimumThickness = 150
         navigationSplitItem.maximumThickness = 520
         navigationSplitItem.canCollapse = true
         navigationSplitItem.holdingPriority = NSLayoutConstraint.Priority(260)
-        navigationSplitItem.isCollapsed = !Preferences.shared.showNavigationPane
+        navigationSplitItem.isCollapsed = isSecondary || !Preferences.shared.showNavigationPane
 
         let contentItem = NSSplitViewItem(viewController: contentHost)
         contentItem.minimumThickness = 320
@@ -505,7 +510,7 @@ final class BrowserViewController: NSViewController {
                     // after a change in the folder doesn't blink them away).
                     let shown = self.itemsByPath
                     self.rawItems = shown.isEmpty ? loaded : loaded.map { item in
-                        guard let old = shown[item.url.path], !old.tags.isEmpty else { return item }
+                        guard let old = shown[Self.itemKey(item.url)], !old.tags.isEmpty else { return item }
                         return item.withTags(old.tags)
                     }
                     self.contentHost.setMessage(nil)
@@ -683,7 +688,7 @@ final class BrowserViewController: NSViewController {
     /// Sorts the loaded items and hands them to the current view.
     func applyItems(scrollToTop: Bool = false, alreadySorted: Bool = false) {
         items = alreadySorted ? rawItems : rawItems.sorted(by: viewSettings.sort)
-        itemsByPath = Dictionary(items.map { ($0.url.path, $0) }, uniquingKeysWith: { first, _ in first })
+        itemsByPath = Dictionary(items.map { (Self.itemKey($0.url), $0) }, uniquingKeysWith: { first, _ in first })
         presenter?.show(items: items, context: presentationContext(), scrollToTop: scrollToTop)
         applyPendingSelection()
 
@@ -729,7 +734,7 @@ final class BrowserViewController: NSViewController {
     /// The listed item's URL for `url`, found without asking the disk per item: by path, or for a path
     /// spelled another way (`/private/tmp` for `/tmp`) by name when `url` is in the folder shown.
     private func listedURL(for url: URL) -> URL? {
-        if let item = itemsByPath[url.path] ?? itemsByPath[url.lexicalPathKey] ?? itemsByPath[url.pathKey] { return item.url }
+        if let item = itemsByPath[Self.itemKey(url)] ?? itemsByPath[url.lexicalPathKey] ?? itemsByPath[url.pathKey] { return item.url }
         guard let folder = location.folderURL, url.deletingLastPathComponent().isSameItem(as: folder) else { return nil }
         let name = url.lastPathComponent
         return items.first { $0.name == name }?.url
@@ -848,7 +853,8 @@ final class BrowserViewController: NSViewController {
         let count = location.isThisMac ? thisMacController.itemCount : items.count
         updateSidePane(selection: selectedContentItems, totalCount: count)
         let signature = Self.currentListingSignature
-        if signature != listingSignature || location.isThisMac {
+        // A folder showing a message (no access yet) is read again: access may just have been granted.
+        if signature != listingSignature || location.isThisMac || (contentHost.message != nil && !location.isSearch) {
             listingSignature = signature
             reload()
         } else {
@@ -860,7 +866,7 @@ final class BrowserViewController: NSViewController {
 
     func setNavigationPaneVisible(_ visible: Bool) {
         navigationSplitItem.animator().isCollapsed = !visible
-        Preferences.shared.showNavigationPane = visible
+        if !isSecondary { Preferences.shared.showNavigationPane = visible }
     }
 
     func setSidePane(_ mode: SidePaneMode) {

@@ -523,7 +523,7 @@ extension BrowserViewController: CommandBarDelegate {
     func commandBarNewMenu() -> NSMenu { newMenu() }
     func commandBarSortMenu() -> NSMenu { sortMenu() }
     func commandBarViewMenu() -> NSMenu { viewMenu() }
-    func commandBarMoreMenu() -> NSMenu { moreMenu() }
+    func commandBarMoreMenu(including hidden: [CommandBarItem]) -> NSMenu { moreMenu(including: hidden) }
     func commandBarCut() { cut(nil) }
     func commandBarCopy() { copy(nil) }
     func commandBarPaste() { paste(nil) }

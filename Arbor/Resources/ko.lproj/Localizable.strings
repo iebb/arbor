@@ -609,3 +609,29 @@
 "The server doesn't have a share with that name." = "서버에 해당 이름의 공유가 없습니다.";
 "This Mac can't connect to this kind of server." = "이 Mac은 이 종류의 서버에 연결할 수 없습니다.";
 "Arbor isn't allowed to read the Trash." = "Arbor에 휴지통을 읽을 권한이 없습니다.";
+
+/* Welcome page and drive properties */
+"Welcome to Arbor" = "Arbor 시작";
+"Choose how Arbor looks and works, or just press Get started." = "Arbor의 모양과 동작을 선택하거나 바로 [시작하기]를 누르세요.";
+"Window buttons" = "창 단추";
+"Mac style, on the left" = "Mac 스타일, 왼쪽";
+"Windows style, on the right" = "Windows 스타일, 오른쪽";
+"Full menu" = "전체 메뉴";
+"Windows 11 short menu" = "Windows 11 짧은 메뉴";
+"Hide (Report)" = "숨기기 (Report)";
+"Show (Report.docx)" = "표시 (Report.docx)";
+"Use Arbor instead of Finder" = "Finder 대신 Arbor 사용";
+"“Show in Finder” in other apps then opens Arbor. macOS keeps Finder for the Desktop and the Dock." = "다른 앱의 ‘Finder에서 보기’가 Arbor에서 열립니다. macOS는 데스크탑과 Dock에서 Finder를 계속 사용합니다.";
+"Disk access" = "디스크 접근";
+"The App Store version can only see the disks and folders you choose. Choose your startup disk to let Arbor show all your files." = "App Store 버전은 선택한 디스크와 폴더만 볼 수 있습니다. 모든 파일을 표시하려면 시동 디스크를 선택하세요.";
+"Arbor can now show your files." = "이제 Arbor에서 파일을 표시할 수 있습니다.";
+"You can change these later in Folder Options." = "나중에 폴더 옵션에서 변경할 수 있습니다.";
+"Get started" = "시작하기";
+"Show Welcome Again" = "시작 화면 다시 표시";
+"File system" = "파일 시스템";
+"Used space" = "사용 중인 공간";
+"Free space" = "사용 가능한 공간";
+"Capacity" = "용량";
+"Local Disk" = "로컬 디스크";
+"Removable Disk" = "이동식 디스크";
+"Network Drive" = "네트워크 드라이브";

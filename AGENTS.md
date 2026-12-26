@@ -20,7 +20,7 @@ adding or removing a source file**, or the new file won't compile.
 
 ```bash
 make run        # xcodegen + Debug build + open
-make test       # unit tests (ArborTests, 135 tests in ArborTests/)
+make test       # unit tests (ArborTests, 153 tests in ArborTests/)
 xcodebuild -project Arbor.xcodeproj -scheme "Arbor App Store" -configuration Release build
 build/DerivedData/Build/Products/Debug/Arbor.app/Contents/MacOS/Arbor /some/folder   # open at a folder
 ```
@@ -49,7 +49,7 @@ Arbor/UI/Browser/ BrowserViewController = one tab; +Commands (every action + val
                   +Delegates (Explorer key map, Quick Look, address/command bar, tree, This Mac)
 Arbor/UI/…        AddressBar, CommandBar (+ status bar), NavigationPane (lazy tree), Content
                   (ItemPresenter protocol; Details table; icon grid for the other 7 layouts; This Mac;
-                  preview pane), Panels (Properties, Folder Options, progress)
+                  preview pane), Panels (Properties, Folder Options, welcome page, progress)
 Arbor/Resources/  Assets, ja.lproj/Localizable.strings, ArborAppStore.entitlements
 scripts/          make-icon.swift, sign-and-notarize.sh, appstore-upload.sh
 packaging/        homebrew/arbor.rb (cask template)
@@ -160,6 +160,19 @@ packaging/        homebrew/arbor.rb (cask template)
 - **Rotate** is a `FileOp` (`.rotate`, undoable). JPEG/HEIC/TIFF only get a new orientation tag
   (`ImageRotator`, set through `CGImageMetadata`; a plain dictionary is rejected) so nothing is
   re-compressed; other formats go through `sips`. The new file is swapped in with `rename`.
+- **Nothing may set a minimum width for the window** beyond its panes (it grows to fit and saves the size).
+  The command bar drops names, then moves buttons into ⋯ (`CommandBarPlan`, pure); the search box gives way
+  (constraints below `windowSizeStayPut`); the message label wraps. `WindowFrame.fitted` puts a restored
+  window back on the screen. A new command bar button needs a `CommandBarItem` and its ⋯ menu item.
+- **Dual Pane's right half** (`BrowserViewController.isSecondary`) never saves its navigation pane or split.
+- **Archive entries have no path:** `url.path` is empty for every one, so look them up by `itemKey` or
+  `lexicalPathKey` (the whole address), never by `path` or `pathKey`. Their icons come from their type.
+- **Welcome page** (`WelcomeWindowController`): shown once, only to new users (`Welcome.shouldShow` looks for a
+  saved window, window list or disk access). Its looks apply at once; the check boxes wait for Get started. In
+  the store edition it replaces the bare disk-access panel at first launch.
+- **Right-to-left:** AppKit doesn't mirror an app that only runs in Arabic, so `TextDirection.applyAtLaunch`
+  writes or removes `AppleTextDirection` and `NSForceRightToLeftWritingDirection` before AppKit starts. Views laid
+  out by hand must check `userInterfaceLayoutDirection`; use `chevron.forward` / `arrow.backward` symbols.
 - **Window buttons:** `.windowsCaptionButtons` (off by default) hides the traffic lights and adds
   `CaptionButtonsController`, a `.trailing` title-bar accessory drawn like Windows 11. Its
   `layoutAttribute` must be set in `init` — set later, AppKit adds an empty band under the title bar.

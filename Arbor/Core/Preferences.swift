@@ -102,6 +102,23 @@ enum AppLanguage: String, CaseIterable {
     }
 }
 
+/// Lays the app out right to left when it runs in a right-to-left language (Arabic). macOS does that by
+/// itself only when the whole system uses such a language, not when just Arbor does.
+enum TextDirection {
+    static func isRightToLeft(_ localization: String?) -> Bool {
+        localization.map { Locale.Language(identifier: $0).characterDirection == .rightToLeft } ?? false
+    }
+
+    /// Call before AppKit starts. AppKit reads these two only from saved settings (registered defaults are
+    /// ignored), so they are written or removed at every launch to follow the language in use.
+    static func applyAtLaunch() {
+        let rightToLeft = isRightToLeft(Bundle.main.preferredLocalizations.first)
+        for key in ["AppleTextDirection", "NSForceRightToLeftWritingDirection"] {
+            if rightToLeft { UserDefaults.standard.set(true, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) }
+        }
+    }
+}
+
 /// Every on/off setting, mostly Explorer's Folder Options. The raw value is the UserDefaults key.
 enum FolderOption: String, CaseIterable {
     // General

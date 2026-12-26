@@ -25,6 +25,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         String(localized: "Search"),
     ])
     private let tabView = NSTabView()
+    private var contentHeight: NSLayoutConstraint!
     private let defaultStatus = NSTextField.label("", size: 11, color: .secondaryLabelColor)
     private let revealStatus = NSTextField.label("", size: 11, color: .secondaryLabelColor)
 
@@ -48,6 +49,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     /// Shows the dialog with the current settings (discarding any edits left from last time).
     func present() {
         loadDraft()
+        fitHeight()
         showWindow(nil)
         window?.makeKeyAndOrderFront(nil)
     }
@@ -56,6 +58,28 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         guard index >= 0, index < tabView.numberOfTabViewItems else { return }
         tabControl.select(index: index, notify: false)
         tabView.selectTabViewItem(at: index)
+        fitHeight()
+    }
+
+    /// Makes the dialog as tall as the current page needs, but never taller than the screen: a page that
+    /// doesn't fit scrolls, so OK, Cancel and Apply are always in reach.
+    private func fitHeight() {
+        guard let window, let page = tabView.selectedTabViewItem?.view as? NSScrollView, let document = page.documentView else { return }
+        window.contentView?.layoutSubtreeIfNeeded()
+        let chrome = contentHeight.constant - page.frame.height
+        let titleBar = window.frame.height - window.contentRect(forFrameRect: window.frame).height
+        let screen = (window.screen ?? NSScreen.main)?.visibleFrame
+        contentHeight.constant = Self.contentHeight(page: ceil(document.fittingSize.height), chrome: chrome, available: (screen?.height ?? .infinity) - titleBar)
+        var frame = window.frame
+        frame.size.height = contentHeight.constant + titleBar
+        frame.origin.y = window.frame.maxY - frame.height
+        if let screen { frame.origin.y = max(frame.origin.y, screen.minY) }
+        window.setFrame(frame, display: true)
+    }
+
+    /// `chrome` is everything around the page: the tabs, the buttons and the margins.
+    static func contentHeight(page: CGFloat, chrome: CGFloat, available: CGFloat) -> CGFloat {
+        min(max(page + chrome, 360), available)
     }
 
     private func loadDraft() {
@@ -108,6 +132,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         }
         tabControl.onSelect = { [weak self] index in
             self?.tabView.selectTabViewItem(at: index)
+            self?.fitHeight()
         }
 
         let card = BorderedCardView()
@@ -134,6 +159,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         buttons.translatesAutoresizingMaskIntoConstraints = false
 
         let content = WindowBackgroundView()
+        contentHeight = content.heightAnchor.constraint(equalToConstant: 700)
         content.addSubview(tabControl)
         content.addSubview(card)
         content.addSubview(buttons)
@@ -147,12 +173,13 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             buttons.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -16),
             buttons.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -14),
             content.widthAnchor.constraint(equalToConstant: 512),
-            content.heightAnchor.constraint(equalToConstant: 852),
+            contentHeight,
         ])
         window?.contentView = content
     }
 
-    /// A tab page: rows top to bottom, with "Restore Defaults" at the bottom right.
+    /// A tab page: rows top to bottom, with "Restore Defaults" at the bottom right. It scrolls when the
+    /// screen is too short for it.
     private func page(_ rows: [NSView], restore: Selector, stretchLast: Bool = false) -> NSView {
         let stack = NSStackView(views: rows)
         stack.orientation = .vertical
@@ -161,10 +188,23 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         stack.translatesAutoresizingMaskIntoConstraints = false
         let restoreButton = NSButton(title: String(localized: "Restore Defaults"), target: self, action: restore)
         restoreButton.translatesAutoresizingMaskIntoConstraints = false
-        let view = NSView()
+        let view = FlippedView()
+        view.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(stack)
         view.addSubview(restoreButton)
+        let scroll = NSScrollView()
+        scroll.drawsBackground = false
+        scroll.hasVerticalScroller = true
+        scroll.autohidesScrollers = true
+        scroll.documentView = view
+        let fill = view.heightAnchor.constraint(equalTo: scroll.contentView.heightAnchor)
+        fill.priority = .defaultLow
         var constraints = [
+            view.topAnchor.constraint(equalTo: scroll.contentView.topAnchor),
+            view.leadingAnchor.constraint(equalTo: scroll.contentView.leadingAnchor),
+            view.trailingAnchor.constraint(equalTo: scroll.contentView.trailingAnchor),
+            view.heightAnchor.constraint(greaterThanOrEqualTo: scroll.contentView.heightAnchor),
+            fill,
             stack.topAnchor.constraint(equalTo: view.topAnchor, constant: 12),
             stack.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 14),
             stack.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -14),
@@ -178,7 +218,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         }
         NSLayoutConstraint.activate(constraints)
         for row in rows { row.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true }
-        return view
+        return scroll
     }
 
     /// A titled crisp card with an accent icon on the left, matching Explorer's Folder Options groups.
@@ -462,6 +502,11 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         list.add(check(String(localized: "Expand to open folder"), .expandToOpenFolder), level: 1)
         list.add(check(String(localized: "Show This Mac"), .showThisMac), level: 1)
         list.setContentHuggingPriority(.defaultLow, for: .vertical)
+        // The list scrolls by itself, so the page asks only for a comfortable part of it.
+        list.heightAnchor.constraint(greaterThanOrEqualToConstant: 180).isActive = true
+        let comfortable = list.heightAnchor.constraint(equalToConstant: 380)
+        comfortable.priority = NSLayoutConstraint.Priority(200)
+        comfortable.isActive = true
 
         let advancedLabel = NSTextField.label(String(localized: "Advanced settings:"), size: 12, weight: .semibold, color: .labelColor)
         advancedLabel.setContentCompressionResistancePriority(.required, for: .vertical)

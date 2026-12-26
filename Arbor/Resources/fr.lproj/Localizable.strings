@@ -609,3 +609,29 @@
 "The server doesn't have a share with that name." = "Le serveur n’a aucun partage portant ce nom.";
 "This Mac can't connect to this kind of server." = "Ce Mac ne peut pas se connecter à ce type de serveur.";
 "Arbor isn't allowed to read the Trash." = "Arbor n’est pas autorisé à lire la Corbeille.";
+
+/* Welcome page and drive properties */
+"Welcome to Arbor" = "Bienvenue dans Arbor";
+"Choose how Arbor looks and works, or just press Get started." = "Choisissez l'apparence et le fonctionnement d'Arbor, ou cliquez simplement sur Commencer.";
+"Window buttons" = "Boutons de fenêtre";
+"Mac style, on the left" = "Style Mac, à gauche";
+"Windows style, on the right" = "Style Windows, à droite";
+"Full menu" = "Menu complet";
+"Windows 11 short menu" = "Menu court de Windows 11";
+"Hide (Report)" = "Masquer (Report)";
+"Show (Report.docx)" = "Afficher (Report.docx)";
+"Use Arbor instead of Finder" = "Utiliser Arbor à la place de Finder";
+"“Show in Finder” in other apps then opens Arbor. macOS keeps Finder for the Desktop and the Dock." = "« Show in Finder » dans les autres apps ouvre alors Arbor. macOS garde Finder pour le bureau et le Dock.";
+"Disk access" = "Accès au disque";
+"The App Store version can only see the disks and folders you choose. Choose your startup disk to let Arbor show all your files." = "La version App Store ne voit que les disques et dossiers que vous choisissez. Choisissez votre disque de démarrage pour qu'Arbor affiche tous vos fichiers.";
+"Arbor can now show your files." = "Arbor peut maintenant afficher vos fichiers.";
+"You can change these later in Folder Options." = "Vous pourrez modifier ces choix dans Options des dossiers.";
+"Get started" = "Commencer";
+"Show Welcome Again" = "Afficher à nouveau l'écran de bienvenue";
+"File system" = "Système de fichiers";
+"Used space" = "Espace utilisé";
+"Free space" = "Espace libre";
+"Capacity" = "Capacité";
+"Local Disk" = "Disque local";
+"Removable Disk" = "Disque amovible";
+"Network Drive" = "Lecteur réseau";

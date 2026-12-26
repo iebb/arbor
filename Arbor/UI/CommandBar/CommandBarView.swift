@@ -52,7 +52,8 @@ protocol CommandBarDelegate: AnyObject {
     func commandBarNewMenu() -> NSMenu
     func commandBarSortMenu() -> NSMenu
     func commandBarViewMenu() -> NSMenu
-    func commandBarMoreMenu() -> NSMenu
+    /// `hidden`: the commands without a button at this width, listed first in the menu.
+    func commandBarMoreMenu(including hidden: [CommandBarItem]) -> NSMenu
     func commandBarCut()
     func commandBarCopy()
     func commandBarPaste()
@@ -61,6 +62,56 @@ protocol CommandBarDelegate: AnyObject {
     func commandBarDelete()
     func commandBarTogglePreview()
     func commandBarToggleDetails()
+}
+
+/// The command bar's buttons, in order (⋯ is always there, after View).
+enum CommandBarItem: CaseIterable {
+    case new, cut, copy, paste, rename, share, delete, sort, view, preview, details
+
+    static let editing: [CommandBarItem] = [.cut, .copy, .paste, .rename, .share, .delete]
+    static let layout: [CommandBarItem] = [.sort, .view]
+    static let panes: [CommandBarItem] = [.preview, .details]
+}
+
+/// Which buttons fit in the command bar, and which of them show their name. As in Explorer, names go
+/// first when space runs out, then whole buttons move into the ⋯ menu.
+struct CommandBarPlan: Equatable {
+    var untitled: Set<CommandBarItem> = []
+    var hidden: Set<CommandBarItem> = []
+
+    static let spacing: CGFloat = 2
+    static let separatorWidth: CGFloat = 11
+    /// The margins at both ends and the smallest gap before Preview and Details.
+    static let margins: CGFloat = 10 + 8 + 10
+
+    /// `titled` and `iconOnly` are the button widths with and without the name; `more` is ⋯'s width.
+    static func fitting(_ width: CGFloat, titled: [CommandBarItem: CGFloat], iconOnly: [CommandBarItem: CGFloat], more: CGFloat) -> CommandBarPlan {
+        var plan = CommandBarPlan()
+        func fits() -> Bool { plan.width(titled: titled, iconOnly: iconOnly, more: more) <= width }
+        for group in [CommandBarItem.panes, CommandBarItem.layout, [.new]] {
+            if fits() { return plan }
+            plan.untitled.formUnion(group)
+        }
+        for item in [CommandBarItem.details, .preview, .share, .rename, .sort, .view, .delete, .paste, .copy, .cut] {
+            if fits() { return plan }
+            plan.hidden.insert(item)
+        }
+        return plan
+    }
+
+    func width(titled: [CommandBarItem: CGFloat], iconOnly: [CommandBarItem: CGFloat], more: CGFloat) -> CGFloat {
+        func row(_ widths: [CGFloat]) -> CGFloat { widths.reduce(0, +) + Self.spacing * CGFloat(max(widths.count - 1, 0)) }
+        func widths(_ items: [CommandBarItem]) -> [CGFloat] {
+            items.filter { !hidden.contains($0) }.map { (untitled.contains($0) ? iconOnly[$0] : titled[$0]) ?? 0 }
+        }
+        var left = widths([.new]) + [Self.separatorWidth]
+        for group in [CommandBarItem.editing, CommandBarItem.layout] where !isHidden(group) {
+            left += widths(group) + [Self.separatorWidth]
+        }
+        return row(left + [more]) + row(widths(CommandBarItem.panes)) + Self.margins
+    }
+
+    func isHidden(_ group: [CommandBarItem]) -> Bool { group.allSatisfy(hidden.contains) }
 }
 
 /// Explorer's command bar: New ▾ | Cut Copy Paste Rename Share Delete | Sort ▾ View ▾ ⋯ … Preview.
@@ -80,13 +131,22 @@ final class CommandBarView: NSView {
     private lazy var previewButton = HoverButton(symbol: "sidebar.right", title: String(localized: "Preview"), toolTip: String(localized: "Preview pane (⌥P)"), target: self, action: #selector(previewPressed))
     private lazy var detailsButton = HoverButton(symbol: "info.circle", title: String(localized: "Details"), toolTip: String(localized: "Details pane (⌥⇧P)"), target: self, action: #selector(detailsPressed))
 
+    private lazy var buttons: [CommandBarItem: HoverButton] = [
+        .new: newButton, .cut: cutButton, .copy: copyButton, .paste: pasteButton, .rename: renameButton, .share: shareButton,
+        .delete: deleteButton, .sort: sortButton, .view: viewButton, .preview: previewButton, .details: detailsButton,
+    ]
+    private lazy var editingSeparator = separator()
+    private lazy var layoutSeparator = separator()
+    private var measured: (titled: [CommandBarItem: CGFloat], iconOnly: [CommandBarItem: CGFloat], more: CGFloat)?
+    private(set) var plan = CommandBarPlan()
+
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
         newButton.contentTintColor = .controlAccentColor
         let left = NSStackView(views: [
             newButton, separator(),
-            cutButton, copyButton, pasteButton, renameButton, shareButton, deleteButton, separator(),
-            sortButton, viewButton, separator(),
+            cutButton, copyButton, pasteButton, renameButton, shareButton, deleteButton, editingSeparator,
+            sortButton, viewButton, layoutSeparator,
             moreButton,
         ])
         left.orientation = .horizontal
@@ -100,13 +160,50 @@ final class CommandBarView: NSView {
         right.translatesAutoresizingMaskIntoConstraints = false
         addSubview(left)
         addSubview(right)
+        // `fitButtons` keeps the two apart; a required gap would set a minimum width for the window.
+        let gap = right.leadingAnchor.constraint(greaterThanOrEqualTo: left.trailingAnchor, constant: 8)
+        gap.priority = .defaultLow
         NSLayoutConstraint.activate([
             left.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
             left.centerYAnchor.constraint(equalTo: centerYAnchor),
             right.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
             right.centerYAnchor.constraint(equalTo: centerYAnchor),
-            right.leadingAnchor.constraint(greaterThanOrEqualTo: left.trailingAnchor, constant: 8),
+            gap,
         ])
+    }
+
+    override func setFrameSize(_ newSize: NSSize) {
+        super.setFrameSize(newSize)
+        fitButtons()
+    }
+
+    /// Shows the buttons and names that fit the bar's width; the rest are in the ⋯ menu.
+    private func fitButtons() {
+        guard bounds.width > 0 else { return }
+        let widths = measured ?? measure()
+        measured = widths
+        let new = CommandBarPlan.fitting(bounds.width, titled: widths.titled, iconOnly: widths.iconOnly, more: widths.more)
+        guard new != plan else { return }
+        plan = new
+        for (item, button) in buttons {
+            button.showsTitle = !new.untitled.contains(item)
+            button.isHidden = new.hidden.contains(item)
+        }
+        editingSeparator.isHidden = new.isHidden(CommandBarItem.editing)
+        layoutSeparator.isHidden = new.isHidden(CommandBarItem.layout)
+    }
+
+    private func measure() -> (titled: [CommandBarItem: CGFloat], iconOnly: [CommandBarItem: CGFloat], more: CGFloat) {
+        func width(_ button: HoverButton) -> CGFloat { max(30, ceil(button.intrinsicContentSize.width)) }
+        var titled: [CommandBarItem: CGFloat] = [:]
+        var iconOnly: [CommandBarItem: CGFloat] = [:]
+        for (item, button) in buttons {
+            titled[item] = width(button)
+            button.showsTitle = false
+            iconOnly[item] = width(button)
+            button.showsTitle = true
+        }
+        return (titled, iconOnly, width(moreButton))
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
@@ -144,7 +241,7 @@ final class CommandBarView: NSView {
     @objc private func newPressed(_ sender: HoverButton) { if let menu = delegate?.commandBarNewMenu() { sender.popUp(menu) } }
     @objc private func sortPressed(_ sender: HoverButton) { if let menu = delegate?.commandBarSortMenu() { sender.popUp(menu) } }
     @objc private func viewPressed(_ sender: HoverButton) { if let menu = delegate?.commandBarViewMenu() { sender.popUp(menu) } }
-    @objc private func morePressed(_ sender: HoverButton) { if let menu = delegate?.commandBarMoreMenu() { sender.popUp(menu) } }
+    @objc private func morePressed(_ sender: HoverButton) { if let menu = delegate?.commandBarMoreMenu(including: CommandBarItem.allCases.filter(plan.hidden.contains)) { sender.popUp(menu) } }
     @objc private func cutPressed() { delegate?.commandBarCut() }
     @objc private func copyPressed() { delegate?.commandBarCopy() }
     @objc private func pastePressed() { delegate?.commandBarPaste() }

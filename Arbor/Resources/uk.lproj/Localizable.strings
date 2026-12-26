@@ -609,3 +609,29 @@
 "The server doesn't have a share with that name." = "На сервері немає спільного ресурсу з такою назвою.";
 "This Mac can't connect to this kind of server." = "Цей Mac не може підключатися до серверів такого типу.";
 "Arbor isn't allowed to read the Trash." = "Arbor не має дозволу читати Кошик.";
+
+/* Welcome page and drive properties */
+"Welcome to Arbor" = "Вітаємо в Arbor";
+"Choose how Arbor looks and works, or just press Get started." = "Виберіть вигляд і поведінку Arbor або просто натисніть «Почати».";
+"Window buttons" = "Кнопки вікна";
+"Mac style, on the left" = "У стилі Mac, ліворуч";
+"Windows style, on the right" = "У стилі Windows, праворуч";
+"Full menu" = "Повне меню";
+"Windows 11 short menu" = "Коротке меню Windows 11";
+"Hide (Report)" = "Приховувати (Report)";
+"Show (Report.docx)" = "Показувати (Report.docx)";
+"Use Arbor instead of Finder" = "Використовувати Arbor замість Finder";
+"“Show in Finder” in other apps then opens Arbor. macOS keeps Finder for the Desktop and the Dock." = "«Show in Finder» в інших програмах відкриватиме Arbor. macOS залишає Finder для робочого столу й Dock.";
+"Disk access" = "Доступ до диска";
+"The App Store version can only see the disks and folders you choose. Choose your startup disk to let Arbor show all your files." = "Версія з App Store бачить лише вибрані вами диски й папки. Виберіть стартовий диск, щоб Arbor міг показувати всі файли.";
+"Arbor can now show your files." = "Тепер Arbor може показувати ваші файли.";
+"You can change these later in Folder Options." = "Це можна змінити пізніше в параметрах папок.";
+"Get started" = "Почати";
+"Show Welcome Again" = "Показати вітання знову";
+"File system" = "Файлова система";
+"Used space" = "Зайнято";
+"Free space" = "Вільно";
+"Capacity" = "Ємність";
+"Local Disk" = "Локальний диск";
+"Removable Disk" = "Знімний диск";
+"Network Drive" = "Мережевий диск";

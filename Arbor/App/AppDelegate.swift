@@ -8,6 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private var controllers: [BrowserWindowController] = []
     private var closedTabLocations: [Location] = []
     private var settingsController: SettingsWindowController?
+    private var welcomeController: WelcomeWindowController?
     private var keyMonitor: Any?
     private var scrollMonitor: Any?
     private var mouseMonitor: Any?
@@ -15,6 +16,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private var didFinishLaunching = false
 
     static func main() {
+        TextDirection.applyAtLaunch()
         let app = NSApplication.shared
         app.delegate = instance
         app.setActivationPolicy(.regular)
@@ -82,7 +84,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             return
         }
         #endif
-        if SandboxAccess.needsAccess { SandboxAccess.requestAccess() }
+        // The welcome page explains disk access itself; anyone past it is asked straight away.
+        let showsWelcome = Welcome.isDue
+        if SandboxAccess.needsAccess, !showsWelcome { SandboxAccess.requestAccess() }
         if pendingOpenURLs.isEmpty {
             if let start = startLocationFromArguments() {
                 openWindow(start)
@@ -94,6 +98,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             pendingOpenURLs = []
         }
         NSApp.activate()
+        if showsWelcome { showWelcome(nil) }
     }
 
     /// `Arbor.app/Contents/MacOS/Arbor /some/folder` opens that folder (handy for scripts and testing).
@@ -292,6 +297,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     @objc func showSettings(_ sender: Any?) {
         if settingsController == nil { settingsController = SettingsWindowController() }
         settingsController?.present()
+    }
+
+    /// Shown once to new users, and from Help › Show Welcome Again.
+    @objc func showWelcome(_ sender: Any?) {
+        if welcomeController == nil { welcomeController = WelcomeWindowController() }
+        welcomeController?.present()
     }
 
     @objc func showHelp(_ sender: Any?) {

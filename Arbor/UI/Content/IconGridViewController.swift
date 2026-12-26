@@ -945,7 +945,7 @@ final class GridGroupHeader: NSView, NSCollectionViewElement {
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     func set(title: String, count: Int, collapsed: Bool) {
-        chevron.image = NSImage.symbol(collapsed ? "chevron.right" : "chevron.down", size: 10, weight: .semibold)
+        chevron.image = NSImage.symbol(collapsed ? "chevron.forward" : "chevron.down", size: 10, weight: .semibold)
         label.stringValue = "\(title) (\(count))"
     }
 

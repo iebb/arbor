@@ -55,7 +55,7 @@ All main-window horizontal chrome shares symmetric **`10 pt`** leading/trailing 
 | Surface | Container Height | Control Height | Notes |
 | --- | --- | --- | --- |
 | In-Window Menu Bar (`InWindowMenuBarView`) | `28 pt` | `22 pt` | Optional (`Always show menus`), `3 pt` vertical breathing room |
-| Address Bar (`AddressBarView`) | `42 pt` | `28 pt` | Navigation buttons + `AddressBoxView` + `SearchBoxView` (`22%` width, min `168 pt`) |
+| Address Bar (`AddressBarView`) | `42 pt` | `28 pt` | Navigation buttons + `AddressBoxView` + `SearchBoxView` (`22%` width, `168 pt` or more while there's room, never below `76 pt`) |
 | Command Bar (`CommandBarView`) | `38 pt` | `28 pt` | Left actions, right `Preview` / `Details` toggles, `1 × 20 pt` centered separators |
 | Status Bar (`StatusBarView`) | `26 pt` | `20 pt` | Item/selection summary + spinner on left; compact view toggles on right (never `28 pt`, which clips) |
 

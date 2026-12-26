@@ -610,3 +610,29 @@
 "The server doesn't have a share with that name." = "サーバーにその名前の共有はありません。";
 "This Mac can't connect to this kind of server." = "この Mac はこの種類のサーバーに接続できません。";
 "Arbor isn't allowed to read the Trash." = "Arbor にはゴミ箱を読み取る権限がありません。";
+
+/* Welcome page and drive properties */
+"Welcome to Arbor" = "Arbor へようこそ";
+"Choose how Arbor looks and works, or just press Get started." = "Arbor の見た目と動作を選べます。このまま [はじめる] を押してもかまいません。";
+"Window buttons" = "ウィンドウ ボタン";
+"Mac style, on the left" = "Mac 形式 (左側)";
+"Windows style, on the right" = "Windows 形式 (右側)";
+"Full menu" = "完全なメニュー";
+"Windows 11 short menu" = "Windows 11 の短いメニュー";
+"Hide (Report)" = "表示しない (Report)";
+"Show (Report.docx)" = "表示する (Report.docx)";
+"Use Arbor instead of Finder" = "Finder の代わりに Arbor を使う";
+"“Show in Finder” in other apps then opens Arbor. macOS keeps Finder for the Desktop and the Dock." = "ほかのアプリの「Finder に表示」で Arbor が開くようになります。デスクトップと Dock では macOS は Finder を使い続けます。";
+"Disk access" = "ディスクへのアクセス";
+"The App Store version can only see the disks and folders you choose. Choose your startup disk to let Arbor show all your files." = "App Store 版では、選んだディスクとフォルダーだけを表示できます。起動ディスクを選ぶと、すべてのファイルを表示できます。";
+"Arbor can now show your files." = "Arbor でファイルを表示できるようになりました。";
+"You can change these later in Folder Options." = "これらは後からフォルダー オプションで変更できます。";
+"Get started" = "はじめる";
+"Show Welcome Again" = "ようこそ画面をもう一度表示";
+"File system" = "ファイル システム";
+"Used space" = "使用領域";
+"Free space" = "空き領域";
+"Capacity" = "容量";
+"Local Disk" = "ローカル ディスク";
+"Removable Disk" = "リムーバブル ディスク";
+"Network Drive" = "ネットワーク ドライブ";

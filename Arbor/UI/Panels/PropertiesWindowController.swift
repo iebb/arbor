@@ -61,7 +61,8 @@ final class PropertiesWindowController: NSWindowController, NSWindowDelegate, NS
         panel.delegate = self
         build()
         panel.center()
-        calculateSize()
+        // A drive's used space is known; counting every file on it would take minutes.
+        if volume == nil { calculateSize() }
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
@@ -73,6 +74,13 @@ final class PropertiesWindowController: NSWindowController, NSWindowDelegate, NS
     }
 
     private var single: URL? { urls.count == 1 ? urls[0] : nil }
+
+    /// The drive this window is about, if it's about one. From the cached list, so it never waits on a share.
+    private lazy var volume: VolumeInfo? = {
+        guard let single, single.isVolumeRoot else { return nil }
+        let key = single.lexicalPathKey
+        return VolumeService.mountedVolumes().first { $0.url.lexicalPathKey == key }
+    }()
 
     private func build() {
         guard let window else { return }
@@ -94,15 +102,17 @@ final class PropertiesWindowController: NSWindowController, NSWindowDelegate, NS
         var tabTitles = [String(localized: "General")]
         let generalItem = NSTabViewItem(identifier: "general")
         generalItem.label = String(localized: "General")
-        generalItem.view = buildGeneralTab(items: items, folders: folders, files: files, title: title)
+        generalItem.view = volume.map(buildDriveTab) ?? buildGeneralTab(items: items, folders: folders, files: files, title: title)
         tabView.addTabViewItem(generalItem)
 
         if let single, let item = items.first {
-            tabTitles.append(String(localized: "Details"))
-            let detailsItem = NSTabViewItem(identifier: "details")
-            detailsItem.label = String(localized: "Details")
-            detailsItem.view = buildDetailsTab(url: single, item: item)
-            tabView.addTabViewItem(detailsItem)
+            if volume == nil {
+                tabTitles.append(String(localized: "Details"))
+                let detailsItem = NSTabViewItem(identifier: "details")
+                detailsItem.label = String(localized: "Details")
+                detailsItem.view = buildDetailsTab(url: single, item: item)
+                tabView.addTabViewItem(detailsItem)
+            }
 
             tabTitles.append(String(localized: "Permissions"))
             let permItem = NSTabViewItem(identifier: "permissions")
@@ -160,6 +170,92 @@ final class PropertiesWindowController: NSWindowController, NSWindowDelegate, NS
     }
 
     // MARK: General Tab
+
+    /// Explorer's General page for a drive: type, file system, used and free space, capacity and a chart.
+    private func buildDriveTab(_ volume: VolumeInfo) -> NSView {
+        let icon = NSImageView(image: IconCache.icon(for: volume.url))
+        icon.imageScaling = .scaleProportionallyUpOrDown
+        icon.translatesAutoresizingMaskIntoConstraints = false
+        icon.widthAnchor.constraint(equalToConstant: 42).isActive = true
+        icon.heightAnchor.constraint(equalToConstant: 42).isActive = true
+        let name = NSTextField.label(volume.name, size: 15, weight: .semibold)
+        name.isSelectable = true
+        name.lineBreakMode = .byTruncatingMiddle
+        name.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        let header = NSStackView(views: [icon, name])
+        header.spacing = 14
+
+        func divider() -> NSView {
+            let line = NSBox()
+            line.boxType = .separator
+            return line
+        }
+        func caption(_ text: String) -> NSTextField {
+            let label = NSTextField.label(text + ":", color: .secondaryLabelColor)
+            label.alignment = .right
+            return label
+        }
+        func value(_ text: String) -> NSTextField {
+            let label = NSTextField.label(text)
+            label.isSelectable = true
+            label.lineBreakMode = .byTruncatingMiddle
+            label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+            return label
+        }
+        func grid(_ rows: [[NSView]]) -> NSGridView {
+            let grid = NSGridView(views: rows)
+            grid.column(at: 0).xPlacement = .trailing
+            grid.column(at: 0).width = 130
+            grid.column(at: 1).xPlacement = .fill
+            grid.yPlacement = .center
+            grid.rowSpacing = 6
+            grid.columnSpacing = 10
+            grid.setContentHuggingPriority(.required, for: .vertical)
+            return grid
+        }
+        /// A caption with the colour the chart uses for it.
+        func legend(_ text: String, _ color: NSColor) -> NSView {
+            let row = NSStackView(views: [DriveUsageChart.Swatch(color: color), caption(text)])
+            row.spacing = 6
+            return row
+        }
+
+        let chart = DriveUsageChart(fraction: volume.usedFraction)
+        let chartRow = NSStackView(views: [chart])
+        chartRow.orientation = .vertical
+        chartRow.alignment = .centerX
+
+        let sections: [NSView] = [
+            header, divider(),
+            grid([
+                [caption(String(localized: "Type")), value(volume.typeDescription)],
+                [caption(String(localized: "File system")), value(volume.format ?? "—")],
+            ]), divider(),
+            grid([
+                [legend(String(localized: "Used space"), DriveUsageChart.usedColor(volume.usedFraction)), value(Format.bytesWithExact(volume.usedCapacity))],
+                [legend(String(localized: "Free space"), DriveUsageChart.freeColor), value(Format.bytesWithExact(volume.availableCapacity))],
+                [caption(String(localized: "Capacity")), value(Format.bytesWithExact(volume.totalCapacity))],
+            ]),
+            chartRow,
+        ]
+        let stack = NSStackView(views: sections)
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = 12
+        stack.edgeInsets = NSEdgeInsets(top: 16, left: 18, bottom: 16, right: 18)
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        for section in sections { section.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -36).isActive = true }
+
+        let container = NSView()
+        container.addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            stack.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            stack.topAnchor.constraint(equalTo: container.topAnchor),
+            stack.bottomAnchor.constraint(lessThanOrEqualTo: container.bottomAnchor),
+        ])
+        return container
+    }
 
     private func buildGeneralTab(items: [FileItem], folders: Int, files: Int, title: String) -> NSView {
         let fm = FileManager.default
@@ -783,5 +879,66 @@ final class PropertiesWindowController: NSWindowController, NSWindowDelegate, NS
     func windowWillClose(_ notification: Notification) {
         cancelFlag.cancel()
         PropertiesWindowController.open.removeAll { $0 === self }
+    }
+}
+
+/// The ring on a drive's Properties page: used space in the accent colour (red when nearly full), free
+/// space in grey, and the percentage in the middle, as in Windows 11.
+final class DriveUsageChart: NSView {
+    private let fraction: Double
+
+    static func usedColor(_ fraction: Double) -> NSColor { fraction > 0.9 ? .systemRed : .controlAccentColor }
+    static let freeColor = NSColor.tertiaryLabelColor
+
+    init(fraction: Double) {
+        self.fraction = min(max(fraction, 0), 1)
+        super.init(frame: .zero)
+        translatesAutoresizingMaskIntoConstraints = false
+        widthAnchor.constraint(equalToConstant: 116).isActive = true
+        heightAnchor.constraint(equalToConstant: 116).isActive = true
+        setAccessibilityElement(true)
+        setAccessibilityRole(.image)
+        setAccessibilityLabel(String(localized: "Used space") + ", " + percentage)
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    private var percentage: String { fraction.formatted(.percent.precision(.fractionLength(0))) }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let line: CGFloat = 16
+        let center = NSPoint(x: bounds.midX, y: bounds.midY)
+        let radius = (min(bounds.width, bounds.height) - line) / 2
+        func arc(from start: CGFloat, sweep: CGFloat, _ color: NSColor) {
+            let path = NSBezierPath()
+            path.appendArc(withCenter: center, radius: radius, startAngle: start, endAngle: start - sweep, clockwise: true)
+            path.lineWidth = line
+            color.setStroke()
+            path.stroke()
+        }
+        // Clockwise from the top.
+        let used = 360 * CGFloat(fraction)
+        if used < 360 { arc(from: 90 - used, sweep: 360 - used, Self.freeColor) }
+        if used > 0 { arc(from: 90, sweep: used, Self.usedColor(fraction)) }
+        let text = NSAttributedString(string: percentage, attributes: [.font: NSFont.systemFont(ofSize: 18, weight: .semibold), .foregroundColor: NSColor.labelColor])
+        let size = text.size()
+        text.draw(at: NSPoint(x: center.x - size.width / 2, y: center.y - size.height / 2))
+    }
+
+    /// The small colour square beside a legend entry.
+    final class Swatch: NSView {
+        private let color: NSColor
+        init(color: NSColor) {
+            self.color = color
+            super.init(frame: .zero)
+            translatesAutoresizingMaskIntoConstraints = false
+            widthAnchor.constraint(equalToConstant: 11).isActive = true
+            heightAnchor.constraint(equalToConstant: 11).isActive = true
+        }
+        required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+        override func draw(_ dirtyRect: NSRect) {
+            color.setFill()
+            NSBezierPath(roundedRect: bounds, xRadius: 2, yRadius: 2).fill()
+        }
     }
 }

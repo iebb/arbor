@@ -609,3 +609,29 @@
 "The server doesn't have a share with that name." = "Server tidak memiliki share dengan nama tersebut.";
 "This Mac can't connect to this kind of server." = "Mac ini tidak dapat terhubung ke jenis server ini.";
 "Arbor isn't allowed to read the Trash." = "Arbor tidak diizinkan membaca Tong Sampah.";
+
+/* Welcome page and drive properties */
+"Welcome to Arbor" = "Selamat datang di Arbor";
+"Choose how Arbor looks and works, or just press Get started." = "Pilih tampilan dan cara kerja Arbor, atau cukup tekan Mulai.";
+"Window buttons" = "Tombol jendela";
+"Mac style, on the left" = "Gaya Mac, di kiri";
+"Windows style, on the right" = "Gaya Windows, di kanan";
+"Full menu" = "Menu lengkap";
+"Windows 11 short menu" = "Menu singkat Windows 11";
+"Hide (Report)" = "Sembunyikan (Report)";
+"Show (Report.docx)" = "Tampilkan (Report.docx)";
+"Use Arbor instead of Finder" = "Gunakan Arbor sebagai pengganti Finder";
+"“Show in Finder” in other apps then opens Arbor. macOS keeps Finder for the Desktop and the Dock." = "“Show in Finder” di app lain kemudian membuka Arbor. macOS tetap memakai Finder untuk Desktop dan Dock.";
+"Disk access" = "Akses disk";
+"The App Store version can only see the disks and folders you choose. Choose your startup disk to let Arbor show all your files." = "Versi App Store hanya dapat melihat disk dan folder yang Anda pilih. Pilih disk mulai Anda agar Arbor dapat menampilkan semua file Anda.";
+"Arbor can now show your files." = "Arbor kini dapat menampilkan file Anda.";
+"You can change these later in Folder Options." = "Anda dapat mengubahnya nanti di Opsi Folder.";
+"Get started" = "Mulai";
+"Show Welcome Again" = "Tampilkan Sambutan Lagi";
+"File system" = "Sistem file";
+"Used space" = "Ruang terpakai";
+"Free space" = "Ruang kosong";
+"Capacity" = "Kapasitas";
+"Local Disk" = "Disk Lokal";
+"Removable Disk" = "Disk Lepasan";
+"Network Drive" = "Drive Jaringan";

@@ -231,7 +231,10 @@ final class OpenWithPickerWindowController: NSWindowController, NSWindowDelegate
         let keep = selectedKey.flatMap { key in rows.firstIndex { if case .app(let url) = $0 { return url.pathKey == key }; return false } }
         if let index = keep ?? rows.firstIndex(where: { if case .app = $0 { return true }; return false }) {
             tableView.selectRowIndexes([index], byExtendingSelection: false)
+            // The group heading floats over the top row, so bring the row above into view as well (for the
+            // first app that's its heading).
             tableView.scrollRowToVisible(index)
+            tableView.scrollRowToVisible(index - 1)
         } else {
             tableView.deselectAll(nil)
         }

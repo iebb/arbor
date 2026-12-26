@@ -609,3 +609,29 @@
 "The server doesn't have a share with that name." = "Servern har ingen resurs med det namnet.";
 "This Mac can't connect to this kind of server." = "Den här Macen kan inte ansluta till den här typen av server.";
 "Arbor isn't allowed to read the Trash." = "Arbor får inte läsa papperskorgen.";
+
+/* Welcome page and drive properties */
+"Welcome to Arbor" = "Välkommen till Arbor";
+"Choose how Arbor looks and works, or just press Get started." = "Välj hur Arbor ser ut och fungerar, eller tryck bara på Kom igång.";
+"Window buttons" = "Fönsterknappar";
+"Mac style, on the left" = "Mac-stil, till vänster";
+"Windows style, on the right" = "Windows-stil, till höger";
+"Full menu" = "Fullständig meny";
+"Windows 11 short menu" = "Kort meny som i Windows 11";
+"Hide (Report)" = "Dölj (Report)";
+"Show (Report.docx)" = "Visa (Report.docx)";
+"Use Arbor instead of Finder" = "Använd Arbor i stället för Finder";
+"“Show in Finder” in other apps then opens Arbor. macOS keeps Finder for the Desktop and the Dock." = "”Show in Finder” i andra appar öppnar då Arbor. macOS behåller Finder för skrivbordet och Dock.";
+"Disk access" = "Skivåtkomst";
+"The App Store version can only see the disks and folders you choose. Choose your startup disk to let Arbor show all your files." = "App Store-versionen ser bara de skivor och mappar du väljer. Välj din startskiva så att Arbor kan visa alla dina filer.";
+"Arbor can now show your files." = "Arbor kan nu visa dina filer.";
+"You can change these later in Folder Options." = "Du kan ändra detta senare i Mappalternativ.";
+"Get started" = "Kom igång";
+"Show Welcome Again" = "Visa välkomstsidan igen";
+"File system" = "Filsystem";
+"Used space" = "Använt utrymme";
+"Free space" = "Ledigt utrymme";
+"Capacity" = "Kapacitet";
+"Local Disk" = "Lokal disk";
+"Removable Disk" = "Flyttbar disk";
+"Network Drive" = "Nätverksenhet";

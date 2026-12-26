@@ -108,6 +108,7 @@ Switching from Windows to macOS often means relearning decades of file-managemen
 - **Open from anywhere** — Optional global hotkey (e.g. `⌥⌘E`, like `Win+E`) and *Open at login*.
 - **Folder Options (`⌘,`)** — Explorer's 3-tab dialog (*General*, *View*, *Search*) with OK / Cancel / Apply and Restore Defaults: start location, single-click to open (with hover underline), item check boxes, compact view, hide extensions for known file types, hidden & protected OS files, restore previous windows at launch, Backspace behavior, type-into-search, and more.
 - **Windows-style window buttons (optional)** — Folder Options › View can swap the traffic lights for Windows 11's Minimize, Maximize / Restore Down and Close buttons at the right of the title bar, with the red Close on hover. Off by default.
+- **First-launch welcome** — One page lets you pick Mac or Windows window buttons, the full or short right-click menu, and whether file name extensions show, with **Use Arbor instead of Finder** and **Open Arbor at login** as extras. Help › **Show Welcome Again** brings it back.
 - **Use Arbor instead of Finder** — Folder Options › General › **Make Arbor the Default** sends other apps' **Show in Finder** and reveal commands (from editors, browsers' downloads and so on) to Arbor, and asks macOS to open folders with Arbor too. Recent macOS versions keep Finder for folders opened from the Desktop, the Dock and some apps, and the dialog shows what took effect. **Restore Finder** undoes it. (Not available in the App Store edition.)
 
 ---

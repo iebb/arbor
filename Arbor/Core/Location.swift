@@ -161,7 +161,9 @@ extension URL {
 
     /// The path with `.`/`..` removed, worked out from the string alone (no disk access, unlike
     /// `pathKey`). For hot paths such as command validation on a large selection.
+    /// An entry inside an archive has no path of its own, so its whole address is the key.
     var lexicalPathKey: String {
+        if scheme == ArchiveService.entryScheme { return absoluteString }
         let path = standardized.path
         return path.count > 1 && path.hasSuffix("/") ? String(path.dropLast()) : path
     }

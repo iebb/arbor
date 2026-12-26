@@ -24,9 +24,12 @@ extension BrowserViewController: NSMenuItemValidation {
     /// The item for `url`, from what's already loaded when possible (no disk access), otherwise read
     /// from disk (for example a folder in the navigation tree).
     func knownItem(for url: URL) -> FileItem? {
-        if let item = itemsByPath[url.path] { return item }
+        if let item = itemsByPath[Self.itemKey(url)] { return item }
         return url.scheme == ArchiveService.entryScheme ? nil : FileItem(url: url)
     }
+
+    /// The key of `itemsByPath`. Archive entries all have an empty path, so theirs is the whole address.
+    static func itemKey(_ url: URL) -> String { url.scheme == ArchiveService.entryScheme ? url.absoluteString : url.path }
 
     /// Where Paste puts things: a folder you right-clicked, the tree's folder when it has focus, or the current folder.
     func pasteDestination(_ sender: Any?) -> URL? {

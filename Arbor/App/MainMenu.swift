@@ -222,6 +222,7 @@ enum MainMenu {
     static func helpMenu() -> NSMenu {
         let menu = NSMenu()
         menu.addItem(item(String(localized: "Arbor Keyboard Shortcuts"), #selector(AppDelegate.showHelp(_:)), "?"))
+        menu.addItem(item(String(localized: "Show Welcome Again"), #selector(AppDelegate.showWelcome(_:))))
         return menu
     }
 }

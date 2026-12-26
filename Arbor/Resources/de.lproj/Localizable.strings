@@ -609,3 +609,29 @@
 "The server doesn't have a share with that name." = "Der Server hat keine Freigabe mit diesem Namen.";
 "This Mac can't connect to this kind of server." = "Dieser Mac kann keine Verbindung zu dieser Art von Server herstellen.";
 "Arbor isn't allowed to read the Trash." = "Arbor darf den Papierkorb nicht lesen.";
+
+/* Welcome page and drive properties */
+"Welcome to Arbor" = "Willkommen bei Arbor";
+"Choose how Arbor looks and works, or just press Get started." = "Legen Sie fest, wie Arbor aussieht und funktioniert, oder klicken Sie einfach auf „Los geht’s“.";
+"Window buttons" = "Fensterschaltflächen";
+"Mac style, on the left" = "Mac-Stil, links";
+"Windows style, on the right" = "Windows-Stil, rechts";
+"Full menu" = "Vollständiges Menü";
+"Windows 11 short menu" = "Kurzes Menü wie in Windows 11";
+"Hide (Report)" = "Ausblenden (Report)";
+"Show (Report.docx)" = "Anzeigen (Report.docx)";
+"Use Arbor instead of Finder" = "Arbor statt Finder verwenden";
+"“Show in Finder” in other apps then opens Arbor. macOS keeps Finder for the Desktop and the Dock." = "„Show in Finder“ in anderen Apps öffnet dann Arbor. macOS behält Finder für den Schreibtisch und das Dock.";
+"Disk access" = "Festplattenzugriff";
+"The App Store version can only see the disks and folders you choose. Choose your startup disk to let Arbor show all your files." = "Die App-Store-Version sieht nur die Volumes und Ordner, die Sie auswählen. Wählen Sie Ihr Startvolume, damit Arbor alle Dateien anzeigen kann.";
+"Arbor can now show your files." = "Arbor kann Ihre Dateien jetzt anzeigen.";
+"You can change these later in Folder Options." = "Sie können dies später in den Ordneroptionen ändern.";
+"Get started" = "Los geht’s";
+"Show Welcome Again" = "Willkommensseite erneut anzeigen";
+"File system" = "Dateisystem";
+"Used space" = "Belegter Speicher";
+"Free space" = "Freier Speicher";
+"Capacity" = "Speicherkapazität";
+"Local Disk" = "Lokaler Datenträger";
+"Removable Disk" = "Wechseldatenträger";
+"Network Drive" = "Netzlaufwerk";

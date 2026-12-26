@@ -47,6 +47,9 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         super.init(window: window)
         window.delegate = self
         window.setFrameAutosaveName("ArborBrowserWindow")
+        // The saved size may be from a bigger display, or from a version that let a window outgrow the screen.
+        let fitted = WindowFrame.fitted(window.frame, to: NSScreen.screens.map(\.visibleFrame))
+        if fitted != window.frame { window.setFrame(fitted, display: false) }
         applyWindowButtonsPreference()
     }
 
@@ -63,15 +66,14 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             }
             return
         }
-        let right = BrowserViewController(location: browser.location)
+        // The right pane starts without a navigation pane, so both file lists have room.
+        let right = BrowserViewController(location: browser.location, isSecondary: true)
         secondaryBrowser = right
         let item = NSSplitViewItem(viewController: right)
         item.minimumThickness = 360
         item.canCollapse = true
         secondaryItem = item
         splitController.addSplitViewItem(item)
-        // Hide the right pane's redundant navigation sidebar by default so both file lists have room.
-        right.setNavigationPaneVisible(false)
         if let width = window?.contentView?.bounds.width, width > 720 {
             splitController.splitView.setPosition(width / 2, ofDividerAt: 0)
         }
@@ -126,5 +128,28 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
 
     func windowWillClose(_ notification: Notification) {
         AppDelegate.shared.windowControllerDidClose(self)
+    }
+}
+
+/// Keeps restored windows on the screen.
+enum WindowFrame {
+    /// `frame` made no larger than the screen it's mostly on (the first one if it's on none), and moved
+    /// inside it if it had to shrink or can't be seen at all. A window that fits stays where it was.
+    static func fitted(_ frame: NSRect, to screens: [NSRect]) -> NSRect {
+        func overlap(_ screen: NSRect) -> CGFloat {
+            let shared = screen.intersection(frame)
+            return shared.isNull ? 0 : shared.width * shared.height
+        }
+        guard let main = screens.first else { return frame }
+        let best = screens.max { overlap($0) < overlap($1) } ?? main
+        let isVisible = overlap(best) > 0
+        let screen = isVisible ? best : main
+        guard !isVisible || frame.width > screen.width || frame.height > screen.height else { return frame }
+        var result = frame
+        result.size.width = min(frame.width, screen.width)
+        result.size.height = min(frame.height, screen.height)
+        result.origin.x = min(max(frame.minX, screen.minX), screen.maxX - result.width)
+        result.origin.y = min(max(frame.minY, screen.minY), screen.maxY - result.height)
+        return result
     }
 }

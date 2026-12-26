@@ -9,7 +9,9 @@ final class CaptionButtonsController: NSTitlebarAccessoryViewController {
     override func loadView() {
         let kinds = CaptionButton.Kind.allCases
         let container = NSView(frame: NSRect(x: 0, y: 0, width: Self.buttonWidth * CGFloat(kinds.count), height: 28))
-        for (index, kind) in kinds.enumerated() {
+        // In a right-to-left language Windows mirrors the title bar, so Close is at the outer left edge.
+        let ordered = NSApp.userInterfaceLayoutDirection == .rightToLeft ? kinds.reversed() : kinds
+        for (index, kind) in ordered.enumerated() {
             let button = CaptionButton(kind)
             button.frame = NSRect(x: Self.buttonWidth * CGFloat(index), y: 0, width: Self.buttonWidth, height: container.bounds.height)
             button.autoresizingMask = [.height]
