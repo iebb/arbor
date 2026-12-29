@@ -32,6 +32,10 @@ Checking UI changes: launch the app and drive it with `osascript` (System Events
 reach fields; ⌘, works as `key code 43 using {command down}`; NSAlerts are separate windows; reset any
 `defaults write io.github.iebb.arbor …` you set while testing.
 
+## Linked-folder enumeration
+
+`DirectoryLoader` retries enumeration through the resolved target only when Foundation reports POSIX `ENOTDIR` for a symbolic-link path. Returned children retain the requested path, including in navigation-tree expansion. Other errors still propagate from the main folder loader. `LinkedDirectoryTests` covers linked folders, hidden entries, normal folders, regular-file errors and broken links. Run it with `xcodebuild -project Arbor.xcodeproj -scheme Arbor -destination 'platform=macOS,arch=arm64' -only-testing:ArborTests/LinkedDirectoryTests test CODE_SIGNING_ALLOWED=NO`.
+
 ## Layout
 
 ```

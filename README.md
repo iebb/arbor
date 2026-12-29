@@ -84,6 +84,8 @@ Switching from Windows to macOS often means relearning decades of file-managemen
 - **Navigation pane & Trash** — Home, iCloud Drive, pinned Quick access folders, frequent folders, This Mac › drives › folders, and **Trash** (browse deleted items, **Put Back** to original folder, drag-and-drop to trash, and **Empty Trash…**).
 - **Command bar & status bar** — `New ▾` · Cut · Copy · Paste · Rename · Share · Delete · `Sort ▾` · `View ▾` · `⋯` · Preview · Details, plus live item count, selection count/size, and quick Details / Large Icons toggles.
 
+Folder shortcuts (symbolic links), including OneDrive shortcuts into macOS CloudStorage, can be browsed without replacing the shortcut path in the address bar. This is folder browsing, not sync-status or cloud-management support.
+
 ### Views & Panes
 - **All 8 Explorer layouts** (`⌃⇧1`…`8`, smooth zoom with `⌘+` / `⌘−`) — Extra large, Large, Medium, and Small icons, List, **Details**, Tiles, and **Content**. Every folder remembers its own layout, sort order, and grouping.
 - **Details view & empty-space UX** — Name (with native **Finder Tag color dots**), Date modified, Type, Size (in KB, like Explorer), Tags, Date created, and Folder (in search results). Natural sorting (`file2` before `file10`), folders grouped first, column show/hide, drag-to-reorder, and *Size All Columns to Fit*. Clicking, right-clicking, or marquee-dragging past the last column acts as empty folder space, just like Windows Explorer.
