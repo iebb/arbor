@@ -26,6 +26,8 @@ enum SandboxAccess {
     private static var active: [URL] = []
     /// Saved access that couldn't be used yet, normally because its drive isn't connected.
     private static var waiting: [Data] = []
+    /// Folders macOS keeps closed even though the user allowed one around them twice (see `requestAccess`).
+    private static var unreachable: Set<String> = []
 
     static var grantedLocations: [URL] { active }
 
@@ -90,10 +92,13 @@ enum SandboxAccess {
     /// doing. The startup disk never is, as its top level can be listed without asking and nobody may write
     /// there. A folder that was already chosen itself isn't asked for again. Outside the user's own places
     /// (home, /Users/Shared, other drives), a folder is offered only if macOS would then allow the action:
-    /// an administrator can add to /Applications, but asking for /Library would change nothing.
+    /// an administrator can add to /Applications, but asking for /Library would change nothing. The Trash
+    /// can't be chosen at all: macOS opens the panel at the home folder instead, and allowing that doesn't help.
     static func mayRequest(_ folder: URL, toWrite: Bool = false, granted: [URL] = grantedLocations, home: URL = FileManager.default.realHomeDirectory) -> Bool {
         // The startup disk is also listed in /Volumes, as a link to "/".
         let key = folder.resolvingSymlinksInPath().lexicalPathKey
+        guard !folder.pathComponents.contains(where: { $0 == ".Trash" || $0 == ".Trashes" }),
+              !unreachable.contains(folder.lexicalPathKey) else { return false }
         guard key != "/", !granted.contains(where: { $0.lexicalPathKey == folder.lexicalPathKey }) else { return false }
         if key.hasPrefix("/Volumes/") || isCovered(folder, by: [home, URL(fileURLWithPath: "/Users/Shared")]) { return true }
         var info = stat()
@@ -112,7 +117,9 @@ enum SandboxAccess {
     }
 
     /// Asks for access to `folder` (nil: any folder the user likes) with an open panel that starts there, so
-    /// a single click allows it. Returns the folder that was chosen, which may be a different one.
+    /// a single click allows it. Returns the folder that was chosen, which may be a different one: the user
+    /// can pick another, and macOS opens the panel elsewhere when it protects `folder`. Arbor then says which
+    /// folder it is and saves it only if the user agrees.
     ///
     /// Call this only in answer to something the user did with that folder, never at launch.
     @discardableResult
@@ -129,8 +136,14 @@ enum SandboxAccess {
         } else {
             panel.message = String(localized: "Choose a folder for Arbor to use. Arbor remembers your choice.")
         }
-        guard panel.runModal() == .OK, let url = panel.url,
-              let data = try? url.bookmarkData(options: [.withSecurityScope], includingResourceValuesForKeys: nil, relativeTo: nil),
+        guard panel.runModal() == .OK, let url = panel.url, confirm(url, insteadOf: folder) else { return nil }
+        if active.contains(where: { $0.lexicalPathKey == url.lexicalPathKey }) {
+            // Allowed before, so choosing it again changed nothing: don't offer `folder` over and over.
+            if let folder, isBlocked(folder), isCovered(folder, by: [url]) { unreachable.insert(folder.lexicalPathKey) }
+            NotificationCenter.default.post(name: .arborAccessChanged, object: nil)
+            return url
+        }
+        guard let data = try? url.bookmarkData(options: [.withSecurityScope], includingResourceValuesForKeys: nil, relativeTo: nil),
               url.startAccessingSecurityScopedResource() else { return nil }
         active.append(url)
         var stored = UserDefaults.standard.array(forKey: bookmarksKey) as? [Data] ?? []
@@ -138,6 +151,24 @@ enum SandboxAccess {
         UserDefaults.standard.set(stored, forKey: bookmarksKey)
         NotificationCenter.default.post(name: .arborAccessChanged, object: nil)
         return url
+    }
+
+    /// Whether the user chose another folder than the one Arbor asked for.
+    static func isDifferent(_ chosen: URL, from wanted: URL?) -> Bool {
+        guard let wanted else { return false }
+        return !chosen.refersToSameFile(as: wanted)
+    }
+
+    private static func confirm(_ chosen: URL, insteadOf wanted: URL?) -> Bool {
+        guard let wanted, isDifferent(chosen, from: wanted) else { return true }
+        let name = Location.displayName(of: chosen)
+        let alert = NSAlert()
+        alert.messageText = String(localized: "You chose “\(name)”, not “\(Location.displayName(of: wanted))”.")
+        alert.informativeText = String(localized: "Do you want to let Arbor use “\(name)” and everything inside it?")
+        // No default button: a second Return (the first closed the panel) mustn't allow a wider folder.
+        alert.addButton(withTitle: String(localized: "Grant Access")).keyEquivalent = ""
+        alert.addButton(withTitle: String(localized: "Cancel")).keyEquivalent = "\u{1b}"
+        return alert.runModal() == .alertFirstButtonReturn
     }
 
     /// Whether `folder` is one of `granted` or inside one, from the paths alone.

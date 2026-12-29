@@ -636,3 +636,9 @@
 "Local Disk" = "로컬 디스크";
 "Removable Disk" = "이동식 디스크";
 "Network Drive" = "네트워크 드라이브";
+"Open in Finder" = "Finder에서 열기";
+"macOS keeps the Trash private from App Store apps. You can still delete items in Arbor and undo that. To see, restore or erase deleted items, open the Trash in Finder." = "macOS는 App Store 앱에 휴지통 내용을 공개하지 않습니다. Arbor에서 항목을 삭제하고 실행 취소할 수는 있습니다. 삭제된 항목을 보거나 복원하거나 완전히 지우려면 Finder에서 휴지통을 여세요.";
+"You chose “%@”, not “%@”." = "“%2$@”이(가) 아니라 “%1$@”을(를) 선택했습니다.";
+"Do you want to let Arbor use “%@” and everything inside it?" = "Arbor에서 “%@” 및 그 안의 모든 항목을 사용하도록 허용하시겠습니까?";
+"Arbor isn't allowed to read this folder" = "Arbor에 이 폴더를 읽을 권한이 없습니다";
+"Unknown" = "알 수 없음";

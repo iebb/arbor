@@ -68,6 +68,10 @@ enum ItemToolTip {
         if VolumeService.volume(containing: folder, in: volumes)?.isNetwork == true {
             return lines.joined(separator: "\n")
         }
+        if DirectoryLoader.isUnreadable(folder) {
+            lines.append(String(localized: "Arbor isn't allowed to read this folder"))
+            return lines.joined(separator: "\n")
+        }
         if includeFolderSize, let size = folderSize(folder) {
             lines.append(size.complete ? String(localized: "Size: \(Format.bytes(size.bytes))") : String(localized: "Size: more than \(Format.bytes(size.bytes))"))
         }

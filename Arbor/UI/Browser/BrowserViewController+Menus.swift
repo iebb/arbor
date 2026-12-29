@@ -683,6 +683,7 @@ extension BrowserViewController {
     func subfolderMenu(for location: Location) -> NSMenu {
         let menu = NSMenu()
         var entries: [(String, URL)] = []
+        var isUnreadable = false
         switch location {
         case .thisMac:
             entries = VolumeService.visibleVolumes().map { ($0.name, $0.url) }
@@ -691,11 +692,12 @@ extension BrowserViewController {
             entries = DirectoryLoader.subfoldersNow(of: url, showHidden: Preferences.shared.showHidden,
                                                     hideProtected: Preferences.shared[.hideProtectedSystemFiles])
                 .map { ($0.name, $0.folderURL ?? $0.url) }
+            isUnreadable = entries.isEmpty && DirectoryLoader.isUnreadable(url)
         case .search, .archive:
             break
         }
         if entries.isEmpty {
-            let empty = NSMenuItem(title: String(localized: "No folders"), action: nil, keyEquivalent: "")
+            let empty = NSMenuItem(title: isUnreadable ? String(localized: "Arbor isn't allowed to read this folder") : String(localized: "No folders"), action: nil, keyEquivalent: "")
             empty.isEnabled = false
             menu.addItem(empty)
         }

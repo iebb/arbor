@@ -636,3 +636,9 @@
 "Local Disk" = "Lokale schijf";
 "Removable Disk" = "Verwisselbare schijf";
 "Network Drive" = "Netwerkstation";
+"Open in Finder" = "Open in Finder";
+"macOS keeps the Trash private from App Store apps. You can still delete items in Arbor and undo that. To see, restore or erase deleted items, open the Trash in Finder." = "macOS houdt de prullenmand privé voor apps uit de App Store. U kunt in Arbor nog steeds onderdelen verwijderen en dat ongedaan maken. Open de prullenmand in Finder om verwijderde onderdelen te bekijken, terug te zetten of te wissen.";
+"You chose “%@”, not “%@”." = "U hebt “%1$@” gekozen, niet “%2$@”.";
+"Do you want to let Arbor use “%@” and everything inside it?" = "Wilt u Arbor toestaan “%@” en alles daarin te gebruiken?";
+"Arbor isn't allowed to read this folder" = "Arbor mag deze map niet lezen";
+"Unknown" = "Onbekend";

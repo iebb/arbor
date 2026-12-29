@@ -20,7 +20,7 @@ adding or removing a source file**, or the new file won't compile.
 
 ```bash
 make run        # xcodegen + Debug build + open
-make test       # unit tests (ArborTests, 175 tests in ArborTests/)
+make test       # unit tests (ArborTests, 178 tests in ArborTests/)
 xcodebuild -project Arbor.xcodeproj -scheme "Arbor App Store" -configuration Release build
 build/DerivedData/Build/Products/Debug/Arbor.app/Contents/MacOS/Arbor /some/folder   # open at a folder
 ```
@@ -52,7 +52,8 @@ Arbor/UI/…        AddressBar, CommandBar (+ status bar), NavigationPane (lazy 
                   preview pane), Panels (Properties, Folder Options, welcome page, progress)
 Arbor/Resources/  Assets, ja.lproj/Localizable.strings, ArborAppStore.entitlements
 scripts/          make-icon.swift, sign-and-notarize.sh, appstore-upload.sh
-packaging/        homebrew/arbor.rb (cask template)
+packaging/        homebrew/arbor.rb (cask template), appstore/listing.json (App Store texts in 20 languages; limits:
+                  subtitle 30, keywords 100, promotional text 170 characters; claim only what works in the sandbox)
 ```
 
 ## Design decisions to keep
@@ -109,6 +110,13 @@ packaging/        homebrew/arbor.rb (cask template)
   (`offerAccess(to:)`); anything that writes calls `ensureAccess` first (`run`, `runNow` and `transfer` already do).
   "/", /Applications, /Library and /Volumes can be listed without asking, and so can This Mac, which is why windows
   open there until the home folder is allowed. The sandbox answers `EPERM`; other errors are ordinary permissions.
+  **Never ask for the Trash** (`mayRequest`): macOS opens the panel at the home folder instead, and even with the home
+  folder allowed the Trash stays closed. The Trash view and Empty Trash explain that and offer Open in Finder, which
+  works only by revealing a file inside the Trash (`TrashService.openInFinder`; opening the folder itself fails). When
+  the user picks another folder than the one asked for, `confirm(_:insteadOf:)` names it before anything is saved; Return
+  does nothing there. A folder that can't be listed isn't an empty one (`DirectoryLoader.isUnreadable`): it keeps its
+  arrow in the tree, expanding it opens it, and sizes say Unknown. 7-Zip can't run in the sandbox, so passwords work
+  for ZIP only.
   Allowing a folder posts `.arborAccessChanged`. A bookmark that can't be opened stays saved and is tried again when
   a drive mounts.
 - **Default file manager.** `DefaultFileManager` sets the global `NSFileViewer` default (what other apps'

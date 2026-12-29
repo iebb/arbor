@@ -598,6 +598,10 @@ final class BrowserViewController: NSViewController {
             let wanted = folder.isSameItem(as: home.parentFolder) ? home : folder
             if SandboxAccess.isBlocked(wanted), SandboxAccess.mayRequest(wanted) {
                 offerAccess(to: wanted)
+            } else if Edition.isAppStore, folder.isTrashFolder {
+                contentHost.setMessage(
+                    [String(localized: "Arbor isn't allowed to read the Trash."), TrashService.privateTrashExplanation].joined(separator: "\n\n"),
+                    button: (String(localized: "Open in Finder"), { TrashService.shared.openInFinder() }))
             } else if Edition.isAppStore {
                 contentHost.setMessage(error.localizedDescription)
             } else {

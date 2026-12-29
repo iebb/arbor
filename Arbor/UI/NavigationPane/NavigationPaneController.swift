@@ -17,6 +17,9 @@ final class TreeNode {
     let title: String
     weak var parent: TreeNode?
     var children: [TreeNode]?
+    /// Arbor isn't allowed to list this folder. It keeps its arrow, and expanding it opens the folder,
+    /// which says why and offers access where that helps.
+    var isUnreadable = false
     var isLoading = false
     var pendingCompletions: [() -> Void] = []
 
@@ -29,7 +32,7 @@ final class TreeNode {
 
     var isExpandable: Bool {
         guard kind != .separator && kind != .trash else { return false }
-        return children.map { !$0.isEmpty } ?? true
+        return isUnreadable || (children.map { !$0.isEmpty } ?? true)
     }
 
     var location: Location? {
@@ -216,7 +219,8 @@ final class NavigationPaneController: NSViewController, NSOutlineViewDataSource,
         node.isLoading = true
         loadChildren(of: node) { [weak self] children in
             guard let self else { return }
-            node.children = self.merge(existing: node.children, with: children, parent: node)
+            node.isUnreadable = children == nil
+            node.children = self.merge(existing: node.children, with: children ?? [], parent: node)
             node.isLoading = false
             self.outlineView.reloadItem(node, reloadChildren: true)
             let completions = node.pendingCompletions
@@ -225,7 +229,7 @@ final class NavigationPaneController: NSViewController, NSOutlineViewDataSource,
         }
     }
 
-    private func loadChildren(of node: TreeNode, completion: @escaping ([TreeNode]) -> Void) {
+    private func loadChildren(of node: TreeNode, completion: @escaping ([TreeNode]?) -> Void) {
         switch node.kind {
         case .separator, .trash:
             completion([])
@@ -237,7 +241,7 @@ final class NavigationPaneController: NSViewController, NSOutlineViewDataSource,
             let showHidden = Preferences.shared.showHidden
             Task { @MainActor in
                 let folders = await DirectoryLoader.subfolders(of: url, showHidden: showHidden)
-                completion(folders.map { TreeNode(kind: .folder, url: $0.folderURL ?? $0.url, title: $0.name, parent: node) })
+                completion(folders?.map { TreeNode(kind: .folder, url: $0.folderURL ?? $0.url, title: $0.name, parent: node) })
             }
         }
     }
@@ -258,7 +262,8 @@ final class NavigationPaneController: NSViewController, NSOutlineViewDataSource,
         node.isLoading = true
         loadChildren(of: node) { [weak self] children in
             guard let self else { return }
-            node.children = self.merge(existing: node.children, with: children, parent: node)
+            node.isUnreadable = children == nil
+            node.children = self.merge(existing: node.children, with: children ?? [], parent: node)
             node.isLoading = false
             self.outlineView.reloadItem(node, reloadChildren: true)
             // `ensureChildren` may have been called meanwhile (to reveal a folder inside this one).
@@ -342,7 +347,7 @@ final class NavigationPaneController: NSViewController, NSOutlineViewDataSource,
         guard let next = chain.first else { return select(node) }
         ensureChildren(of: node) { [weak self] in
             guard let self, generation == self.revealGeneration else { return }
-            self.outlineView.expandItem(node)
+            if !node.isUnreadable { self.outlineView.expandItem(node) }
             if let child = node.children?.first(where: { $0.url?.isSameItem(as: next) == true }) {
                 self.expand(child, chain: chain.dropFirst(), generation: generation)
             } else {
@@ -371,8 +376,27 @@ final class NavigationPaneController: NSViewController, NSOutlineViewDataSource,
     func outlineView(_ outlineView: NSOutlineView, numberOfChildrenOfItem item: Any?) -> Int {
         guard let node = item as? TreeNode else { return roots.count }
         if let children = node.children { return children.count }
-        DispatchQueue.main.async { [weak self] in self?.ensureChildren(of: node) {} }
+        DispatchQueue.main.async { [weak self] in
+            self?.ensureChildren(of: node) {
+                // The row was expanded before it was known that its folder can't be listed.
+                guard let self, node.isUnreadable, self.outlineView.isItemExpanded(node) else { return }
+                self.outlineView.collapseItem(node)
+                self.open(node)
+            }
+        }
         return 0
+    }
+
+    func outlineView(_ outlineView: NSOutlineView, shouldExpandItem item: Any) -> Bool {
+        guard let node = item as? TreeNode, node.isUnreadable else { return true }
+        DispatchQueue.main.async { [weak self] in self?.open(node) }
+        return false
+    }
+
+    /// Goes to a node's folder as a click on its row does.
+    private func open(_ node: TreeNode) {
+        let row = outlineView.row(forItem: node)
+        if row >= 0 { outlineView.selectRowIndexes([row], byExtendingSelection: false) }
     }
 
     func outlineView(_ outlineView: NSOutlineView, child index: Int, ofItem item: Any?) -> Any {

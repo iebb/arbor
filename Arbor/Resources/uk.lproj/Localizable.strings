@@ -636,3 +636,9 @@
 "Local Disk" = "Локальний диск";
 "Removable Disk" = "Знімний диск";
 "Network Drive" = "Мережевий диск";
+"Open in Finder" = "Відкрити у Finder";
+"macOS keeps the Trash private from App Store apps. You can still delete items in Arbor and undo that. To see, restore or erase deleted items, open the Trash in Finder." = "macOS не показує вміст Кошика програмам з App Store. В Arbor і далі можна видаляти елементи та скасовувати видалення. Щоб переглянути, відновити або стерти видалені елементи, відкрийте Кошик у Finder.";
+"You chose “%@”, not “%@”." = "Ви вибрали «%1$@», а не «%2$@».";
+"Do you want to let Arbor use “%@” and everything inside it?" = "Дозволити Arbor використовувати «%@» і весь вміст?";
+"Arbor isn't allowed to read this folder" = "Arbor не має дозволу читати цю папку";
+"Unknown" = "Невідомо";

@@ -636,3 +636,9 @@
 "Local Disk" = "Локальный диск";
 "Removable Disk" = "Съёмный диск";
 "Network Drive" = "Сетевой диск";
+"Open in Finder" = "Открыть в Finder";
+"macOS keeps the Trash private from App Store apps. You can still delete items in Arbor and undo that. To see, restore or erase deleted items, open the Trash in Finder." = "macOS не показывает содержимое Корзины приложениям из App Store. В Arbor по-прежнему можно удалять объекты и отменять удаление. Чтобы просмотреть, восстановить или стереть удаленные объекты, откройте Корзину в Finder.";
+"You chose “%@”, not “%@”." = "Вы выбрали «%1$@», а не «%2$@».";
+"Do you want to let Arbor use “%@” and everything inside it?" = "Разрешить Arbor использовать «%@» и все содержимое?";
+"Arbor isn't allowed to read this folder" = "У Arbor нет разрешения на чтение этой папки";
+"Unknown" = "Неизвестно";

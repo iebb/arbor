@@ -358,6 +358,14 @@ final class DetailsPaneController: NSViewController {
         let flag = CancellationFlag()
         sizeCancelFlag = flag
         DispatchQueue.global(qos: .utility).async { [weak self] in
+            if DirectoryLoader.isUnreadable(url) {
+                DispatchQueue.main.async {
+                    guard !flag.isCancelled else { return }
+                    self?.liveSizeLabel?.stringValue = String(localized: "Unknown")
+                    self?.liveContainsLabel?.stringValue = String(localized: "Unknown")
+                }
+                return
+            }
             var bytes: Int64 = 0
             var files = 0
             var folders = 0

@@ -636,3 +636,9 @@
 "Local Disk" = "Ổ đĩa cục bộ";
 "Removable Disk" = "Ổ đĩa di động";
 "Network Drive" = "Ổ đĩa mạng";
+"Open in Finder" = "Mở trong Finder";
+"macOS keeps the Trash private from App Store apps. You can still delete items in Arbor and undo that. To see, restore or erase deleted items, open the Trash in Finder." = "macOS giữ Thùng rác riêng tư với các ứng dụng App Store. Bạn vẫn có thể xóa mục trong Arbor và hoàn tác việc đó. Để xem, khôi phục hoặc xóa vĩnh viễn các mục đã xóa, hãy mở Thùng rác trong Finder.";
+"You chose “%@”, not “%@”." = "Bạn đã chọn “%1$@”, không phải “%2$@”.";
+"Do you want to let Arbor use “%@” and everything inside it?" = "Bạn có muốn cho phép Arbor sử dụng “%@” và mọi thứ bên trong không?";
+"Arbor isn't allowed to read this folder" = "Arbor không được phép đọc thư mục này";
+"Unknown" = "Không rõ";

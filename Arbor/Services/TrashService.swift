@@ -236,6 +236,19 @@ final class TrashService: @unchecked Sendable {
         }
     }
 
+    /// App Store edition: why the Trash can't be shown, and what to do instead. No permission changes it.
+    static var privateTrashExplanation: String {
+        String(localized: "macOS keeps the Trash private from App Store apps. You can still delete items in Arbor and undo that. To see, restore or erase deleted items, open the Trash in Finder.")
+    }
+
+    /// Shows the Trash in Finder. A sandboxed app can't open the folder itself (macOS refuses, or shows the
+    /// home folder), but it can point at a file in it: the one where Finder keeps the Trash's view settings.
+    func openInFinder() {
+        let settings = trashURL.appendingPathComponent(".DS_Store")
+        let target = FileManager.default.fileExists(atPath: settings.path) ? settings : trashURL
+        NSWorkspace.shared.activateFileViewerSelecting([target])
+    }
+
     /// Confirms and permanently deletes all items in the Trash on every drive. The Trash folders are
     /// listed in the background first (a sleeping disk or a Trash of 50,000 items mustn't freeze the app).
     @MainActor
@@ -255,18 +268,19 @@ final class TrashService: @unchecked Sendable {
             DispatchQueue.main.async { [self] in
                 MainActor.assumeIsolated {
                     if items.isEmpty, unreadable {
-                        // App Store edition: ask for the Trash, then carry on emptying it.
-                        if let blocked = folders.first(where: { SandboxAccess.isBlocked($0) && SandboxAccess.mayRequest($0) }) {
-                            if let chosen = SandboxAccess.requestAccess(to: blocked), blocked.isSameItem(as: chosen) || blocked.isWithin(chosen) {
-                                emptyTrash(window: window, confirm: confirm, completion: completion)
-                            } else {
-                                completion?()
-                            }
+                        if Edition.isAppStore {
+                            let alert = NSAlert()
+                            alert.messageText = String(localized: "Arbor isn't allowed to read the Trash.")
+                            alert.informativeText = Self.privateTrashExplanation
+                            alert.addButton(withTitle: String(localized: "Open in Finder"))
+                            alert.addButton(withTitle: String(localized: "Cancel"))
+                            if alert.runModal() == .alertFirstButtonReturn { openInFinder() }
+                            completion?()
                             return
                         }
                         FileOperationService.shared.showAlert(
                             message: String(localized: "Arbor isn't allowed to read the Trash."),
-                            info: Edition.isAppStore ? nil : String(localized: "You don't currently have permission to access this folder.\n\nTo open it, give Arbor access in System Settings › Privacy & Security › Files and Folders (or Full Disk Access)."),
+                            info: String(localized: "You don't currently have permission to access this folder.\n\nTo open it, give Arbor access in System Settings › Privacy & Security › Files and Folders (or Full Disk Access)."),
                             window: window)
                         completion?()
                         return

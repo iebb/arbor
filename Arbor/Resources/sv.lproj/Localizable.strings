@@ -636,3 +636,9 @@
 "Local Disk" = "Lokal disk";
 "Removable Disk" = "Flyttbar disk";
 "Network Drive" = "Nätverksenhet";
+"Open in Finder" = "Öppna i Finder";
+"macOS keeps the Trash private from App Store apps. You can still delete items in Arbor and undo that. To see, restore or erase deleted items, open the Trash in Finder." = "macOS håller papperskorgen privat för appar från App Store. Du kan fortfarande ta bort objekt i Arbor och ångra det. Öppna papperskorgen i Finder om du vill se, återställa eller radera borttagna objekt.";
+"You chose “%@”, not “%@”." = "Du valde ”%1$@”, inte ”%2$@”.";
+"Do you want to let Arbor use “%@” and everything inside it?" = "Vill du låta Arbor använda ”%@” och allt innehåll?";
+"Arbor isn't allowed to read this folder" = "Arbor får inte läsa den här mappen";
+"Unknown" = "Okänt";

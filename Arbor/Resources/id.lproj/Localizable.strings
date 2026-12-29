@@ -636,3 +636,9 @@
 "Local Disk" = "Disk Lokal";
 "Removable Disk" = "Disk Lepasan";
 "Network Drive" = "Drive Jaringan";
+"Open in Finder" = "Buka di Finder";
+"macOS keeps the Trash private from App Store apps. You can still delete items in Arbor and undo that. To see, restore or erase deleted items, open the Trash in Finder." = "macOS menjaga Tong Sampah tetap pribadi dari app App Store. Anda tetap dapat menghapus item di Arbor dan mengurungkannya. Untuk melihat, memulihkan, atau menghapus permanen item yang dihapus, buka Tong Sampah di Finder.";
+"You chose “%@”, not “%@”." = "Anda memilih “%1$@”, bukan “%2$@”.";
+"Do you want to let Arbor use “%@” and everything inside it?" = "Izinkan Arbor menggunakan “%@” dan semua isinya?";
+"Arbor isn't allowed to read this folder" = "Arbor tidak diizinkan membaca folder ini";
+"Unknown" = "Tidak diketahui";

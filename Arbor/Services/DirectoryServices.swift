@@ -35,11 +35,21 @@ enum DirectoryLoader {
     ///
     /// Only folders (and links that might point to folders) get a full `FileItem`; plain files are
     /// dropped after one cheap check, so expanding a folder of 10,000 photos lists 0 photos.
-    static func subfolders(of url: URL, showHidden: Bool) async -> [FileItem] {
+    /// nil when Arbor isn't allowed to list `url`, which isn't the same as having no subfolders.
+    static func subfolders(of url: URL, showHidden: Bool) async -> [FileItem]? {
         let hideProtected = Preferences.shared[.hideProtectedSystemFiles]
         return await Task.detached(priority: .userInitiated) {
-            subfoldersNow(of: url, showHidden: showHidden, hideProtected: hideProtected)
+            let found = subfoldersNow(of: url, showHidden: showHidden, hideProtected: hideProtected)
+            return found.isEmpty && isUnreadable(url) ? nil : found
         }.value
+    }
+
+    /// Whether Arbor isn't allowed to list `folder` (the sandbox, macOS privacy or ordinary permissions).
+    /// Tries it, because `access` doesn't know about macOS privacy. A file or a missing folder isn't unreadable.
+    static func isUnreadable(_ folder: URL) -> Bool {
+        guard let dir = opendir(folder.path) else { return errno == EPERM || errno == EACCES }
+        closedir(dir)
+        return false
     }
 
     /// Synchronous form for callers already off the main thread or needing a quick, bounded list.

@@ -20,7 +20,7 @@ final class FolderAccessTests: XCTestCase {
 
     func testAccessIsRequestedOnlyWhereItHelps() {
         let home = folder("/Users/me")
-        for path in ["/Users/me", "/Users/me/Desktop", "/Users/me/.Trash", "/Users/Shared", "/Volumes/USB", "/Volumes/USB/Photos"] {
+        for path in ["/Users/me", "/Users/me/Desktop", "/Users/Shared", "/Volumes/USB", "/Volumes/USB/Photos"] {
             XCTAssertTrue(SandboxAccess.mayRequest(folder(path), granted: [], home: home), path)
         }
         for path in ["/", "/Library", "/System", "/usr", "/private/var"] {
@@ -31,6 +31,62 @@ final class FolderAccessTests: XCTestCase {
         XCTAssertTrue(SandboxAccess.mayRequest(folder("/usr"), granted: [], home: home), "opened by the user, and readable")
         XCTAssertFalse(SandboxAccess.mayRequest(folder("/private/var/db/sudo"), granted: [], home: home), "closed to users")
         XCTAssertFalse(SandboxAccess.mayRequest(folder("/no such folder"), granted: [], home: home))
+    }
+
+    /// macOS opens the panel at the home folder when asked for the Trash, so asking would only add access
+    /// to the home folder and leave the Trash closed.
+    func testTheTrashIsNeverRequested() {
+        let home = folder("/Users/me")
+        for path in ["/Users/me/.Trash", "/Users/me/.Trash/Old", "/Volumes/USB/.Trashes", "/Volumes/USB/.Trashes/501"] {
+            XCTAssertFalse(SandboxAccess.mayRequest(folder(path), granted: [], home: home), path)
+            XCTAssertFalse(SandboxAccess.mayRequest(folder(path), toWrite: true, granted: [], home: home), path)
+        }
+        XCTAssertFalse(SandboxAccess.mayRequest(FileManager.default.userTrashURL, granted: []))
+        XCTAssertTrue(SandboxAccess.mayRequest(folder("/Users/me/Trash"), granted: [], home: home), "an ordinary folder")
+    }
+
+    func testAnotherFolderThanTheOneAskedForIsNoticed() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("arbor-chosen-\(UUID().uuidString)", isDirectory: true)
+        let wanted = root.appendingPathComponent("Wanted", isDirectory: true), link = root.appendingPathComponent("Link")
+        try FileManager.default.createDirectory(at: wanted, withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: wanted)
+        defer { try? FileManager.default.removeItem(at: root) }
+        XCTAssertFalse(SandboxAccess.isDifferent(wanted, from: wanted))
+        XCTAssertFalse(SandboxAccess.isDifferent(URL(fileURLWithPath: wanted.path + "/"), from: wanted))
+        XCTAssertFalse(SandboxAccess.isDifferent(link.resolvingSymlinksInPath(), from: wanted))
+        XCTAssertTrue(SandboxAccess.isDifferent(root, from: wanted), "the folder around it gives away more than was asked for")
+        XCTAssertFalse(SandboxAccess.isDifferent(root, from: nil), "any folder was asked for")
+    }
+
+    /// A folder Arbor can't list must not pass for an empty one.
+    @MainActor
+    func testAnUnreadableFolderIsNotEmpty() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("arbor-closed-\(UUID().uuidString)", isDirectory: true)
+        let closed = root.appendingPathComponent("Closed", isDirectory: true)
+        try FileManager.default.createDirectory(at: closed.appendingPathComponent("Inside"), withIntermediateDirectories: true)
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: closed.path)
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: closed.path)
+            try? FileManager.default.removeItem(at: root)
+        }
+        XCTAssertTrue(DirectoryLoader.isUnreadable(closed))
+        XCTAssertFalse(DirectoryLoader.isUnreadable(root))
+        XCTAssertFalse(DirectoryLoader.isUnreadable(root.appendingPathComponent("gone")))
+        let inClosed = await DirectoryLoader.subfolders(of: closed, showHidden: false)
+        XCTAssertNil(inClosed)
+        let inRoot = await DirectoryLoader.subfolders(of: root, showHidden: false)
+        XCTAssertEqual(inRoot?.map(\.name), ["Closed"])
+
+        let node = TreeNode(kind: .folder, url: closed, title: "Closed")
+        node.children = []
+        XCTAssertFalse(node.isExpandable)
+        node.isUnreadable = true
+        XCTAssertTrue(node.isExpandable, "it keeps its arrow")
+
+        let item = try XCTUnwrap(FileItem(url: closed))
+        let tip = ItemToolTip.text(for: item, includeFolderSize: true)
+        XCTAssertFalse(tip.contains(String(localized: "Empty folder")), tip)
+        XCTAssertTrue(tip.contains(String(localized: "Arbor isn't allowed to read this folder")), tip)
     }
 
     func testOrdinaryPermissionsDecideForSystemFolders() {

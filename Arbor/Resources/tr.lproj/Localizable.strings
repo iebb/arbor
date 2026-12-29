@@ -636,3 +636,9 @@
 "Local Disk" = "Yerel Disk";
 "Removable Disk" = "Çıkarılabilir Disk";
 "Network Drive" = "Ağ Sürücüsü";
+"Open in Finder" = "Finder'da Aç";
+"macOS keeps the Trash private from App Store apps. You can still delete items in Arbor and undo that. To see, restore or erase deleted items, open the Trash in Finder." = "macOS, Çöp Sepeti'ni App Store uygulamalarına kapalı tutar. Arbor'da öğeleri silmeye ve bunu geri almaya devam edebilirsiniz. Silinen öğeleri görmek, geri yüklemek veya kalıcı olarak silmek için Çöp Sepeti'ni Finder'da açın.";
+"You chose “%@”, not “%@”." = "“%2$@” yerine “%1$@” seçtiniz.";
+"Do you want to let Arbor use “%@” and everything inside it?" = "Arbor'ın “%@” klasörünü ve içindeki her şeyi kullanmasına izin vermek istiyor musunuz?";
+"Arbor isn't allowed to read this folder" = "Arbor'un bu klasörü okuma izni yok";
+"Unknown" = "Bilinmiyor";

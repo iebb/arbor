@@ -637,3 +637,9 @@
 "Local Disk" = "本地磁盘";
 "Removable Disk" = "可移动磁盘";
 "Network Drive" = "网络驱动器";
+"Open in Finder" = "在访达中打开";
+"macOS keeps the Trash private from App Store apps. You can still delete items in Arbor and undo that. To see, restore or erase deleted items, open the Trash in Finder." = "macOS 不允许 App Store 应用查看废纸篓。您仍可在 Arbor 中删除项目并撤销删除。若要查看、还原或彻底删除已删除的项目，请在访达中打开废纸篓。";
+"You chose “%@”, not “%@”." = "您选择的是“%1$@”，而不是“%2$@”。";
+"Do you want to let Arbor use “%@” and everything inside it?" = "要允许 Arbor 使用“%@”及其中的所有内容吗？";
+"Arbor isn't allowed to read this folder" = "Arbor 无权读取此文件夹";
+"Unknown" = "未知";

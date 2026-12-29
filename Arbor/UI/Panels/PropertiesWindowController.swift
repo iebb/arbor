@@ -753,6 +753,13 @@ final class PropertiesWindowController: NSWindowController, NSWindowDelegate, NS
         let urls = self.urls
         let flag = cancelFlag
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            // A total without a folder Arbor can't read would be wrong (0 bytes for that folder alone).
+            if urls.contains(where: { !flag.isCancelled && DirectoryLoader.isUnreadable($0) }) {
+                DispatchQueue.main.async {
+                    for label in [self?.sizeLabel, self?.diskSizeLabel, self?.containsLabel] { label?.stringValue = String(localized: "Unknown") }
+                }
+                return
+            }
             var bytes: Int64 = 0
             var allocated: Int64 = 0
             var fileCount = 0

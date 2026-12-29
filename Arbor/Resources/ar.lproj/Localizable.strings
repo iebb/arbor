@@ -636,3 +636,9 @@
 "Local Disk" = "قرص محلي";
 "Removable Disk" = "قرص قابل للإزالة";
 "Network Drive" = "محرك أقراص الشبكة";
+"Open in Finder" = "فتح في Finder";
+"macOS keeps the Trash private from App Store apps. You can still delete items in Arbor and undo that. To see, restore or erase deleted items, open the Trash in Finder." = "يُبقي macOS سلة المهملات خاصة ولا يتيحها لتطبيقات App Store. لا يزال بإمكانك حذف العناصر في Arbor والتراجع عن ذلك. لعرض العناصر المحذوفة أو استعادتها أو مسحها، افتح سلة المهملات في Finder.";
+"You chose “%@”, not “%@”." = "اخترت “%1$@”، وليس “%2$@”.";
+"Do you want to let Arbor use “%@” and everything inside it?" = "هل تريد السماح لـ Arbor باستخدام “%@” وكل ما بداخله؟";
+"Arbor isn't allowed to read this folder" = "لا يُسمح لـ Arbor بقراءة هذا المجلد";
+"Unknown" = "غير معروف";
