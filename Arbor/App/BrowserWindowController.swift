@@ -114,7 +114,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
 
     /// The "+" button in the tab bar.
     override func newWindowForTab(_ sender: Any?) {
-        AppDelegate.shared.openTab(Preferences.shared.startLocation.location, from: window)
+        AppDelegate.shared.openTab(AppDelegate.startLocation, from: window)
     }
 
     func windowWillReturnUndoManager(_ window: NSWindow) -> UndoManager? {

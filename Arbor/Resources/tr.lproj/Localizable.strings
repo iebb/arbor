@@ -47,8 +47,6 @@
 "Arbor couldn't create “%@”." = "Arbor “%@” öğesini oluşturamadı.";
 "Arbor couldn't extract “%@”." = "Arbor “%@” arşivini ayıklayamadı.";
 "Arbor couldn't read this archive." = "Arbor bu arşivi okuyamadı.";
-"Arbor doesn't have access to this folder yet.\n\nChoose Arbor › Grant Disk Access… and select your startup disk." = "Arbor henüz bu klasöre erişim iznine sahip değil.\n\nArbor › Disk Erişimi Ver… öğesini seçin ve başlangıç diskinizi belirleyin.";
-"Arbor is sandboxed in the App Store version. Choose your startup disk (Macintosh HD) to let Arbor show all your files, or choose a single folder." = "Arbor, App Store sürümünde korumalı alanda çalışır. Arbor'ın tüm dosyalarınızı göstermesi için başlangıç diskinizi (Macintosh HD) veya tek bir klasör seçin.";
 "Arbor searches folders directly, so every folder is treated as a non-indexed location. Results appear as they're found." = "Arbor klasörlerde doğrudan arama yapar, bu nedenle her klasör dizin oluşturulmamış konum olarak işlenir. Sonuçlar bulundukça görünür.";
 "Archive" = "Arşiv";
 "Archive format:" = "Arşiv biçimi:";
@@ -208,7 +206,13 @@
 "Go" = "Git";
 "Go to Folder…" = "Klasöre Git…";
 "Grant Access" = "Erişim Ver";
-"Grant Disk Access…" = "Disk Erişimi Ver…";
+"Grant Access…" = "Erişim Ver…";
+"Grant Folder Access…" = "Klasör Erişimi Ver…";
+"Arbor needs your permission to open “%@”.\n\nArbor sees only the folders you allow. It remembers your choice, which includes everything inside the folder." = "Arbor'ın “%@” klasörünü açmak için izninize ihtiyacı var.\n\nArbor yalnızca izin verdiğiniz klasörleri görür. Seçiminiz hatırlanır ve klasörün içindeki her şeyi kapsar.";
+"Click Grant Access to let Arbor use “%@”. Arbor remembers your choice." = "Arbor'ın “%@” klasörünü kullanabilmesi için “Erişim Ver” düğmesine tıklayın. Arbor seçiminizi hatırlar.";
+"Choose a folder for Arbor to use. Arbor remembers your choice." = "Arbor'ın kullanacağı bir klasör seçin. Arbor seçiminizi hatırlar.";
+"Folder access" = "Klasör erişimi";
+"The App Store version sees only the folders you allow. Arbor asks the first time you open a folder." = "App Store sürümü yalnızca izin verdiğiniz klasörleri görür. Arbor, bir klasörü ilk kez açtığınızda sorar.";
 "Group" = "Grup";
 "Group By" = "Gruplandırma Ölçütü";
 "Group by" = "Gruplandırma ölçütü";
@@ -622,9 +626,6 @@
 "Show (Report.docx)" = "Göster (Report.docx)";
 "Use Arbor instead of Finder" = "Finder yerine Arbor’ı kullan";
 "“Show in Finder” in other apps then opens Arbor. macOS keeps Finder for the Desktop and the Dock." = "Diğer uygulamalardaki “Show in Finder” artık Arbor’ı açar. macOS, masaüstü ve Dock için Finder’ı kullanmaya devam eder.";
-"Disk access" = "Disk erişimi";
-"The App Store version can only see the disks and folders you choose. Choose your startup disk to let Arbor show all your files." = "App Store sürümü yalnızca seçtiğiniz diskleri ve klasörleri görebilir. Arbor’ın tüm dosyalarınızı göstermesi için başlangıç diskinizi seçin.";
-"Arbor can now show your files." = "Arbor artık dosyalarınızı gösterebilir.";
 "You can change these later in Folder Options." = "Bunları daha sonra Klasör Seçenekleri’nde değiştirebilirsiniz.";
 "Get started" = "Başlayın";
 "Show Welcome Again" = "Karşılama Sayfasını Yeniden Göster";

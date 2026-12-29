@@ -157,7 +157,7 @@ Arbor erstellt aus derselben Codebasis zwei Editionen:
 | | Direkter Download (`Arbor`) | Mac App Store (`Arbor Files`) |
 | --- | --- | --- |
 | **Vertrieb** | GitHub Releases (notarisiert), Homebrew | [Mac App Store](https://apps.apple.com/app/arbor-files/id6840088795) (kostenlos) · [Öffentliche TestFlight-Beta](https://testflight.apple.com/join/hhZMEqaN) |
-| **Sandbox** | Nein (nutzt die üblichen macOS-Ordnerberechtigungen / Festplattenvollzugriff) | Ja (Festplattenzugriff wird einmalig über ein sicherheitsbezogenes Lesezeichen gewährt) |
+| **Sandbox** | Nein (nutzt die üblichen macOS-Ordnerberechtigungen / Festplattenvollzugriff) | Ja (fragt beim ersten Öffnen eines Ordners und merkt sich den Zugriff über ein sicherheitsbezogenes Lesezeichen) |
 | **Updates** | Automatische Updates über Sparkle | App Store |
 | **Als Standard-Ordneransicht festlegbar** | Ja | Nein (Einschränkung der Sandbox) |
 

@@ -40,7 +40,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         installKeyMonitor()
         GlobalHotKey.shared.onPress = { [weak self] in
             NSApp.activate()
-            self?.openWindow(Preferences.shared.startLocation.location)
+            self?.openWindow(Self.startLocation)
         }
         GlobalHotKey.shared.apply(Preferences.shared.hotKey)
         NotificationCenter.default.addObserver(forName: .arborPreferencesChanged, object: nil, queue: .main) { [weak self] _ in
@@ -56,7 +56,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         for name in [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification, NSWorkspace.didRenameVolumeNotification] {
             workspace.addObserver(forName: name, object: nil, queue: .main) { _ in
                 if name == NSWorkspace.didMountNotification, SandboxAccess.restoreWaiting() {
-                    NotificationCenter.default.post(name: .arborPreferencesChanged, object: nil)
+                    NotificationCenter.default.post(name: .arborAccessChanged, object: nil)
                 }
                 VolumeService.invalidateCache {
                     NotificationCenter.default.post(name: .arborVolumesChanged, object: nil)
@@ -87,14 +87,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             return
         }
         #endif
-        // The welcome page explains disk access itself; anyone past it is asked straight away.
         let showsWelcome = Welcome.isDue
-        if SandboxAccess.needsAccess, !showsWelcome { SandboxAccess.requestAccess() }
         if pendingOpenURLs.isEmpty {
             if let start = startLocationFromArguments() {
                 openWindow(start)
             } else if !restoreSavedWindows() {
-                openWindow(Preferences.shared.startLocation.location)
+                openWindow(Self.startLocation)
             }
         } else {
             open(pendingOpenURLs)
@@ -103,6 +101,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         NSApp.activate()
         if showsWelcome { showWelcome(nil) }
     }
+
+    static var startLocation: Location { Preferences.shared.startLocation.location(isBlocked: SandboxAccess.isBlocked) }
 
     /// `Arbor.app/Contents/MacOS/Arbor /some/folder` opens that folder (handy for scripts and testing).
     private func startLocationFromArguments() -> Location? {
@@ -113,7 +113,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        if !flag { openWindow(Preferences.shared.startLocation.location) }
+        if !flag { openWindow(Self.startLocation) }
         return true
     }
 
@@ -238,12 +238,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     /// ⌘N: a new window at the same folder, like Explorer's Ctrl+N.
     @objc func newWindow(_ sender: Any?) {
-        openWindow(frontmostBrowser?.location ?? Preferences.shared.startLocation.location)
+        openWindow(frontmostBrowser?.location ?? Self.startLocation)
     }
 
     /// ⌘T: a new tab at the start location.
     @objc func newTab(_ sender: Any?) {
-        openTab(Preferences.shared.startLocation.location, from: NSApp.keyWindow)
+        openTab(Self.startLocation, from: NSApp.keyWindow)
     }
 
     /// ⇧⌘T: reopen the most recently closed tab.
@@ -292,9 +292,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         }
     }
 
-    /// App Store build: Arbor › Grant Disk Access…
-    @objc func grantDiskAccess(_ sender: Any?) {
-        SandboxAccess.requestAccess()
+    /// App Store build: Arbor › Grant Folder Access… Offers the folder on screen if Arbor can't read it yet,
+    /// and shows the folder that was chosen.
+    @objc func grantFolderAccess(_ sender: Any?) {
+        let browser = frontmostBrowser
+        let wanted = browser?.location.folderURL.flatMap { SandboxAccess.isBlocked($0) && SandboxAccess.mayRequest($0) ? $0 : nil }
+        guard let chosen = SandboxAccess.requestAccess(to: wanted) else { return }
+        if let wanted, wanted.isSameItem(as: chosen) || wanted.isWithin(chosen) { return }
+        if let browser { browser.navigate(to: .folder(chosen.normalizedFolder)) } else { openWindow(.folder(chosen.normalizedFolder)) }
     }
 
     @objc func showSettings(_ sender: Any?) {

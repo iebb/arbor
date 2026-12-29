@@ -32,8 +32,6 @@
 "Arbor couldn't connect to “%@”." = "Arbor non è riuscito a connettersi a “%@”.";
 "Arbor couldn't create “%@”." = "Arbor non ha potuto creare “%@”.";
 "Arbor couldn't extract “%@”." = "Arbor non ha potuto estrarre “%@”.";
-"Arbor doesn't have access to this folder yet.\n\nChoose Arbor › Grant Disk Access… and select your startup disk." = "Arbor non ha ancora accesso a questa cartella.\n\nScegli Arbor › Concedi accesso al disco… e seleziona il disco di avvio.";
-"Arbor is sandboxed in the App Store version. Choose your startup disk (Macintosh HD) to let Arbor show all your files, or choose a single folder." = "La versione App Store di Arbor è in sandbox. Seleziona il disco di avvio (Macintosh HD) per mostrare tutti i file oppure scegli una singola cartella.";
 "Arbor searches folders directly, so every folder is treated as a non-indexed location. Results appear as they're found." = "Nei percorsi non indicizzati Arbor cerca direttamente nelle cartelle. I risultati appaiono man mano che vengono trovati.";
 "Ascending" = "Crescente";
 "Attributes" = "Attributi";
@@ -140,7 +138,13 @@
 "Go" = "Vai";
 "Go to Folder…" = "Vai alla cartella…";
 "Grant Access" = "Concedi accesso";
-"Grant Disk Access…" = "Concedi accesso al disco…";
+"Grant Access…" = "Concedi accesso…";
+"Grant Folder Access…" = "Concedi accesso a una cartella…";
+"Arbor needs your permission to open “%@”.\n\nArbor sees only the folders you allow. It remembers your choice, which includes everything inside the folder." = "Arbor ha bisogno del tuo permesso per aprire “%@”.\n\nArbor vede solo le cartelle che autorizzi. La scelta viene ricordata e include tutto il contenuto della cartella.";
+"Click Grant Access to let Arbor use “%@”. Arbor remembers your choice." = "Fai clic su “Concedi accesso” per permettere ad Arbor di usare “%@”. Arbor ricorda la tua scelta.";
+"Choose a folder for Arbor to use. Arbor remembers your choice." = "Scegli una cartella che Arbor può usare. Arbor ricorda la tua scelta.";
+"Folder access" = "Accesso alle cartelle";
+"The App Store version sees only the folders you allow. Arbor asks the first time you open a folder." = "La versione App Store vede solo le cartelle che autorizzi. Arbor chiede il permesso la prima volta che apri una cartella.";
 "Group By" = "Raggruppa per";
 "Group by" = "Raggruppa per";
 "Help" = "Aiuto";
@@ -622,9 +626,6 @@
 "Show (Report.docx)" = "Mostra (Report.docx)";
 "Use Arbor instead of Finder" = "Usa Arbor al posto di Finder";
 "“Show in Finder” in other apps then opens Arbor. macOS keeps Finder for the Desktop and the Dock." = "“Show in Finder” nelle altre app aprirà quindi Arbor. macOS mantiene Finder per la scrivania e il Dock.";
-"Disk access" = "Accesso al disco";
-"The App Store version can only see the disks and folders you choose. Choose your startup disk to let Arbor show all your files." = "La versione App Store vede solo i dischi e le cartelle che scegli. Scegli il disco di avvio per permettere ad Arbor di mostrare tutti i tuoi file.";
-"Arbor can now show your files." = "Ora Arbor può mostrare i tuoi file.";
 "You can change these later in Folder Options." = "Puoi modificare queste scelte in Opzioni cartella.";
 "Get started" = "Inizia";
 "Show Welcome Again" = "Mostra di nuovo il benvenuto";

@@ -307,6 +307,12 @@ extension BrowserViewController: ItemPresenterDelegate {
             return true
         }
         if urls.isEmpty {
+            // App Store edition: the files can only be written once Arbor may use the folder, and a panel
+            // can't run inside the drag. So the drop is refused, Arbor asks, and the next drop works.
+            guard !SandboxAccess.isWriteBlocked(destination) else {
+                DispatchQueue.main.async { _ = SandboxAccess.ensureAccess(toChange: destination) }
+                return false
+            }
             // Entries dragged from an archive view here: this window's Cancel stops their extraction too.
             let cancelSource: (() -> Void)? = info.draggingSource != nil ? ArchiveDragBatch.droppedInArbor() : nil
             return receivePromisedFiles(DragDrop.promises(from: info), into: destination, cancelSource: cancelSource)

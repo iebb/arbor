@@ -319,10 +319,14 @@
 "“%@” can't be moved to the Trash." = "无法将 “%@” 移到废纸篓。";
 "⌥⌘Space" = "⌥⌘空格";
 "Grant Access" = "授予访问权限";
-"Arbor is sandboxed in the App Store version. Choose your startup disk (Macintosh HD) to let Arbor show all your files, or choose a single folder." = "App Store 版本的 Arbor 在沙盒中运行。请选择启动磁盘 (Macintosh HD) 以浏览所有文件，或选择单个文件夹。";
-"Grant Disk Access…" = "授予磁盘访问权限…";
+"Grant Access…" = "授予访问权限…";
+"Grant Folder Access…" = "授予文件夹访问权限…";
+"Arbor needs your permission to open “%@”.\n\nArbor sees only the folders you allow. It remembers your choice, which includes everything inside the folder." = "Arbor 需要您的许可才能打开“%@”。\n\nArbor 只能看到您允许的文件夹。您的选择会被记住，并包含该文件夹内的所有内容。";
+"Click Grant Access to let Arbor use “%@”. Arbor remembers your choice." = "点击“授予访问权限”，让 Arbor 使用“%@”。Arbor 会记住您的选择。";
+"Choose a folder for Arbor to use. Arbor remembers your choice." = "选择一个供 Arbor 使用的文件夹。Arbor 会记住您的选择。";
+"Folder access" = "文件夹访问权限";
+"The App Store version sees only the folders you allow. Arbor asks the first time you open a folder." = "App Store 版本只能看到您允许的文件夹。首次打开某个文件夹时，Arbor 会请求许可。";
 "Check for Updates…" = "检查更新…";
-"Arbor doesn't have access to this folder yet.\n\nChoose Arbor › Grant Disk Access… and select your startup disk." = "Arbor 尚未获得访问此文件夹的权限。\n\n请选择“Arbor › 授予磁盘访问权限…”并选择启动磁盘。";
 "Collapse all groups" = "全部折叠";
 "Collapse group" = "折叠组";
 "Details Pane" = "详细信息窗格";
@@ -623,9 +627,6 @@
 "Show (Report.docx)" = "显示 (Report.docx)";
 "Use Arbor instead of Finder" = "使用 Arbor 代替访达";
 "“Show in Finder” in other apps then opens Arbor. macOS keeps Finder for the Desktop and the Dock." = "其他应用中的“在访达中显示”将打开 Arbor。macOS 在桌面和程序坞中仍使用访达。";
-"Disk access" = "磁盘访问权限";
-"The App Store version can only see the disks and folders you choose. Choose your startup disk to let Arbor show all your files." = "App Store 版本只能看到您选择的磁盘和文件夹。选择启动磁盘后，Arbor 即可显示您的所有文件。";
-"Arbor can now show your files." = "Arbor 现在可以显示您的文件了。";
 "You can change these later in Folder Options." = "以后可以在“文件夹选项”中更改这些设置。";
 "Get started" = "开始使用";
 "Show Welcome Again" = "再次显示欢迎页面";

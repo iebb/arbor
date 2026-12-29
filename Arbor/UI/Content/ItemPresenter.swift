@@ -258,6 +258,7 @@ func selectBaseName(in field: NSTextField, item: FileItem, displayed: String) {
 final class ContentHostViewController: NSViewController {
     private(set) var current: NSViewController?
     private let messageLabel = PassthroughLabel(labelWithString: "")
+    private let messageButton = ClosureButton(title: "") {}
 
     var message: String? { messageLabel.isHidden ? nil : messageLabel.stringValue }
 
@@ -274,10 +275,15 @@ final class ContentHostViewController: NSViewController {
         messageLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         messageLabel.isHidden = true
         root.addSubview(messageLabel)
+        messageButton.translatesAutoresizingMaskIntoConstraints = false
+        messageButton.isHidden = true
+        root.addSubview(messageButton)
         NSLayoutConstraint.activate([
             messageLabel.centerXAnchor.constraint(equalTo: root.centerXAnchor),
             messageLabel.topAnchor.constraint(equalTo: root.topAnchor, constant: 64),
             messageLabel.widthAnchor.constraint(lessThanOrEqualTo: root.widthAnchor, constant: -60),
+            messageButton.centerXAnchor.constraint(equalTo: root.centerXAnchor),
+            messageButton.topAnchor.constraint(equalTo: messageLabel.bottomAnchor, constant: 16),
         ])
         view = root
     }
@@ -299,8 +305,12 @@ final class ContentHostViewController: NSViewController {
         current = controller
     }
 
-    func setMessage(_ text: String?) {
+    /// Shows `text` over the content (nil: nothing), with a button below it when there's something to do.
+    func setMessage(_ text: String?, button: (title: String, action: () -> Void)? = nil) {
         messageLabel.stringValue = text ?? ""
         messageLabel.isHidden = text == nil
+        messageButton.title = button?.title ?? ""
+        messageButton.handler = button?.action
+        messageButton.isHidden = text == nil || button == nil
     }
 }

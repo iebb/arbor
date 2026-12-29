@@ -32,8 +32,6 @@
 "Arbor couldn't connect to “%@”." = "Arbor에서 “%@”에 연결할 수 없습니다.";
 "Arbor couldn't create “%@”." = "Arbor에서 “%@”을(를) 만들 수 없습니다.";
 "Arbor couldn't extract “%@”." = "Arbor에서 “%@”의 압축을 풀 수 없습니다.";
-"Arbor doesn't have access to this folder yet.\n\nChoose Arbor › Grant Disk Access… and select your startup disk." = "Arbor에 아직 이 폴더에 대한 접근 권한이 없습니다.\n\nArbor › 디스크 접근 권한 허용…을 선택하고 시동 디스크를 선택하세요.";
-"Arbor is sandboxed in the App Store version. Choose your startup disk (Macintosh HD) to let Arbor show all your files, or choose a single folder." = "App Store 버전의 Arbor는 샌드박스에서 실행됩니다. 모든 파일을 보려면 시동 디스크(Macintosh HD)를 선택하거나 특정 폴더만 선택하세요.";
 "Arbor searches folders directly, so every folder is treated as a non-indexed location. Results appear as they're found." = "색인되지 않은 위치에서는 폴더를 직접 검색합니다. 결과는 찾는 대로 표시됩니다.";
 "Ascending" = "오름차순";
 "Attributes" = "특성";
@@ -140,7 +138,13 @@
 "Go" = "이동";
 "Go to Folder…" = "폴더로 이동…";
 "Grant Access" = "접근 허용";
-"Grant Disk Access…" = "디스크 접근 권한 허용…";
+"Grant Access…" = "접근 허용…";
+"Grant Folder Access…" = "폴더 접근 허용…";
+"Arbor needs your permission to open “%@”.\n\nArbor sees only the folders you allow. It remembers your choice, which includes everything inside the folder." = "“%@”을(를) 열려면 사용자의 허용이 필요합니다.\n\nArbor는 허용한 폴더만 볼 수 있습니다. 선택은 기억되며 폴더 안의 모든 항목에 적용됩니다.";
+"Click Grant Access to let Arbor use “%@”. Arbor remembers your choice." = "Arbor에서 “%@”을(를) 사용하려면 “접근 허용”을 클릭하세요. 선택은 기억됩니다.";
+"Choose a folder for Arbor to use. Arbor remembers your choice." = "Arbor에서 사용할 폴더를 선택하세요. 선택은 기억됩니다.";
+"Folder access" = "폴더 접근";
+"The App Store version sees only the folders you allow. Arbor asks the first time you open a folder." = "App Store 버전은 허용한 폴더만 볼 수 있습니다. 폴더를 처음 열 때 허용 여부를 묻습니다.";
 "Group By" = "그룹화 기준";
 "Group by" = "그룹화 기준";
 "Help" = "도움말";
@@ -622,9 +626,6 @@
 "Show (Report.docx)" = "표시 (Report.docx)";
 "Use Arbor instead of Finder" = "Finder 대신 Arbor 사용";
 "“Show in Finder” in other apps then opens Arbor. macOS keeps Finder for the Desktop and the Dock." = "다른 앱의 ‘Finder에서 보기’가 Arbor에서 열립니다. macOS는 데스크탑과 Dock에서 Finder를 계속 사용합니다.";
-"Disk access" = "디스크 접근";
-"The App Store version can only see the disks and folders you choose. Choose your startup disk to let Arbor show all your files." = "App Store 버전은 선택한 디스크와 폴더만 볼 수 있습니다. 모든 파일을 표시하려면 시동 디스크를 선택하세요.";
-"Arbor can now show your files." = "이제 Arbor에서 파일을 표시할 수 있습니다.";
 "You can change these later in Folder Options." = "나중에 폴더 옵션에서 변경할 수 있습니다.";
 "Get started" = "시작하기";
 "Show Welcome Again" = "시작 화면 다시 표시";

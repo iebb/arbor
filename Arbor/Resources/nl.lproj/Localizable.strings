@@ -47,8 +47,6 @@
 "Arbor couldn't create “%@”." = "Arbor kan “%@” niet maken.";
 "Arbor couldn't extract “%@”." = "Arbor kan “%@” niet uitpakken.";
 "Arbor couldn't read this archive." = "Arbor kan dit archief niet lezen.";
-"Arbor doesn't have access to this folder yet.\n\nChoose Arbor › Grant Disk Access… and select your startup disk." = "Arbor heeft nog geen toegang tot deze map.\n\nKies Arbor › Schijftoegang verlenen… en selecteer uw opstartschijf.";
-"Arbor is sandboxed in the App Store version. Choose your startup disk (Macintosh HD) to let Arbor show all your files, or choose a single folder." = "De App Store-versie van Arbor draait in een sandbox. Kies uw opstartschijf (Macintosh HD) zodat Arbor al uw bestanden kan weergeven, of kies een afzonderlijke map.";
 "Arbor searches folders directly, so every folder is treated as a non-indexed location. Results appear as they're found." = "Arbor doorzoekt mappen rechtstreeks, waardoor elke map als een niet-geïndexeerde locatie wordt behandeld. Resultaten verschijnen zodra ze worden gevonden.";
 "Archive" = "Archief";
 "Archive format:" = "Archiefindeling:";
@@ -208,7 +206,13 @@
 "Go" = "Ga";
 "Go to Folder…" = "Ga naar map…";
 "Grant Access" = "Toegang verlenen";
-"Grant Disk Access…" = "Schijftoegang verlenen…";
+"Grant Access…" = "Toegang verlenen…";
+"Grant Folder Access…" = "Maptoegang verlenen…";
+"Arbor needs your permission to open “%@”.\n\nArbor sees only the folders you allow. It remembers your choice, which includes everything inside the folder." = "Arbor heeft uw toestemming nodig om “%@” te openen.\n\nArbor ziet alleen de mappen die u toestaat. Uw keuze wordt onthouden en geldt voor alles in de map.";
+"Click Grant Access to let Arbor use “%@”. Arbor remembers your choice." = "Klik op “Toegang verlenen” zodat Arbor “%@” kan gebruiken. Arbor onthoudt uw keuze.";
+"Choose a folder for Arbor to use. Arbor remembers your choice." = "Kies een map die Arbor mag gebruiken. Arbor onthoudt uw keuze.";
+"Folder access" = "Maptoegang";
+"The App Store version sees only the folders you allow. Arbor asks the first time you open a folder." = "De App Store-versie ziet alleen de mappen die u toestaat. Arbor vraagt dit de eerste keer dat u een map opent.";
 "Group" = "Groep";
 "Group By" = "Groeperen op";
 "Group by" = "Groeperen op";
@@ -622,9 +626,6 @@
 "Show (Report.docx)" = "Weergeven (Report.docx)";
 "Use Arbor instead of Finder" = "Arbor gebruiken in plaats van Finder";
 "“Show in Finder” in other apps then opens Arbor. macOS keeps Finder for the Desktop and the Dock." = "‘Show in Finder’ in andere apps opent dan Arbor. macOS houdt Finder voor het bureaublad en het Dock.";
-"Disk access" = "Schijftoegang";
-"The App Store version can only see the disks and folders you choose. Choose your startup disk to let Arbor show all your files." = "De App Store-versie ziet alleen de schijven en mappen die u kiest. Kies uw opstartschijf zodat Arbor al uw bestanden kan weergeven.";
-"Arbor can now show your files." = "Arbor kan uw bestanden nu weergeven.";
 "You can change these later in Folder Options." = "U kunt dit later wijzigen in Mapopties.";
 "Get started" = "Aan de slag";
 "Show Welcome Again" = "Welkomstscherm opnieuw weergeven";

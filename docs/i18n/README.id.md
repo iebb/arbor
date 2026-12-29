@@ -157,7 +157,7 @@ Arbor membangun dua edisi dari basis kode yang sama:
 | | Unduhan Langsung (`Arbor`) | Mac App Store (`Arbor Files`) |
 | --- | --- | --- |
 | **Distribusi** | GitHub Releases (dinotarisasi), Homebrew | [Mac App Store](https://apps.apple.com/app/arbor-files/id6840088795) (gratis) · [Beta Publik TestFlight](https://testflight.apple.com/join/hhZMEqaN) |
-| **Sandbox** | Tidak (menggunakan izin folder macOS standar / Akses Disk Penuh) | Ya (memberikan akses disk sekali melalui bookmark security-scoped) |
+| **Sandbox** | Tidak (menggunakan izin folder macOS standar / Akses Disk Penuh) | Ya (meminta izin saat folder pertama kali dibuka, lalu menyimpannya melalui bookmark security-scoped) |
 | **Pembaruan** | Pembaruan otomatis Sparkle | App Store |
 | **Jadikan penampil folder bawaan** | Ya | Tidak (batasan sandbox) |
 

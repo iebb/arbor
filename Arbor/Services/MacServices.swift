@@ -116,8 +116,8 @@ enum MacServices {
     }
 
     /// System Settings' Services switches. The sandboxed edition can't open the `pbs` domain through
-    /// UserDefaults (it would read its own container), so it reads the preferences file itself, which the
-    /// disk access the user granted covers.
+    /// UserDefaults (it would read its own container), so it reads the preferences file itself, which
+    /// works once the user has allowed the home folder. Until then every service counts as switched on.
     static func servicesStatus() -> [String: Any]? {
         if Edition.isAppStore {
             let file = FileManager.default.realHomeDirectory.appendingPathComponent("Library/Preferences/pbs.plist")

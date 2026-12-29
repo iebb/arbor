@@ -157,7 +157,7 @@ Arbor tạo hai phiên bản từ cùng một mã nguồn:
 | | Tải trực tiếp (`Arbor`) | Mac App Store (`Arbor Files`) |
 | --- | --- | --- |
 | **Phân phối** | GitHub Releases (đã công chứng), Homebrew | [Mac App Store](https://apps.apple.com/app/arbor-files/id6840088795) (miễn phí) · [Bản beta công khai trên TestFlight](https://testflight.apple.com/join/hhZMEqaN) |
-| **Sandbox** | Không (dùng quyền thư mục chuẩn của macOS / Truy cập toàn bộ ổ đĩa) | Có (cấp quyền truy cập ổ đĩa một lần qua dấu trang có phạm vi bảo mật) |
+| **Sandbox** | Không (dùng quyền thư mục chuẩn của macOS / Truy cập toàn bộ ổ đĩa) | Có (hỏi khi bạn mở một thư mục lần đầu và lưu quyền qua dấu trang có phạm vi bảo mật) |
 | **Cập nhật** | Cập nhật tự động qua Sparkle | App Store |
 | **Đặt làm trình xem thư mục mặc định** | Có | Không (giới hạn của sandbox) |
 

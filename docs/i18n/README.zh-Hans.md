@@ -142,7 +142,7 @@ Arbor 从同一套代码构建出两个版本：
 | | 直接下载版（`Arbor`） | Mac App Store 版（`Arbor Files`） |
 | --- | --- | --- |
 | **分发方式** | GitHub Releases（已公证）、Homebrew | [Mac App Store](https://apps.apple.com/app/arbor-files/id6840088795)（免费） · [TestFlight 公开测试版](https://testflight.apple.com/join/hhZMEqaN) |
-| **沙盒** | 否（使用标准的 macOS 文件夹权限 / 完全磁盘访问权限） | 是（通过安全范围书签一次性授予磁盘访问权限） |
+| **沙盒** | 否（使用标准的 macOS 文件夹权限 / 完全磁盘访问权限） | 是（首次打开文件夹时请求许可，并通过安全范围书签保留） |
 | **更新** | Sparkle 自动更新 | App Store |
 | **设为默认文件夹查看器** | 是 | 否（受沙盒限制） |
 

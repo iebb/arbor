@@ -157,7 +157,7 @@ Arbor, aynı kod tabanından iki sürüm oluşturur:
 | | Doğrudan İndirme (`Arbor`) | Mac App Store (`Arbor Files`) |
 | --- | --- | --- |
 | **Dağıtım** | GitHub Releases (noter onaylı), Homebrew | [Mac App Store](https://apps.apple.com/app/arbor-files/id6840088795) (ücretsiz) · [TestFlight Genel Beta](https://testflight.apple.com/join/hhZMEqaN) |
-| **Sanal alan (sandbox)** | Hayır (standart macOS klasör izinlerini / Tam Disk Erişimi'ni kullanır) | Evet (disk erişimini güvenlik kapsamlı yer işaretiyle bir kez verir) |
+| **Sanal alan (sandbox)** | Hayır (standart macOS klasör izinlerini / Tam Disk Erişimi'ni kullanır) | Evet (bir klasörü ilk açtığınızda izin ister ve bunu güvenlik kapsamlı yer işaretiyle saklar) |
 | **Güncellemeler** | Sparkle otomatik güncellemeleri | App Store |
 | **Varsayılan klasör görüntüleyici olarak ayarlama** | Evet | Hayır (sanal alan kısıtlaması) |
 

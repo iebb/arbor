@@ -39,7 +39,7 @@ final class FileOperationService {
         hooks: RunHooks = RunHooks(),
         completion: (([FileChange], Error?) -> Void)? = nil
     ) {
-        guard !ops.isEmpty else {
+        guard !ops.isEmpty, SandboxAccess.ensureAccess(for: ops) else {
             completion?([], nil)
             return
         }
@@ -94,6 +94,7 @@ final class FileOperationService {
     /// With `continueOnError`, a failed step doesn't stop the rest; all failures are reported together.
     @discardableResult
     func runNow(_ ops: [FileOp], actionName: String, window: NSWindow?, continueOnError: Bool = false) -> [FileChange] {
+        guard SandboxAccess.ensureAccess(for: ops) else { return [] }
         let engine = FileOpEngine(fileManager: FileManager.default)
         var changes: [FileChange] = []
         var failed: [(op: FileOp, error: Error)] = []
@@ -251,6 +252,12 @@ final class FileOperationService {
     ) {
         let removeStaging = {
             if let stagingFolder { try? FileManager.default.removeItem(at: stagingFolder) }
+        }
+        // Before planning: conflicts can't be found in a folder Arbor may not read.
+        guard SandboxAccess.ensureAccess(toChange: folder) else {
+            removeStaging()
+            completion?([])
+            return
         }
         let header = Self.transferHeader(sources: sources, to: folder, move: move)
         var planner = TransferPlanner(
@@ -481,6 +488,7 @@ final class FileOperationService {
     /// Applies `ops` in order. If any step fails, the ones already done are reversed so nothing is left
     /// half-renamed (for example hidden under a temporary name), and the error is shown.
     private func applyAllOrNothing(_ ops: [FileOp], actionName: String, window: NSWindow?) -> Bool {
+        guard SandboxAccess.ensureAccess(for: ops) else { return false }
         let engine = FileOpEngine(fileManager: FileManager.default)
         var done: [FileChange] = []
         do {
@@ -517,6 +525,7 @@ final class FileOperationService {
     }
 
     func newFile(from template: NewItemTemplate, in folder: URL, window: NSWindow?) -> URL? {
+        guard SandboxAccess.ensureAccess(toChange: folder) else { return nil }
         do {
             let url = try NewItemTemplates.create(template, in: folder)
             didApply([.created(url)], actionName: template.title)
@@ -527,8 +536,14 @@ final class FileOperationService {
         }
     }
 
-    /// Creates a macOS Finder-compatible alias (shortcut) for `url` in `folder`.
-    func createAlias(for url: URL, in folder: URL, window: NSWindow?) -> URL? {
+    /// Creates macOS Finder-compatible aliases (shortcuts) for `urls` in `folder`. Returns the new aliases.
+    @discardableResult
+    func createAliases(for urls: [URL], in folder: URL, window: NSWindow?) -> [URL] {
+        guard SandboxAccess.ensureAccess(toChange: folder) else { return [] }
+        return urls.compactMap { createAlias(for: $0, in: folder, window: window) }
+    }
+
+    private func createAlias(for url: URL, in folder: URL, window: NSWindow?) -> URL? {
         let base = url.lastPathComponent + " " + String(localized: "alias")
         let name = NameGenerator.uniqueName(base: base, ext: nil) {
             FileManager.default.fileExists(atPath: folder.appendingPathComponent($0).path)
@@ -549,7 +564,7 @@ final class FileOperationService {
 
     /// Compresses `urls` into an archive of the chosen format. Calls back with the new archive URL.
     func compress(_ urls: [URL], format: ArchiveFormat = .zip, into destinationFolder: URL? = nil, window: NSWindow?, completion: @escaping (URL?) -> Void) {
-        guard !urls.isEmpty else { return completion(nil) }
+        guard let first = urls.first, SandboxAccess.ensureAccess(toChange: destinationFolder ?? first.parentFolder) else { return completion(nil) }
         let title = String(localized: "Compressing \(Format.items(urls.count))")
         let cancellation = ArchiveCancellation()
         let progressWindow = ProgressWindowController(title: title, progress: nil, onCancel: cancellation.cancel)
@@ -580,7 +595,7 @@ final class FileOperationService {
 
     /// Compresses `urls` using full 7-Zip–style `ArchiveCompressionOptions`.
     func compress(_ urls: [URL], options: ArchiveCompressionOptions, window: NSWindow?, completion: @escaping (URL?) -> Void) {
-        guard !urls.isEmpty else { return completion(nil) }
+        guard !urls.isEmpty, SandboxAccess.ensureAccess(toChange: options.destinationURL.parentFolder) else { return completion(nil) }
         guard prepareArchiveDestination(options.destinationURL, sources: urls, window: window) else { return completion(nil) }
         let title = String(localized: "Compressing \(Format.items(urls.count))")
         let cancellation = ArchiveCancellation()
@@ -644,6 +659,7 @@ final class FileOperationService {
     func extract(_ archive: URL, to destinationFolder: URL? = nil, createSubfolder: Bool = true, password: String? = nil, window: NSWindow?, completion: @escaping (URL?) -> Void) {
         let title = String(localized: "Extracting “\(archive.lastPathComponent)”")
         let baseDir = destinationFolder ?? archive.parentFolder
+        guard SandboxAccess.ensureAccess(toChange: baseDir) else { return completion(nil) }
         let cancellation = ArchiveCancellation()
         let progressWindow = ProgressWindowController(title: title, progress: nil, onCancel: cancellation.cancel)
         progressWindow.scheduleShow(after: 0.6, over: window)

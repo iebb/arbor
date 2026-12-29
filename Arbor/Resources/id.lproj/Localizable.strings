@@ -47,8 +47,6 @@
 "Arbor couldn't create “%@”." = "Arbor tidak dapat membuat “%@”.";
 "Arbor couldn't extract “%@”." = "Arbor tidak dapat mengekstrak “%@”.";
 "Arbor couldn't read this archive." = "Arbor tidak dapat membaca arsip ini.";
-"Arbor doesn't have access to this folder yet.\n\nChoose Arbor › Grant Disk Access… and select your startup disk." = "Arbor belum memiliki akses ke folder ini.\n\nPilih Arbor › Berikan Akses Disk… lalu pilih disk mulai Anda.";
-"Arbor is sandboxed in the App Store version. Choose your startup disk (Macintosh HD) to let Arbor show all your files, or choose a single folder." = "Arbor berjalan dalam sandbox pada versi App Store. Pilih disk mulai Anda (Macintosh HD) agar Arbor dapat menampilkan semua file Anda, atau pilih satu folder saja.";
 "Arbor searches folders directly, so every folder is treated as a non-indexed location. Results appear as they're found." = "Arbor mencari folder secara langsung, sehingga setiap folder diperlakukan sebagai lokasi yang tidak diindeks. Hasil akan muncul segera setelah ditemukan.";
 "Archive" = "Arsip";
 "Archive format:" = "Format arsip:";
@@ -208,7 +206,13 @@
 "Go" = "Buka";
 "Go to Folder…" = "Buka Folder…";
 "Grant Access" = "Berikan Akses";
-"Grant Disk Access…" = "Berikan Akses Disk…";
+"Grant Access…" = "Berikan Akses…";
+"Grant Folder Access…" = "Berikan Akses Folder…";
+"Arbor needs your permission to open “%@”.\n\nArbor sees only the folders you allow. It remembers your choice, which includes everything inside the folder." = "Arbor memerlukan izin Anda untuk membuka “%@”.\n\nArbor hanya melihat folder yang Anda izinkan. Pilihan Anda diingat dan mencakup semua isi folder.";
+"Click Grant Access to let Arbor use “%@”. Arbor remembers your choice." = "Klik “Berikan Akses” agar Arbor dapat menggunakan “%@”. Arbor mengingat pilihan Anda.";
+"Choose a folder for Arbor to use. Arbor remembers your choice." = "Pilih folder untuk digunakan Arbor. Arbor mengingat pilihan Anda.";
+"Folder access" = "Akses folder";
+"The App Store version sees only the folders you allow. Arbor asks the first time you open a folder." = "Versi App Store hanya melihat folder yang Anda izinkan. Arbor bertanya saat Anda pertama kali membuka folder.";
 "Group" = "Grup";
 "Group By" = "Kelompokkan Menurut";
 "Group by" = "Kelompokkan menurut";
@@ -622,9 +626,6 @@
 "Show (Report.docx)" = "Tampilkan (Report.docx)";
 "Use Arbor instead of Finder" = "Gunakan Arbor sebagai pengganti Finder";
 "“Show in Finder” in other apps then opens Arbor. macOS keeps Finder for the Desktop and the Dock." = "“Show in Finder” di app lain kemudian membuka Arbor. macOS tetap memakai Finder untuk Desktop dan Dock.";
-"Disk access" = "Akses disk";
-"The App Store version can only see the disks and folders you choose. Choose your startup disk to let Arbor show all your files." = "Versi App Store hanya dapat melihat disk dan folder yang Anda pilih. Pilih disk mulai Anda agar Arbor dapat menampilkan semua file Anda.";
-"Arbor can now show your files." = "Arbor kini dapat menampilkan file Anda.";
 "You can change these later in Folder Options." = "Anda dapat mengubahnya nanti di Opsi Folder.";
 "Get started" = "Mulai";
 "Show Welcome Again" = "Tampilkan Sambutan Lagi";

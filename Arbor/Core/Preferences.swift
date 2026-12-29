@@ -9,6 +9,8 @@ extension Notification.Name {
     static let arborVolumesChanged = Notification.Name("ArborVolumesChanged")
     static let arborRecentsChanged = Notification.Name("ArborRecentsChanged")
     static let arborTrashChanged = Notification.Name("ArborTrashChanged")
+    /// App Store edition: Arbor can now read a folder it couldn't before.
+    static let arborAccessChanged = Notification.Name("ArborAccessChanged")
 }
 
 enum StartLocation: String, CaseIterable {
@@ -49,6 +51,13 @@ enum StartLocation: String, CaseIterable {
         case .documents: return user(.documentDirectory)
         case .downloads: return user(.downloadsDirectory)
         }
+    }
+
+    /// Where windows open. While Arbor may not read the home folder yet (App Store edition), the default
+    /// start is This Mac, which needs no access; a folder the user chose is opened as chosen.
+    func location(isBlocked: (URL) -> Bool) -> Location {
+        if self == .home, let folder = location.folderURL, isBlocked(folder) { return .thisMac }
+        return location
     }
 }
 

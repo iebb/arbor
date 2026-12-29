@@ -20,7 +20,7 @@ adding or removing a source file**, or the new file won't compile.
 
 ```bash
 make run        # xcodegen + Debug build + open
-make test       # unit tests (ArborTests, 164 tests in ArborTests/)
+make test       # unit tests (ArborTests, 174 tests in ArborTests/)
 xcodebuild -project Arbor.xcodeproj -scheme "Arbor App Store" -configuration Release build
 build/DerivedData/Build/Products/Debug/Arbor.app/Contents/MacOS/Arbor /some/folder   # open at a folder
 ```
@@ -102,7 +102,15 @@ packaging/        homebrew/arbor.rb (cask template)
     Undo) use `continueOnError` so one bad item doesn't lose the rest.
 - **Free space:** macOS reports 0 "important usage" space on FAT32 and exFAT, so read it through `VolumeInfo.available`.
 - **Search never downloads cloud files:** contents are skipped for files with the dataless flag (`SearchService.isOnlyInCloud`).
-- **Saved disk access** (`SandboxAccess`): a bookmark that can't be opened stays saved and is tried again when a drive mounts.
+- **Folder access in the store edition** (`SandboxAccess`): ask only when the user opens a folder or changes something
+  in it, for that folder only, and keep requests to a minimum. Never ask at launch, and never for the startup disk or a
+  system folder such as /Applications (`mayRequest`: only the home folder, /Users/Shared and other drives): App Review
+  rejected 1.0.0 for that (guideline 2.4.5(v)). A folder that can't be read shows a message with a Grant Access… button
+  (`offerAccess(to:)`); anything that writes calls `ensureAccess` first (`run`, `runNow` and `transfer` already do).
+  "/", /Applications, /Library and /Volumes can be listed without asking, and so can This Mac, which is why windows
+  open there until the home folder is allowed. The sandbox answers `EPERM`; other errors are ordinary permissions.
+  Allowing a folder posts `.arborAccessChanged`. A bookmark that can't be opened stays saved and is tried again when
+  a drive mounts.
 - **Default file manager.** `DefaultFileManager` sets the global `NSFileViewer` default (what other apps'
   "Show in Finder" opens) and asks Launch Services to open `public.folder` with Arbor. Recent macOS refuses
   the folder part with `paramErr` (-50), so treat that as expected, not as an error.
@@ -171,8 +179,8 @@ packaging/        homebrew/arbor.rb (cask template)
 - **Archive entries have no path:** `url.path` is empty for every one, so look them up by `itemKey` or
   `lexicalPathKey` (the whole address), never by `path` or `pathKey`. Their icons come from their type.
 - **Welcome page** (`WelcomeWindowController`): shown once, only to new users (`Welcome.shouldShow` looks for a
-  saved window, window list or disk access). Its looks apply at once; the check boxes wait for Get started. In
-  the store edition it replaces the bare disk-access panel at first launch.
+  saved window, window list or folder access). Its looks apply at once; the check boxes wait for Get started. In
+  the store edition it only says that Arbor asks when a folder is first opened.
 - **Right-to-left:** AppKit doesn't mirror an app that only runs in Arabic, so `TextDirection.applyAtLaunch`
   writes or removes `AppleTextDirection` and `NSForceRightToLeftWritingDirection` before AppKit starts. Views laid
   out by hand must check `isRightToLeft`, text needs `leadingAlignment` (not `.left` or `.natural`), and nothing may assume the
@@ -238,7 +246,7 @@ packaging/        homebrew/arbor.rb (cask template)
 | | `Arbor` target → `Arbor.app` | `Arbor App Store` target → `ArborAppStore.app` |
 | --- | --- | --- |
 | Distribution | GitHub releases, notarized | Mac App Store |
-| Sandbox | no | yes; asks once for a disk, kept as a security-scoped bookmark (`SandboxAccess`) |
+| Sandbox | no | yes; asks for a folder when it is first opened, kept as a security-scoped bookmark (`SandboxAccess`) |
 | Updates | Sparkle (only if built with `SPARKLE_PUBLIC_KEY`) | App Store; Sparkle not linked |
 | Compile flag | — | `APPSTORE` (`Edition.isAppStore`) |
 

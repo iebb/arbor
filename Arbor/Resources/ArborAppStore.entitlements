@@ -2,8 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- The Mac App Store requires the sandbox. Arbor asks once for access to the disk the user picks
-	     (usually the whole startup disk) and keeps it with a security-scoped bookmark. -->
+	<!-- The Mac App Store requires the sandbox. Arbor asks for a folder when the user opens it
+	     and keeps that access with a security-scoped bookmark. -->
 	<key>com.apple.security.app-sandbox</key>
 	<true/>
 	<key>com.apple.security.files.user-selected.read-write</key>

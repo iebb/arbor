@@ -157,7 +157,7 @@ Arbor genera dos ediciones a partir del mismo código fuente:
 | | Descarga directa (`Arbor`) | Mac App Store (`Arbor Files`) |
 | --- | --- | --- |
 | **Distribución** | GitHub Releases (notarizada), Homebrew | [Mac App Store](https://apps.apple.com/app/arbor-files/id6840088795) (gratis) · [Beta pública de TestFlight](https://testflight.apple.com/join/hhZMEqaN) |
-| **Sandbox** | No (usa los permisos de carpeta estándar de macOS / Acceso total al disco) | Sí (concede acceso al disco una sola vez mediante un marcador con ámbito de seguridad) |
+| **Sandbox** | No (usa los permisos de carpeta estándar de macOS / Acceso total al disco) | Sí (pide permiso la primera vez que abres una carpeta y lo guarda en un marcador con ámbito de seguridad) |
 | **Actualizaciones** | Actualizaciones automáticas con Sparkle | App Store |
 | **Visor de carpetas predeterminado** | Sí | No (restricción del sandbox) |
 

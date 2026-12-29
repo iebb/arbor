@@ -319,10 +319,14 @@
 "“%@” can't be moved to the Trash." = "“%@” をゴミ箱に移動できません。";
 "⌥⌘Space" = "⌥⌘スペース";
 "Grant Access" = "アクセスを許可";
-"Arbor is sandboxed in the App Store version. Choose your startup disk (Macintosh HD) to let Arbor show all your files, or choose a single folder." = "App Store 版の Arbor はサンドボックス内で動作します。起動ディスク (Macintosh HD) を選ぶとすべてのファイルを表示できます。特定のフォルダーだけを選ぶこともできます。";
-"Grant Disk Access…" = "ディスクへのアクセスを許可…";
+"Grant Access…" = "アクセスを許可…";
+"Grant Folder Access…" = "フォルダーへのアクセスを許可…";
+"Arbor needs your permission to open “%@”.\n\nArbor sees only the folders you allow. It remembers your choice, which includes everything inside the folder." = "“%@” を開くには許可が必要です。\n\nArbor が表示できるのは、許可したフォルダーだけです。選択は記憶され、そのフォルダー内のすべての項目に適用されます。";
+"Click Grant Access to let Arbor use “%@”. Arbor remembers your choice." = "[アクセスを許可] をクリックすると、Arbor で “%@” を使用できます。選択は記憶されます。";
+"Choose a folder for Arbor to use. Arbor remembers your choice." = "Arbor で使用するフォルダーを選んでください。選択は記憶されます。";
+"Folder access" = "フォルダーへのアクセス";
+"The App Store version sees only the folders you allow. Arbor asks the first time you open a folder." = "App Store 版で表示できるのは、許可したフォルダーだけです。フォルダーを初めて開くときに許可を求めます。";
 "Check for Updates…" = "アップデートを確認…";
-"Arbor doesn't have access to this folder yet.\n\nChoose Arbor › Grant Disk Access… and select your startup disk." = "Arbor はまだこのフォルダーにアクセスできません。\n\nArbor › ディスクへのアクセスを許可… を選択し、起動ディスクを選んでください。";
 "Collapse all groups" = "すべてのグループを折りたたむ";
 "Collapse group" = "グループを折りたたむ";
 "Details Pane" = "詳細ウィンドウ";
@@ -623,9 +627,6 @@
 "Show (Report.docx)" = "表示する (Report.docx)";
 "Use Arbor instead of Finder" = "Finder の代わりに Arbor を使う";
 "“Show in Finder” in other apps then opens Arbor. macOS keeps Finder for the Desktop and the Dock." = "ほかのアプリの「Finder に表示」で Arbor が開くようになります。デスクトップと Dock では macOS は Finder を使い続けます。";
-"Disk access" = "ディスクへのアクセス";
-"The App Store version can only see the disks and folders you choose. Choose your startup disk to let Arbor show all your files." = "App Store 版では、選んだディスクとフォルダーだけを表示できます。起動ディスクを選ぶと、すべてのファイルを表示できます。";
-"Arbor can now show your files." = "Arbor でファイルを表示できるようになりました。";
 "You can change these later in Folder Options." = "これらは後からフォルダー オプションで変更できます。";
 "Get started" = "はじめる";
 "Show Welcome Again" = "ようこそ画面をもう一度表示";

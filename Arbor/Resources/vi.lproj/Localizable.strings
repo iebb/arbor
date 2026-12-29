@@ -47,8 +47,6 @@
 "Arbor couldn't create “%@”." = "Arbor không thể tạo “%@”.";
 "Arbor couldn't extract “%@”." = "Arbor không thể giải nén “%@”.";
 "Arbor couldn't read this archive." = "Arbor không thể đọc tệp lưu trữ này.";
-"Arbor doesn't have access to this folder yet.\n\nChoose Arbor › Grant Disk Access… and select your startup disk." = "Arbor chưa có quyền truy cập vào thư mục này.\n\nHãy chọn Arbor › Cấp quyền truy cập ổ đĩa… và chọn ổ đĩa khởi động của bạn.";
-"Arbor is sandboxed in the App Store version. Choose your startup disk (Macintosh HD) to let Arbor show all your files, or choose a single folder." = "Phiên bản App Store của Arbor chạy trong hộp cát. Hãy chọn ổ đĩa khởi động (Macintosh HD) để Arbor hiển thị tất cả tệp của bạn, hoặc chọn một thư mục duy nhất.";
 "Arbor searches folders directly, so every folder is treated as a non-indexed location. Results appear as they're found." = "Arbor tìm kiếm trực tiếp trong thư mục nên mọi thư mục đều được xem như vị trí không lập chỉ mục. Kết quả sẽ xuất hiện ngay khi tìm thấy.";
 "Archive" = "Tệp lưu trữ";
 "Archive format:" = "Định dạng lưu trữ:";
@@ -208,7 +206,13 @@
 "Go" = "Đi";
 "Go to Folder…" = "Đi tới thư mục…";
 "Grant Access" = "Cấp quyền truy cập";
-"Grant Disk Access…" = "Cấp quyền truy cập ổ đĩa…";
+"Grant Access…" = "Cấp quyền truy cập…";
+"Grant Folder Access…" = "Cấp quyền truy cập thư mục…";
+"Arbor needs your permission to open “%@”.\n\nArbor sees only the folders you allow. It remembers your choice, which includes everything inside the folder." = "Arbor cần bạn cho phép để mở “%@”.\n\nArbor chỉ thấy các thư mục bạn cho phép. Lựa chọn của bạn được ghi nhớ và áp dụng cho mọi thứ bên trong thư mục.";
+"Click Grant Access to let Arbor use “%@”. Arbor remembers your choice." = "Nhấp vào “Cấp quyền truy cập” để Arbor sử dụng “%@”. Arbor ghi nhớ lựa chọn của bạn.";
+"Choose a folder for Arbor to use. Arbor remembers your choice." = "Chọn một thư mục để Arbor sử dụng. Arbor ghi nhớ lựa chọn của bạn.";
+"Folder access" = "Quyền truy cập thư mục";
+"The App Store version sees only the folders you allow. Arbor asks the first time you open a folder." = "Phiên bản App Store chỉ thấy các thư mục bạn cho phép. Arbor sẽ hỏi khi bạn mở một thư mục lần đầu.";
 "Group" = "Nhóm";
 "Group By" = "Nhóm theo";
 "Group by" = "Nhóm theo";
@@ -622,9 +626,6 @@
 "Show (Report.docx)" = "Hiện (Report.docx)";
 "Use Arbor instead of Finder" = "Dùng Arbor thay cho Finder";
 "“Show in Finder” in other apps then opens Arbor. macOS keeps Finder for the Desktop and the Dock." = "“Show in Finder” trong các ứng dụng khác khi đó sẽ mở Arbor. macOS vẫn dùng Finder cho màn hình nền và Dock.";
-"Disk access" = "Quyền truy cập ổ đĩa";
-"The App Store version can only see the disks and folders you choose. Choose your startup disk to let Arbor show all your files." = "Phiên bản App Store chỉ thấy các ổ đĩa và thư mục bạn chọn. Hãy chọn ổ đĩa khởi động để Arbor hiển thị tất cả tệp của bạn.";
-"Arbor can now show your files." = "Arbor hiện có thể hiển thị tệp của bạn.";
 "You can change these later in Folder Options." = "Bạn có thể thay đổi sau trong Tùy chọn thư mục.";
 "Get started" = "Bắt đầu";
 "Show Welcome Again" = "Hiện lại trang chào mừng";

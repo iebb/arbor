@@ -138,6 +138,12 @@ final class NavigationPaneController: NSViewController, NSOutlineViewDataSource,
                 self.refreshAllLoaded()
             }
         })
+        // Folders that couldn't be read when they were first listed look empty until they're read again.
+        observers.append(center.addObserver(forName: .arborAccessChanged, object: nil, queue: .main) { [weak self] _ in
+            guard let self else { return }
+            self.refreshAllLoaded()
+            if let shown = self.lastRevealed { self.reveal(shown) }
+        })
         observers.append(center.addObserver(forName: .arborRecentsChanged, object: nil, queue: .main) { [weak self] _ in
             guard let self, self.currentRootsSignature != self.rootsSignature else { return }
             self.buildRoots()
@@ -255,6 +261,10 @@ final class NavigationPaneController: NSViewController, NSOutlineViewDataSource,
             node.children = self.merge(existing: node.children, with: children, parent: node)
             node.isLoading = false
             self.outlineView.reloadItem(node, reloadChildren: true)
+            // `ensureChildren` may have been called meanwhile (to reveal a folder inside this one).
+            let completions = node.pendingCompletions
+            node.pendingCompletions = []
+            completions.forEach { $0() }
         }
     }
 

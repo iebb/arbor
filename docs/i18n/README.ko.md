@@ -157,7 +157,7 @@ Arbor는 같은 코드베이스에서 두 가지 에디션을 빌드합니다.
 | | 직접 다운로드(`Arbor`) | Mac App Store(`Arbor Files`) |
 | --- | --- | --- |
 | **배포** | GitHub Releases(공증됨), Homebrew | [Mac App Store](https://apps.apple.com/app/arbor-files/id6840088795) (무료) · [TestFlight 공개 베타](https://testflight.apple.com/join/hhZMEqaN) |
-| **샌드박스** | 아니요(macOS 표준 폴더 권한 / 전체 디스크 접근 권한 사용) | 예(보안 범위 북마크로 디스크 접근 권한을 한 번만 허용) |
+| **샌드박스** | 아니요(macOS 표준 폴더 권한 / 전체 디스크 접근 권한 사용) | 예(폴더를 처음 열 때 허용을 요청하고 보안 범위 북마크로 유지) |
 | **업데이트** | Sparkle 자동 업데이트 | App Store |
 | **기본 폴더 뷰어로 설정** | 예 | 아니요(샌드박스 제한) |
 

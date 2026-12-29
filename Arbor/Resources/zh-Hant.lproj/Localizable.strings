@@ -32,8 +32,6 @@
 "Arbor couldn't connect to “%@”." = "Arbor 無法連線至「%@」。";
 "Arbor couldn't create “%@”." = "Arbor 無法建立「%@」。";
 "Arbor couldn't extract “%@”." = "Arbor 無法解壓縮「%@」。";
-"Arbor doesn't have access to this folder yet.\n\nChoose Arbor › Grant Disk Access… and select your startup disk." = "Arbor 尚未取得此資料夾的存取權。\n\n請選擇「Arbor › 授予磁碟存取權…」並選取您的啟動磁碟。";
-"Arbor is sandboxed in the App Store version. Choose your startup disk (Macintosh HD) to let Arbor show all your files, or choose a single folder." = "App Store 版本的 Arbor 在沙盒中執行。請選取您的啟動磁碟 (Macintosh HD) 以瀏覽所有檔案，或選取單一資料夾。";
 "Arbor searches folders directly, so every folder is treated as a non-indexed location. Results appear as they're found." = "對於未建立索引的位置，Arbor 會直接搜尋資料夾。結果會隨找到即時顯示。";
 "Ascending" = "遞增";
 "Attributes" = "屬性";
@@ -140,7 +138,13 @@
 "Go" = "前往";
 "Go to Folder…" = "前往資料夾…";
 "Grant Access" = "授予存取權";
-"Grant Disk Access…" = "授予磁碟存取權…";
+"Grant Access…" = "授予存取權…";
+"Grant Folder Access…" = "授予資料夾存取權…";
+"Arbor needs your permission to open “%@”.\n\nArbor sees only the folders you allow. It remembers your choice, which includes everything inside the folder." = "Arbor 需要您的許可才能開啟「%@」。\n\nArbor 只能看到您允許的資料夾。您的選擇會被記住，並包含該資料夾內的所有內容。";
+"Click Grant Access to let Arbor use “%@”. Arbor remembers your choice." = "按一下「授予存取權」，讓 Arbor 使用「%@」。Arbor 會記住您的選擇。";
+"Choose a folder for Arbor to use. Arbor remembers your choice." = "選擇一個供 Arbor 使用的資料夾。Arbor 會記住您的選擇。";
+"Folder access" = "資料夾存取權";
+"The App Store version sees only the folders you allow. Arbor asks the first time you open a folder." = "App Store 版本只能看到您允許的資料夾。首次開啟某個資料夾時，Arbor 會請求許可。";
 "Group By" = "群組依據";
 "Group by" = "群組依據";
 "Help" = "輔助說明";
@@ -622,9 +626,6 @@
 "Show (Report.docx)" = "顯示 (Report.docx)";
 "Use Arbor instead of Finder" = "使用 Arbor 取代 Finder";
 "“Show in Finder” in other apps then opens Arbor. macOS keeps Finder for the Desktop and the Dock." = "其他 App 中的「在 Finder 中顯示」會改為打開 Arbor。macOS 在桌面和 Dock 中仍使用 Finder。";
-"Disk access" = "磁碟存取權";
-"The App Store version can only see the disks and folders you choose. Choose your startup disk to let Arbor show all your files." = "App Store 版本只能看到您選取的磁碟和資料夾。選取啟動磁碟後，Arbor 就能顯示您的所有檔案。";
-"Arbor can now show your files." = "Arbor 現在可以顯示您的檔案了。";
 "You can change these later in Folder Options." = "之後可以在「資料夾選項」中更改這些設定。";
 "Get started" = "開始使用";
 "Show Welcome Again" = "再次顯示歡迎頁面";

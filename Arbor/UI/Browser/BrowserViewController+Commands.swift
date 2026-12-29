@@ -349,7 +349,7 @@ extension BrowserViewController: NSMenuItemValidation {
         guard let destination = pasteDestination(sender), !FileClipboard.shared.isCut else { return }
         let urls = FileClipboard.shared.fileURLs
         guard !urls.isEmpty else { return }
-        let created = urls.compactMap { FileOperationService.shared.createAlias(for: $0, in: destination, window: view.window) }
+        let created = FileOperationService.shared.createAliases(for: urls, in: destination, window: view.window)
         if !created.isEmpty { selectAfterOperation(created, in: destination) }
     }
 
@@ -597,15 +597,13 @@ extension BrowserViewController: NSMenuItemValidation {
 
     @objc func createAlias(_ sender: Any?) {
         guard let folder = location.folderURL else { return }
-        let created = targetURLs(sender).compactMap { FileOperationService.shared.createAlias(for: $0, in: folder, window: view.window) }
+        let created = FileOperationService.shared.createAliases(for: targetURLs(sender), in: folder, window: view.window)
         if !created.isEmpty { selectAfterOperation(created, in: folder) }
     }
 
     @objc func sendToDesktop(_ sender: Any?) {
         guard let desktop = FileManager.default.userFolderURL(.desktopDirectory) else { return }
-        for url in targetURLs(sender) {
-            _ = FileOperationService.shared.createAlias(for: url, in: desktop, window: view.window)
-        }
+        FileOperationService.shared.createAliases(for: targetURLs(sender), in: desktop, window: view.window)
     }
 
     @objc func sendToVolume(_ sender: NSMenuItem) {

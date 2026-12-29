@@ -5,7 +5,7 @@ enum Welcome {
     static let shownKey = "WelcomeShown"
 
     /// `settings` are Arbor's own saved settings. Someone who has used Arbor before has a saved window, a
-    /// saved list of windows or (App Store) disk access, even if they never changed an option.
+    /// saved list of windows or (App Store) folder access, even if they never changed an option.
     static func shouldShow(settings: [String: Any]) -> Bool {
         if settings[shownKey] as? Bool == true { return false }
         if settings["SavedWindows"] != nil { return false }
@@ -37,8 +37,6 @@ final class WelcomeWindowController: NSWindowController, NSWindowDelegate {
     private static let innerWidth: CGFloat = 560
     private let finderBox = NSButton(checkboxWithTitle: String(localized: "Use Arbor instead of Finder"), target: nil, action: nil)
     private let loginBox = NSButton(checkboxWithTitle: String(localized: "Open Arbor at login"), target: nil, action: nil)
-    private let accessNote = WelcomeWindowController.note(
-        String(localized: "The App Store version can only see the disks and folders you choose. Choose your startup disk to let Arbor show all your files."), width: 536)
     private var refreshers: [() -> Void] = []
     /// How the check boxes were set when the page opened.
     private var shown = (finder: false, login: false)
@@ -122,16 +120,10 @@ final class WelcomeWindowController: NSWindowController, NSWindowDelegate {
 
         var rows: [NSView] = [header, section(String(localized: "Window buttons"), [pictures], fill: true), columns]
         if Edition.isAppStore {
-            let grant = ClosureButton(title: String(localized: "Grant Disk Access…")) { [weak self] in
-                SandboxAccess.requestAccess()
-                self?.refresh()
-            }
-            refreshers.append { [weak self, weak grant] in
-                guard !SandboxAccess.needsAccess else { return }
-                self?.accessNote.stringValue = String(localized: "Arbor can now show your files.")
-                grant?.isHidden = true
-            }
-            rows.append(section(String(localized: "Disk access"), [accessNote, grant]))
+            // Only says what to expect: access is asked for when a folder is opened, not here.
+            rows.append(section(String(localized: "Folder access"), [
+                Self.note(String(localized: "The App Store version sees only the folders you allow. Arbor asks the first time you open a folder."), width: 536),
+            ]))
         }
 
         for box in [finderBox, loginBox] { box.font = .systemFont(ofSize: 13) }

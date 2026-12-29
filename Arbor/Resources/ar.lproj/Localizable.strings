@@ -47,8 +47,6 @@
 "Arbor couldn't create “%@”." = "تعذر على Arbor إنشاء “%@”.";
 "Arbor couldn't extract “%@”." = "تعذر على Arbor استخراج “%@”.";
 "Arbor couldn't read this archive." = "تعذر على Arbor قراءة هذا الأرشيف.";
-"Arbor doesn't have access to this folder yet.\n\nChoose Arbor › Grant Disk Access… and select your startup disk." = "لا يملك Arbor حق الوصول إلى هذا المجلد بعد.\n\nاختر Arbor › منح الوصول إلى القرص… وحدد قرص بدء التشغيل.";
-"Arbor is sandboxed in the App Store version. Choose your startup disk (Macintosh HD) to let Arbor show all your files, or choose a single folder." = "يعمل Arbor في بيئة معزولة في إصدار App Store. اختر قرص بدء التشغيل (Macintosh HD) للسماح لـ Arbor بعرض جميع ملفاتك، أو اختر مجلدًا واحدًا.";
 "Arbor searches folders directly, so every folder is treated as a non-indexed location. Results appear as they're found." = "يبحث Arbor في المجلدات مباشرة، لذا يُعامل كل مجلد كموقع غير مفهرس. وتظهر النتائج فور العثور عليها.";
 "Archive" = "أرشيف";
 "Archive format:" = "تنسيق الأرشيف:";
@@ -208,7 +206,13 @@
 "Go" = "انتقال";
 "Go to Folder…" = "الانتقال إلى مجلد…";
 "Grant Access" = "منح الوصول";
-"Grant Disk Access…" = "منح الوصول إلى القرص…";
+"Grant Access…" = "منح الوصول…";
+"Grant Folder Access…" = "منح الوصول إلى مجلد…";
+"Arbor needs your permission to open “%@”.\n\nArbor sees only the folders you allow. It remembers your choice, which includes everything inside the folder." = "يحتاج Arbor إلى إذنك لفتح “%@”.\n\nلا يرى Arbor سوى المجلدات التي تسمح بها. ويتذكر اختيارك الذي يشمل كل ما بداخل المجلد.";
+"Click Grant Access to let Arbor use “%@”. Arbor remembers your choice." = "انقر على «منح الوصول» للسماح لـ Arbor باستخدام “%@”. يتذكر Arbor اختيارك.";
+"Choose a folder for Arbor to use. Arbor remembers your choice." = "اختر مجلدًا ليستخدمه Arbor. يتذكر Arbor اختيارك.";
+"Folder access" = "الوصول إلى المجلدات";
+"The App Store version sees only the folders you allow. Arbor asks the first time you open a folder." = "لا يرى إصدار App Store سوى المجلدات التي تسمح بها. يطلب Arbor الإذن عند فتح مجلد لأول مرة.";
 "Group" = "المجموعة";
 "Group By" = "تجميع حسب";
 "Group by" = "تجميع حسب";
@@ -622,9 +626,6 @@
 "Show (Report.docx)" = "إظهار (Report.docx)";
 "Use Arbor instead of Finder" = "استخدام Arbor بدلًا من Finder";
 "“Show in Finder” in other apps then opens Arbor. macOS keeps Finder for the Desktop and the Dock." = "عندئذٍ يفتح الأمر “Show in Finder” في التطبيقات الأخرى Arbor. يُبقي macOS على Finder لسطح المكتب وDock.";
-"Disk access" = "الوصول إلى القرص";
-"The App Store version can only see the disks and folders you choose. Choose your startup disk to let Arbor show all your files." = "لا يمكن لإصدار App Store رؤية سوى الأقراص والمجلدات التي تختارها. اختر قرص بدء التشغيل للسماح لـ Arbor بعرض جميع ملفاتك.";
-"Arbor can now show your files." = "يمكن لـ Arbor الآن عرض ملفاتك.";
 "You can change these later in Folder Options." = "يمكنك تغيير هذه الإعدادات لاحقًا في خيارات المجلد.";
 "Get started" = "بدء الاستخدام";
 "Show Welcome Again" = "إظهار شاشة الترحيب مجددًا";

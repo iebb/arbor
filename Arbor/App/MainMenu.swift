@@ -45,7 +45,7 @@ enum MainMenu {
             menu.addItem(check)
         }
         if Edition.isAppStore {
-            menu.addItem(item(String(localized: "Grant Disk Access…"), #selector(AppDelegate.grantDiskAccess(_:))))
+            menu.addItem(item(String(localized: "Grant Folder Access…"), #selector(AppDelegate.grantFolderAccess(_:))))
         }
         menu.addItem(.separator())
         menu.addItem(item(String(localized: "Settings…"), #selector(AppDelegate.showSettings(_:)), ","))

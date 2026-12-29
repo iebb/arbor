@@ -47,8 +47,6 @@
 "Arbor couldn't create “%@”." = "Arbor не вдалося створити «%@».";
 "Arbor couldn't extract “%@”." = "Arbor не вдалося видобути «%@».";
 "Arbor couldn't read this archive." = "Arbor не вдалося прочитати цей архів.";
-"Arbor doesn't have access to this folder yet.\n\nChoose Arbor › Grant Disk Access… and select your startup disk." = "Arbor ще не має доступу до цієї папки.\n\nВиберіть «Arbor › Надати доступ до диска…» і виберіть свій стартовий диск.";
-"Arbor is sandboxed in the App Store version. Choose your startup disk (Macintosh HD) to let Arbor show all your files, or choose a single folder." = "Версія Arbor з App Store працює в ізольованому середовищі. Виберіть стартовий диск (Macintosh HD), щоб Arbor міг показувати всі файли, або виберіть окрему папку.";
 "Arbor searches folders directly, so every folder is treated as a non-indexed location. Results appear as they're found." = "Arbor виконує пошук у папках безпосередньо, тому кожна папка розглядається як неіндексоване розташування. Результати з'являються в міру знаходження.";
 "Archive" = "Архів";
 "Archive format:" = "Формат архіву:";
@@ -208,7 +206,13 @@
 "Go" = "Перехід";
 "Go to Folder…" = "Перейти до папки…";
 "Grant Access" = "Надати доступ";
-"Grant Disk Access…" = "Надати доступ до диска…";
+"Grant Access…" = "Надати доступ…";
+"Grant Folder Access…" = "Надати доступ до папки…";
+"Arbor needs your permission to open “%@”.\n\nArbor sees only the folders you allow. It remembers your choice, which includes everything inside the folder." = "Щоб відкрити «%@», Arbor потрібен ваш дозвіл.\n\nArbor бачить лише дозволені вами папки. Вибір запам’ятовується й охоплює весь вміст папки.";
+"Click Grant Access to let Arbor use “%@”. Arbor remembers your choice." = "Натисніть «Надати доступ», щоб Arbor міг використовувати «%@». Arbor запам’ятає ваш вибір.";
+"Choose a folder for Arbor to use. Arbor remembers your choice." = "Виберіть папку, яку може використовувати Arbor. Arbor запам’ятає ваш вибір.";
+"Folder access" = "Доступ до папок";
+"The App Store version sees only the folders you allow. Arbor asks the first time you open a folder." = "Версія з App Store бачить лише дозволені вами папки. Arbor запитує під час першого відкриття папки.";
 "Group" = "Група";
 "Group By" = "Групувати за";
 "Group by" = "Групувати за";
@@ -622,9 +626,6 @@
 "Show (Report.docx)" = "Показувати (Report.docx)";
 "Use Arbor instead of Finder" = "Використовувати Arbor замість Finder";
 "“Show in Finder” in other apps then opens Arbor. macOS keeps Finder for the Desktop and the Dock." = "«Show in Finder» в інших програмах відкриватиме Arbor. macOS залишає Finder для робочого столу й Dock.";
-"Disk access" = "Доступ до диска";
-"The App Store version can only see the disks and folders you choose. Choose your startup disk to let Arbor show all your files." = "Версія з App Store бачить лише вибрані вами диски й папки. Виберіть стартовий диск, щоб Arbor міг показувати всі файли.";
-"Arbor can now show your files." = "Тепер Arbor може показувати ваші файли.";
 "You can change these later in Folder Options." = "Це можна змінити пізніше в параметрах папок.";
 "Get started" = "Почати";
 "Show Welcome Again" = "Показати вітання знову";

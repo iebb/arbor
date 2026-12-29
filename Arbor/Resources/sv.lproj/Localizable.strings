@@ -47,8 +47,6 @@
 "Arbor couldn't create “%@”." = "Arbor kunde inte skapa ”%@”.";
 "Arbor couldn't extract “%@”." = "Arbor kunde inte extrahera ”%@”.";
 "Arbor couldn't read this archive." = "Arbor kunde inte läsa det här arkivet.";
-"Arbor doesn't have access to this folder yet.\n\nChoose Arbor › Grant Disk Access… and select your startup disk." = "Arbor har inte åtkomst till den här mappen ännu.\n\nVälj Arbor › Ge skivåtkomst… och markera din startskiva.";
-"Arbor is sandboxed in the App Store version. Choose your startup disk (Macintosh HD) to let Arbor show all your files, or choose a single folder." = "App Store-versionen av Arbor körs i en sandlåda. Välj din startskiva (Macintosh HD) så att Arbor kan visa alla dina filer, eller välj en enskild mapp.";
 "Arbor searches folders directly, so every folder is treated as a non-indexed location. Results appear as they're found." = "Arbor söker direkt i mappar, så varje mapp behandlas som en icke-indexerad plats. Resultat visas allt eftersom de hittas.";
 "Archive" = "Arkiv";
 "Archive format:" = "Arkivformat:";
@@ -208,7 +206,13 @@
 "Go" = "Gå";
 "Go to Folder…" = "Gå till mapp…";
 "Grant Access" = "Ge åtkomst";
-"Grant Disk Access…" = "Ge skivåtkomst…";
+"Grant Access…" = "Ge åtkomst…";
+"Grant Folder Access…" = "Ge mappåtkomst…";
+"Arbor needs your permission to open “%@”.\n\nArbor sees only the folders you allow. It remembers your choice, which includes everything inside the folder." = "Arbor behöver din tillåtelse för att öppna ”%@”.\n\nArbor ser bara de mappar du tillåter. Ditt val sparas och gäller allt i mappen.";
+"Click Grant Access to let Arbor use “%@”. Arbor remembers your choice." = "Klicka på ”Ge åtkomst” så att Arbor kan använda ”%@”. Arbor kommer ihåg ditt val.";
+"Choose a folder for Arbor to use. Arbor remembers your choice." = "Välj en mapp som Arbor får använda. Arbor kommer ihåg ditt val.";
+"Folder access" = "Mappåtkomst";
+"The App Store version sees only the folders you allow. Arbor asks the first time you open a folder." = "App Store-versionen ser bara de mappar du tillåter. Arbor frågar första gången du öppnar en mapp.";
 "Group" = "Grupp";
 "Group By" = "Gruppera efter";
 "Group by" = "Gruppera efter";
@@ -622,9 +626,6 @@
 "Show (Report.docx)" = "Visa (Report.docx)";
 "Use Arbor instead of Finder" = "Använd Arbor i stället för Finder";
 "“Show in Finder” in other apps then opens Arbor. macOS keeps Finder for the Desktop and the Dock." = "”Show in Finder” i andra appar öppnar då Arbor. macOS behåller Finder för skrivbordet och Dock.";
-"Disk access" = "Skivåtkomst";
-"The App Store version can only see the disks and folders you choose. Choose your startup disk to let Arbor show all your files." = "App Store-versionen ser bara de skivor och mappar du väljer. Välj din startskiva så att Arbor kan visa alla dina filer.";
-"Arbor can now show your files." = "Arbor kan nu visa dina filer.";
 "You can change these later in Folder Options." = "Du kan ändra detta senare i Mappalternativ.";
 "Get started" = "Kom igång";
 "Show Welcome Again" = "Visa välkomstsidan igen";

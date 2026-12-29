@@ -47,8 +47,6 @@
 "Arbor couldn't create “%@”." = "Arbor ไม่สามารถสร้าง “%@” ได้";
 "Arbor couldn't extract “%@”." = "Arbor ไม่สามารถแยกไฟล์ “%@” ได้";
 "Arbor couldn't read this archive." = "Arbor ไม่สามารถอ่านไฟล์เก็บถาวรนี้ได้";
-"Arbor doesn't have access to this folder yet.\n\nChoose Arbor › Grant Disk Access… and select your startup disk." = "Arbor ยังไม่มีสิทธิ์เข้าถึงโฟลเดอร์นี้\n\nเลือก Arbor › ให้สิทธิ์เข้าถึงดิสก์… แล้วเลือกดิสก์เริ่มต้นระบบของคุณ";
-"Arbor is sandboxed in the App Store version. Choose your startup disk (Macintosh HD) to let Arbor show all your files, or choose a single folder." = "Arbor เวอร์ชัน App Store ทำงานในแซนด์บ็อกซ์ เลือกดิสก์เริ่มต้นระบบของคุณ (Macintosh HD) เพื่อให้ Arbor แสดงไฟล์ทั้งหมด หรือเลือกโฟลเดอร์เดียว";
 "Arbor searches folders directly, so every folder is treated as a non-indexed location. Results appear as they're found." = "Arbor ค้นหาโฟลเดอร์โดยตรง ดังนั้นทุกโฟลเดอร์จึงถือเป็นตำแหน่งที่ไม่ได้ทำดัชนี ผลลัพธ์จะปรากฏทันทีที่ค้นพบ";
 "Archive" = "ไฟล์เก็บถาวร";
 "Archive format:" = "รูปแบบไฟล์เก็บถาวร:";
@@ -208,7 +206,13 @@
 "Go" = "ไป";
 "Go to Folder…" = "ไปยังโฟลเดอร์…";
 "Grant Access" = "ให้สิทธิ์เข้าถึง";
-"Grant Disk Access…" = "ให้สิทธิ์เข้าถึงดิสก์…";
+"Grant Access…" = "ให้สิทธิ์เข้าถึง…";
+"Grant Folder Access…" = "ให้สิทธิ์เข้าถึงโฟลเดอร์…";
+"Arbor needs your permission to open “%@”.\n\nArbor sees only the folders you allow. It remembers your choice, which includes everything inside the folder." = "Arbor ต้องได้รับอนุญาตจากคุณเพื่อเปิด “%@”\n\nArbor เห็นเฉพาะโฟลเดอร์ที่คุณอนุญาต ระบบจะจดจำตัวเลือกของคุณ ซึ่งรวมทุกอย่างที่อยู่ในโฟลเดอร์นั้น";
+"Click Grant Access to let Arbor use “%@”. Arbor remembers your choice." = "คลิก “ให้สิทธิ์เข้าถึง” เพื่อให้ Arbor ใช้ “%@” ได้ Arbor จะจดจำตัวเลือกของคุณ";
+"Choose a folder for Arbor to use. Arbor remembers your choice." = "เลือกโฟลเดอร์ที่จะให้ Arbor ใช้ Arbor จะจดจำตัวเลือกของคุณ";
+"Folder access" = "การเข้าถึงโฟลเดอร์";
+"The App Store version sees only the folders you allow. Arbor asks the first time you open a folder." = "เวอร์ชัน App Store เห็นเฉพาะโฟลเดอร์ที่คุณอนุญาต Arbor จะถามเมื่อคุณเปิดโฟลเดอร์เป็นครั้งแรก";
 "Group" = "กลุ่ม";
 "Group By" = "จัดกลุ่มตาม";
 "Group by" = "จัดกลุ่มตาม";
@@ -622,9 +626,6 @@
 "Show (Report.docx)" = "แสดง (Report.docx)";
 "Use Arbor instead of Finder" = "ใช้ Arbor แทน Finder";
 "“Show in Finder” in other apps then opens Arbor. macOS keeps Finder for the Desktop and the Dock." = "“Show in Finder” ในแอปอื่นจะเปิดใน Arbor macOS ยังใช้ Finder สำหรับเดสก์ท็อปและ Dock";
-"Disk access" = "การเข้าถึงดิสก์";
-"The App Store version can only see the disks and folders you choose. Choose your startup disk to let Arbor show all your files." = "เวอร์ชัน App Store เห็นเฉพาะดิสก์และโฟลเดอร์ที่คุณเลือก เลือกดิสก์เริ่มต้นระบบเพื่อให้ Arbor แสดงไฟล์ทั้งหมดของคุณ";
-"Arbor can now show your files." = "ตอนนี้ Arbor แสดงไฟล์ของคุณได้แล้ว";
 "You can change these later in Folder Options." = "คุณเปลี่ยนได้ภายหลังในตัวเลือกโฟลเดอร์";
 "Get started" = "เริ่มใช้งาน";
 "Show Welcome Again" = "แสดงหน้าต้อนรับอีกครั้ง";

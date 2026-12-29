@@ -157,7 +157,7 @@ Arbor bouwt twee edities vanuit dezelfde codebase:
 | | Directe download (`Arbor`) | Mac App Store (`Arbor Files`) |
 | --- | --- | --- |
 | **Distributie** | GitHub Releases (genotariseerd), Homebrew | [Mac App Store](https://apps.apple.com/app/arbor-files/id6840088795) (gratis) · [Openbare bèta via TestFlight](https://testflight.apple.com/join/hhZMEqaN) |
-| **Sandbox** | Nee (gebruikt de standaard mapbevoegdheden van macOS / Volledige schijftoegang) | Ja (verleent eenmalig schijftoegang via een security-scoped bladwijzer) |
+| **Sandbox** | Nee (gebruikt de standaard mapbevoegdheden van macOS / Volledige schijftoegang) | Ja (vraagt toestemming wanneer u een map voor het eerst opent en bewaart die via een security-scoped bladwijzer) |
 | **Updates** | Automatische updates via Sparkle | App Store |
 | **Instellen als standaard mapweergave** | Ja | Nee (beperking van de sandbox) |
 

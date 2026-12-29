@@ -1,0 +1,114 @@
+import AppKit
+import XCTest
+@testable import Arbor
+
+/// The App Store edition asks for a folder only when it's needed, and never for the whole disk
+/// (App Review rejected 1.0.0 for that).
+final class FolderAccessTests: XCTestCase {
+    private func folder(_ path: String) -> URL { URL(fileURLWithPath: path, isDirectory: true) }
+
+    func testTheStartupDiskIsNeverRequested() {
+        XCTAssertFalse(SandboxAccess.mayRequest(folder("/"), granted: []))
+        XCTAssertFalse(SandboxAccess.mayRequest(folder("/Users/.."), granted: []))
+        XCTAssertTrue(SandboxAccess.mayRequest(folder("/Users/me/Documents"), granted: [], home: folder("/Users/me")))
+        // /Volumes lists the startup disk too, as a link to "/".
+        let volumes = (try? FileManager.default.contentsOfDirectory(at: folder("/Volumes"), includingPropertiesForKeys: nil)) ?? []
+        for link in volumes where link.resolvingSymlinksInPath().path == "/" {
+            XCTAssertFalse(SandboxAccess.mayRequest(link, granted: []))
+        }
+    }
+
+    func testOnlyTheUsersOwnPlacesAreRequested() {
+        let home = folder("/Users/me")
+        for path in ["/Users/me", "/Users/me/Desktop", "/Users/me/.Trash", "/Users/Shared", "/Volumes/USB", "/Volumes/USB/Photos"] {
+            XCTAssertTrue(SandboxAccess.mayRequest(folder(path), granted: [], home: home), path)
+        }
+        for path in ["/", "/Applications", "/Applications/Utilities", "/Library", "/System", "/Users", "/Users/other", "/usr", "/private/var", "/Volumes"] {
+            XCTAssertFalse(SandboxAccess.mayRequest(folder(path), granted: [], home: home), path)
+        }
+    }
+
+    func testAFolderAlreadyChosenIsNotRequestedAgain() {
+        let documents = folder("/Users/me/Documents")
+        XCTAssertFalse(SandboxAccess.mayRequest(documents, granted: [URL(fileURLWithPath: "/Users/me/Documents")], home: folder("/Users/me")))
+        XCTAssertTrue(SandboxAccess.mayRequest(documents, granted: [folder("/Users/me")], home: folder("/Users/me")),
+                      "macOS may protect a folder inside an allowed one; choosing it by itself helps")
+    }
+
+    func testAnAllowedFolderCoversWhatIsInside() {
+        let granted = [folder("/Users/me/Documents")]
+        XCTAssertTrue(SandboxAccess.isCovered(folder("/Users/me/Documents"), by: granted))
+        XCTAssertTrue(SandboxAccess.isCovered(folder("/Users/me/Documents/Work/2026"), by: granted))
+        XCTAssertFalse(SandboxAccess.isCovered(folder("/Users/me/Documents 2"), by: granted))
+        XCTAssertFalse(SandboxAccess.isCovered(folder("/Users/me"), by: granted))
+        XCTAssertTrue(SandboxAccess.isCovered(folder("/Users/me"), by: [folder("/")]), "a disk allowed in an earlier version still counts")
+        XCTAssertFalse(SandboxAccess.isCovered(folder("/Users/me"), by: []))
+    }
+
+    func testOnlyTheFoldersAnOperationTouchesAreAskedFor() {
+        let from = URL(fileURLWithPath: "/a/one.txt"), to = URL(fileURLWithPath: "/b/one.txt")
+        func paths(_ op: FileOp) -> [String] { SandboxAccess.foldersChanged(by: [op]).map(\.folder.path) }
+        XCTAssertEqual(paths(.copy(from, to)), ["/b"], "reading the original needs no permission to change its folder")
+        XCTAssertEqual(paths(.move(from, to)), ["/a", "/b"])
+        XCTAssertEqual(paths(.trash(from)), ["/a"])
+        XCTAssertEqual(paths(.createFolder(to)), ["/b"])
+        XCTAssertEqual(paths(.rotate(from, degrees: 90)), ["/a"])
+        // Access to a dragged-in item is enough to take it away, but not to add something next to it.
+        let move = SandboxAccess.foldersChanged(by: [.move(from, to)])
+        XCTAssertEqual(move.map(\.item), [from, nil])
+        XCTAssertNil(SandboxAccess.foldersChanged(by: [.rotate(from, degrees: 90)]).first?.item)
+    }
+
+    func testAMissingFolderLeadsToTheOneAboveIt() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("arbor-access-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        XCTAssertTrue(SandboxAccess.nearestExisting(root.appendingPathComponent("gone/deeper")).isSameItem(as: root))
+        XCTAssertTrue(SandboxAccess.nearestExisting(root).isSameItem(as: root))
+    }
+
+    func testTheDownloadEditionNeverAsks() {
+        XCTAssertFalse(SandboxAccess.isBlocked(folder("/private/var/db")))
+        XCTAssertFalse(SandboxAccess.isWriteBlocked(folder("/Library")))
+        XCTAssertTrue(SandboxAccess.ensureAccess(toChange: folder("/Library")))
+        XCTAssertTrue(SandboxAccess.ensureAccess(for: [.trash(URL(fileURLWithPath: "/Library/x"))]))
+    }
+
+    func testWindowsOpenAtThisMacUntilHomeCanBeRead() {
+        XCTAssertEqual(StartLocation.home.location { _ in true }, .thisMac)
+        XCTAssertEqual(StartLocation.home.location { _ in false }, .home)
+        XCTAssertEqual(StartLocation.documents.location { _ in true }, StartLocation.documents.location, "a chosen folder opens as chosen")
+        XCTAssertEqual(StartLocation.thisMac.location { _ in true }, .thisMac)
+    }
+
+    @MainActor
+    func testAMessageCanHaveAButton() throws {
+        let host = ContentHostViewController()
+        let button = try XCTUnwrap(host.view.subviews.compactMap { $0 as? ClosureButton }.first)
+        XCTAssertTrue(button.isHidden)
+        var presses = 0
+        host.setMessage("Needs permission", button: ("Grant Access…", { presses += 1 }))
+        XCTAssertFalse(button.isHidden)
+        host.view.layoutSubtreeIfNeeded()
+        button.performClick(nil)
+        XCTAssertEqual(presses, 1)
+        host.setMessage("This folder is empty.")
+        XCTAssertTrue(button.isHidden, "a later message must not keep the old button")
+        host.setMessage(nil)
+        XCTAssertTrue(button.isHidden)
+        XCTAssertNil(host.message)
+    }
+
+    /// No text may send people to the startup disk again, in any language.
+    func testNoTextSuggestsTheWholeDisk() throws {
+        let tables = try XCTUnwrap(Bundle.main.urls(forResourcesWithExtension: "strings", subdirectory: nil, localization: "ja"))
+        XCTAssertFalse(tables.isEmpty)
+        for language in Bundle.main.localizations {
+            for table in Bundle.main.urls(forResourcesWithExtension: "strings", subdirectory: nil, localization: language) ?? [] {
+                for (key, value) in NSDictionary(contentsOf: table) as? [String: String] ?? [:] {
+                    XCTAssertFalse((key + value).contains("Macintosh HD"), "\(language): \(key)")
+                }
+            }
+        }
+    }
+}

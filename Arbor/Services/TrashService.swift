@@ -69,7 +69,7 @@ final class TrashService: @unchecked Sendable {
         knownTrashFolders = [trashURL]
         watcher.onChange = { [weak self] in self?.refreshEmptyState() }
         let center = NotificationCenter.default
-        for name in [Notification.Name.arborTrashChanged, .arborVolumesChanged, NSApplication.didBecomeActiveNotification] {
+        for name in [Notification.Name.arborTrashChanged, .arborVolumesChanged, .arborAccessChanged, NSApplication.didBecomeActiveNotification] {
             observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
                 guard let self, note.object as AnyObject? !== self else { return }
                 self.refreshEmptyState()
@@ -255,11 +255,18 @@ final class TrashService: @unchecked Sendable {
             DispatchQueue.main.async { [self] in
                 MainActor.assumeIsolated {
                     if items.isEmpty, unreadable {
+                        // App Store edition: ask for the Trash, then carry on emptying it.
+                        if let blocked = folders.first(where: { SandboxAccess.isBlocked($0) && SandboxAccess.mayRequest($0) }) {
+                            if let chosen = SandboxAccess.requestAccess(to: blocked), blocked.isSameItem(as: chosen) || blocked.isWithin(chosen) {
+                                emptyTrash(window: window, confirm: confirm, completion: completion)
+                            } else {
+                                completion?()
+                            }
+                            return
+                        }
                         FileOperationService.shared.showAlert(
                             message: String(localized: "Arbor isn't allowed to read the Trash."),
-                            info: Edition.isAppStore
-                                ? String(localized: "Arbor doesn't have access to this folder yet.\n\nChoose Arbor › Grant Disk Access… and select your startup disk.")
-                                : String(localized: "You don't currently have permission to access this folder.\n\nTo open it, give Arbor access in System Settings › Privacy & Security › Files and Folders (or Full Disk Access)."),
+                            info: Edition.isAppStore ? nil : String(localized: "You don't currently have permission to access this folder.\n\nTo open it, give Arbor access in System Settings › Privacy & Security › Files and Folders (or Full Disk Access)."),
                             window: window)
                         completion?()
                         return

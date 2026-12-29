@@ -157,7 +157,7 @@ Arbor builds two editions from the same codebase:
 | | Direct Download (`Arbor`) | Mac App Store (`Arbor Files`) |
 | --- | --- | --- |
 | **Distribution** | GitHub Releases (notarized), Homebrew | [Mac App Store](https://apps.apple.com/app/arbor-files/id6840088795) (free) · [TestFlight beta](https://testflight.apple.com/join/hhZMEqaN) |
-| **Sandbox** | No (uses standard macOS folder permissions / Full Disk Access) | Yes (grants disk access once via security-scoped bookmark) |
+| **Sandbox** | No (uses standard macOS folder permissions / Full Disk Access) | Yes (asks the first time you open a folder and keeps that access in a security-scoped bookmark) |
 | **Updates** | Sparkle automatic updates | App Store |
 | **Set as default folder viewer** | Yes | No (sandbox restriction) |
 

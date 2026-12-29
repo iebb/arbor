@@ -16,10 +16,11 @@ enum Edition {
     static var canSetDefaultFolderViewer: Bool { !isAppStore }
 }
 
-// MARK: - Mac App Store: disk access
+// MARK: - Mac App Store: folder access
 
-/// A sandboxed app can only see what the user hands it. Arbor asks once for a disk (normally the
-/// startup disk, which covers everything) and keeps that access in a security-scoped bookmark.
+/// A sandboxed app can only see what the user hands it. Arbor asks for a folder when the user opens it or
+/// changes something in it, never up front and never for the whole disk (App Review guideline 2.4.5), and
+/// keeps that access, which covers everything inside the folder, in a security-scoped bookmark.
 enum SandboxAccess {
     private static let bookmarksKey = "SandboxBookmarks"
     private static var active: [URL] = []
@@ -79,27 +80,107 @@ enum SandboxAccess {
         return (url, renewed ?? data)
     }
 
-    static var needsAccess: Bool { Edition.isAppStore && active.isEmpty }
+    /// Whether the sandbox keeps Arbor from listing `folder`. The sandbox answers EPERM; a folder that is
+    /// gone or closed to this user answers something else, and asking for it wouldn't help.
+    static func isBlocked(_ folder: URL) -> Bool {
+        Edition.isAppStore && access(folder.path, R_OK) != 0 && errno == EPERM
+    }
 
-    /// Shows the explanation and an open panel pointed at the startup disk. Returns true if access was granted.
+    /// Whether to offer access to `folder`: only the user's own files, which are in the home folder, in
+    /// /Users/Shared and on other drives. Never the startup disk or a system folder such as /Applications or
+    /// /Library, which the App Store counts as asking for administrator access. Not again for a folder that
+    /// was already chosen itself, where something other than the sandbox is in the way.
+    static func mayRequest(_ folder: URL, granted: [URL] = grantedLocations, home: URL = FileManager.default.realHomeDirectory) -> Bool {
+        // The startup disk is also listed in /Volumes, as a link to "/".
+        let key = folder.resolvingSymlinksInPath().lexicalPathKey
+        guard isCovered(folder, by: [home, URL(fileURLWithPath: "/Users/Shared")]) || key.hasPrefix("/Volumes/") else { return false }
+        return key != "/" && !granted.contains { $0.lexicalPathKey == folder.lexicalPathKey }
+    }
+
+    /// Asks for access to `folder` (nil: any folder the user likes) with an open panel that starts there, so
+    /// a single click allows it. Returns the folder that was chosen, which may be a different one.
+    ///
+    /// Call this only in answer to something the user did with that folder, never at launch.
     @discardableResult
-    static func requestAccess(suggesting folder: URL = URL(fileURLWithPath: "/")) -> Bool {
+    static func requestAccess(to folder: URL?) -> URL? {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
-        panel.directoryURL = folder
+        panel.directoryURL = folder ?? FileManager.default.realHomeDirectory
         panel.prompt = String(localized: "Grant Access")
-        panel.message = String(localized: "Arbor is sandboxed in the App Store version. Choose your startup disk (Macintosh HD) to let Arbor show all your files, or choose a single folder.")
+        if let folder {
+            panel.showsHiddenFiles = folder.pathComponents.contains { $0.hasPrefix(".") }
+            panel.message = String(localized: "Click Grant Access to let Arbor use “\(Location.displayName(of: folder))”. Arbor remembers your choice.")
+        } else {
+            panel.message = String(localized: "Choose a folder for Arbor to use. Arbor remembers your choice.")
+        }
         guard panel.runModal() == .OK, let url = panel.url,
               let data = try? url.bookmarkData(options: [.withSecurityScope], includingResourceValuesForKeys: nil, relativeTo: nil),
-              url.startAccessingSecurityScopedResource() else { return false }
+              url.startAccessingSecurityScopedResource() else { return nil }
         active.append(url)
         var stored = UserDefaults.standard.array(forKey: bookmarksKey) as? [Data] ?? []
         stored.append(data)
         UserDefaults.standard.set(stored, forKey: bookmarksKey)
-        NotificationCenter.default.post(name: .arborPreferencesChanged, object: nil)
+        NotificationCenter.default.post(name: .arborAccessChanged, object: nil)
+        return url
+    }
+
+    /// Whether `folder` is one of `granted` or inside one, from the paths alone.
+    static func isCovered(_ folder: URL, by granted: [URL]) -> Bool {
+        let key = folder.lexicalPathKey
+        return granted.contains { root in
+            let base = root.lexicalPathKey
+            return key == base || key.hasPrefix(base == "/" ? "/" : base + "/")
+        }
+    }
+
+    /// Whether the sandbox keeps Arbor from changing `url`. Inside an allowed folder, EPERM means the item
+    /// is locked, and asking for access wouldn't help.
+    static func isWriteBlocked(_ url: URL) -> Bool {
+        Edition.isAppStore && access(url.path, W_OK) != 0 && errno == EPERM && !isCovered(url, by: active)
+    }
+
+    /// Asks for `folder` if the sandbox keeps Arbor from changing what's in it. Returns false if the user
+    /// didn't allow it, so whatever was about to happen shouldn't start.
+    static func ensureAccess(toChange folder: URL) -> Bool {
+        guard Edition.isAppStore else { return true }
+        let target = nearestExisting(folder)
+        guard isWriteBlocked(target), mayRequest(target) else { return true }
+        guard let chosen = requestAccess(to: target) else { return false }
+        return target.isSameItem(as: chosen) || target.isWithin(chosen)
+    }
+
+    /// The same for everything `ops` change, one question per folder.
+    static func ensureAccess(for ops: [FileOp]) -> Bool {
+        guard Edition.isAppStore else { return true }
+        var free = Set<String>()
+        for (folder, item) in foldersChanged(by: ops) where !free.contains(folder.lexicalPathKey) {
+            // An item dragged in or pasted from another app comes with access of its own.
+            if let item, isWriteBlocked(nearestExisting(folder)), !isWriteBlocked(item) { continue }
+            guard ensureAccess(toChange: folder) else { return false }
+            free.insert(folder.lexicalPathKey)
+        }
         return true
+    }
+
+    /// The folders `ops` add something to, take something from or write in. `item` is the item taken, when
+    /// access to that item alone is enough.
+    static func foldersChanged(by ops: [FileOp]) -> [(folder: URL, item: URL?)] {
+        ops.flatMap { op -> [(folder: URL, item: URL?)] in
+            switch op {
+            case .copy(_, let to), .createFolder(let to), .createFile(let to), .rotate(let to, _): return [(to.parentFolder, nil)]
+            case let .move(from, to): return [(from.parentFolder, from), (to.parentFolder, nil)]
+            case .trash(let url), .remove(let url), .removeEmptyFolder(let url): return [(url.parentFolder, url)]
+            }
+        }
+    }
+
+    /// `folder`, or the closest folder above it that exists (Undo and Put Back recreate missing folders).
+    static func nearestExisting(_ folder: URL) -> URL {
+        var current = folder
+        while current.lexicalPathKey != "/", !FileManager.default.fileExists(atPath: current.path) { current = current.parentFolder }
+        return current
     }
 }
 

@@ -209,6 +209,11 @@ final class BrowserViewController: NSViewController {
         observers.append(center.addObserver(forName: .arborPreferencesChanged, object: nil, queue: .main) { [weak self] _ in
             self?.preferencesChanged()
         })
+        // Access was just allowed: read again a page that is showing a message instead of files.
+        observers.append(center.addObserver(forName: .arborAccessChanged, object: nil, queue: .main) { [weak self] _ in
+            guard let self, self.location.isThisMac || self.contentHost.message != nil else { return }
+            self.reload()
+        })
         observers.append(center.addObserver(forName: .arborFoldersChanged, object: nil, queue: .main) { [weak self] note in
             guard let self else { return }
             let folders = note.userInfo?["folders"] as? [URL] ?? []
@@ -577,25 +582,42 @@ final class BrowserViewController: NSViewController {
                     self.history.replaceCurrent(with: .folder(nearest))
                     self.displayLocation()
                 } else {
-                    self.showLoadError(error)
+                    self.showLoadError(error, in: url)
                 }
             }
         }
     }
 
-    private func showLoadError(_ error: Error) {
+    private func showLoadError(_ error: Error, in folder: URL) {
         let nsError = error as NSError
         let isNoPermission = (nsError.domain == NSCocoaErrorDomain && nsError.code == NSFileReadNoPermissionError)
             || (nsError.domain == NSPOSIXErrorDomain && (nsError.code == Int(EPERM) || nsError.code == Int(EACCES)))
         if isNoPermission {
-            if Edition.isAppStore {
-                contentHost.setMessage(String(localized: "Arbor doesn't have access to this folder yet.\n\nChoose Arbor › Grant Disk Access… and select your startup disk."))
+            // The way from the startup disk to the user's files leads through /Users: offer the home folder there.
+            let home = FileManager.default.realHomeDirectory
+            let wanted = folder.isSameItem(as: home.parentFolder) ? home : folder
+            if SandboxAccess.isBlocked(wanted), SandboxAccess.mayRequest(wanted) {
+                offerAccess(to: wanted)
+            } else if Edition.isAppStore {
+                contentHost.setMessage(error.localizedDescription)
             } else {
                 contentHost.setMessage(String(localized: "You don't currently have permission to access this folder.\n\nTo open it, give Arbor access in System Settings › Privacy & Security › Files and Folders (or Full Disk Access)."))
             }
         } else {
             contentHost.setMessage(error.localizedDescription)
         }
+    }
+
+    /// App Store edition: this folder needs the user's permission. Asks only when the button is pressed.
+    private func offerAccess(to folder: URL) {
+        contentHost.setMessage(
+            String(localized: "Arbor needs your permission to open “\(Location.displayName(of: folder))”.\n\nArbor sees only the folders you allow. It remembers your choice, which includes everything inside the folder."),
+            button: (String(localized: "Grant Access…"), { [weak self] in
+                // The folder is read again through `.arborAccessChanged`.
+                guard let chosen = SandboxAccess.requestAccess(to: folder), let self else { return }
+                if let shown = self.location.scopeURL, shown.isSameItem(as: chosen) || shown.isWithin(chosen) { return }
+                self.navigate(to: .folder(chosen.normalizedFolder))
+            }))
     }
 
     private func startSearch(root: URL, query: String) {
@@ -635,6 +657,7 @@ final class BrowserViewController: NSViewController {
             guard let self, generation == self.loadGeneration, !Task.isCancelled else { return }
             self.isBusy = false
             self.flushSearchResults()
+            if self.rawItems.isEmpty, SandboxAccess.isBlocked(root), SandboxAccess.mayRequest(root) { self.offerAccess(to: root) }
         }
     }
 
