@@ -86,15 +86,29 @@ enum SandboxAccess {
         Edition.isAppStore && access(folder.path, R_OK) != 0 && errno == EPERM
     }
 
-    /// Whether to offer access to `folder`: only the user's own files, which are in the home folder, in
-    /// /Users/Shared and on other drives. Never the startup disk or a system folder such as /Applications or
-    /// /Library, which the App Store counts as asking for administrator access. Not again for a folder that
-    /// was already chosen itself, where something other than the sandbox is in the way.
-    static func mayRequest(_ folder: URL, granted: [URL] = grantedLocations, home: URL = FileManager.default.realHomeDirectory) -> Bool {
+    /// Whether to offer access to `folder`: only when that is what stands in the way of what the user is
+    /// doing. The startup disk never is, as its top level can be listed without asking and nobody may write
+    /// there. A folder that was already chosen itself isn't asked for again. Outside the user's own places
+    /// (home, /Users/Shared, other drives), a folder is offered only if macOS would then allow the action:
+    /// an administrator can add to /Applications, but asking for /Library would change nothing.
+    static func mayRequest(_ folder: URL, toWrite: Bool = false, granted: [URL] = grantedLocations, home: URL = FileManager.default.realHomeDirectory) -> Bool {
         // The startup disk is also listed in /Volumes, as a link to "/".
         let key = folder.resolvingSymlinksInPath().lexicalPathKey
-        guard isCovered(folder, by: [home, URL(fileURLWithPath: "/Users/Shared")]) || key.hasPrefix("/Volumes/") else { return false }
-        return key != "/" && !granted.contains { $0.lexicalPathKey == folder.lexicalPathKey }
+        guard key != "/", !granted.contains(where: { $0.lexicalPathKey == folder.lexicalPathKey }) else { return false }
+        if key.hasPrefix("/Volumes/") || isCovered(folder, by: [home, URL(fileURLWithPath: "/Users/Shared")]) { return true }
+        var info = stat()
+        guard stat(folder.path, &info) == 0 else { return false }
+        var groups = [gid_t](repeating: 0, count: Int(NGROUPS_MAX))
+        let count = getgroups(Int32(groups.count), &groups)
+        groups = Array(groups.prefix(Int(max(0, count))))
+        return allows(mode: info.st_mode, owner: info.st_uid, group: info.st_gid, toWrite: toWrite, user: getuid(), groups: groups)
+    }
+
+    /// Whether a folder's ordinary permissions let `user` list it, or change what's in it.
+    static func allows(mode: mode_t, owner: uid_t, group: gid_t, toWrite: Bool, user: uid_t, groups: [gid_t]) -> Bool {
+        let bits = user == owner ? mode >> 6 : groups.contains(group) ? mode >> 3 : mode
+        let needed: mode_t = toWrite ? 0o3 : 0o5
+        return bits & needed == needed
     }
 
     /// Asks for access to `folder` (nil: any folder the user likes) with an open panel that starts there, so
@@ -146,7 +160,7 @@ enum SandboxAccess {
     static func ensureAccess(toChange folder: URL) -> Bool {
         guard Edition.isAppStore else { return true }
         let target = nearestExisting(folder)
-        guard isWriteBlocked(target), mayRequest(target) else { return true }
+        guard isWriteBlocked(target), mayRequest(target, toWrite: true) else { return true }
         guard let chosen = requestAccess(to: target) else { return false }
         return target.isSameItem(as: chosen) || target.isWithin(chosen)
     }

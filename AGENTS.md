@@ -20,7 +20,7 @@ adding or removing a source file**, or the new file won't compile.
 
 ```bash
 make run        # xcodegen + Debug build + open
-make test       # unit tests (ArborTests, 174 tests in ArborTests/)
+make test       # unit tests (ArborTests, 175 tests in ArborTests/)
 xcodebuild -project Arbor.xcodeproj -scheme "Arbor App Store" -configuration Release build
 build/DerivedData/Build/Products/Debug/Arbor.app/Contents/MacOS/Arbor /some/folder   # open at a folder
 ```
@@ -103,9 +103,9 @@ packaging/        homebrew/arbor.rb (cask template)
 - **Free space:** macOS reports 0 "important usage" space on FAT32 and exFAT, so read it through `VolumeInfo.available`.
 - **Search never downloads cloud files:** contents are skipped for files with the dataless flag (`SearchService.isOnlyInCloud`).
 - **Folder access in the store edition** (`SandboxAccess`): ask only when the user opens a folder or changes something
-  in it, for that folder only, and keep requests to a minimum. Never ask at launch, and never for the startup disk or a
-  system folder such as /Applications (`mayRequest`: only the home folder, /Users/Shared and other drives): App Review
-  rejected 1.0.0 for that (guideline 2.4.5(v)). A folder that can't be read shows a message with a Grant Access… button
+  in it, for that folder only, and keep requests to a minimum. Never ask at launch or for the startup disk: App Review
+  rejected 1.0.0 for that (guideline 2.4.5(v)). A system folder is asked for only when the user's action needs it and
+  macOS would then allow it (`mayRequest`: an administrator adding to /Applications, but never a change in /Library). A folder that can't be read shows a message with a Grant Access… button
   (`offerAccess(to:)`); anything that writes calls `ensureAccess` first (`run`, `runNow` and `transfer` already do).
   "/", /Applications, /Library and /Volumes can be listed without asking, and so can This Mac, which is why windows
   open there until the home folder is allowed. The sandbox answers `EPERM`; other errors are ordinary permissions.

@@ -18,14 +18,33 @@ final class FolderAccessTests: XCTestCase {
         }
     }
 
-    func testOnlyTheUsersOwnPlacesAreRequested() {
+    func testAccessIsRequestedOnlyWhereItHelps() {
         let home = folder("/Users/me")
         for path in ["/Users/me", "/Users/me/Desktop", "/Users/me/.Trash", "/Users/Shared", "/Volumes/USB", "/Volumes/USB/Photos"] {
             XCTAssertTrue(SandboxAccess.mayRequest(folder(path), granted: [], home: home), path)
         }
-        for path in ["/", "/Applications", "/Applications/Utilities", "/Library", "/System", "/Users", "/Users/other", "/usr", "/private/var", "/Volumes"] {
-            XCTAssertFalse(SandboxAccess.mayRequest(folder(path), granted: [], home: home), path)
+        for path in ["/", "/Library", "/System", "/usr", "/private/var"] {
+            XCTAssertFalse(SandboxAccess.mayRequest(folder(path), toWrite: true, granted: [], home: home), "macOS refuses changes in \(path) anyway")
         }
+        XCTAssertEqual(SandboxAccess.mayRequest(folder("/Applications"), toWrite: true, granted: [], home: home),
+                       access("/Applications", W_OK) == 0, "administrators may add to Applications, others may not")
+        XCTAssertTrue(SandboxAccess.mayRequest(folder("/usr"), granted: [], home: home), "opened by the user, and readable")
+        XCTAssertFalse(SandboxAccess.mayRequest(folder("/private/var/db/sudo"), granted: [], home: home), "closed to users")
+        XCTAssertFalse(SandboxAccess.mayRequest(folder("/no such folder"), granted: [], home: home))
+    }
+
+    func testOrdinaryPermissionsDecideForSystemFolders() {
+        func allows(_ mode: mode_t, toWrite: Bool, user: uid_t = 501, groups: [gid_t] = [20]) -> Bool {
+            SandboxAccess.allows(mode: mode, owner: 0, group: 80, toWrite: toWrite, user: user, groups: groups)
+        }
+        // /Applications belongs to root and the admin group (80).
+        XCTAssertTrue(allows(0o775, toWrite: true, groups: [20, 80]))
+        XCTAssertFalse(allows(0o775, toWrite: true), "a standard user can't add to /Applications")
+        XCTAssertTrue(allows(0o775, toWrite: false))
+        XCTAssertFalse(allows(0o755, toWrite: true, groups: [20, 80]))
+        XCTAssertFalse(allows(0o700, toWrite: false, groups: [20, 80]))
+        XCTAssertFalse(allows(0o705, toWrite: false, groups: [80]), "the group's own bits count, not everyone's")
+        XCTAssertTrue(allows(0o700, toWrite: true, user: 0))
     }
 
     func testAFolderAlreadyChosenIsNotRequestedAgain() {
