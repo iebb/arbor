@@ -2,6 +2,41 @@ import UniformTypeIdentifiers
 import XCTest
 @testable import Arbor
 
+final class LinkedDirectoryTests: XCTestCase {
+    func testLinkedDirectoryLoadsAndPreservesNavigationPath() async throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try fm.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: root) }
+        let target = root.appendingPathComponent("target", isDirectory: true)
+        let link = root.appendingPathComponent("link", isDirectory: true)
+        try fm.createDirectory(at: target.appendingPathComponent("child"), withIntermediateDirectories: true)
+        try Data().write(to: target.appendingPathComponent("file.txt"))
+        try Data().write(to: target.appendingPathComponent(".hidden"))
+        try fm.createSymbolicLink(at: link, withDestinationURL: target)
+        let items = try await DirectoryLoader.load(link, showHidden: false)
+        XCTAssertEqual(Set(items.map(\.name)), ["child", "file.txt"])
+        XCTAssertTrue(items.allSatisfy { $0.url.deletingLastPathComponent().path == link.path })
+        XCTAssertEqual(DirectoryLoader.subfoldersNow(of: link, showHidden: false, hideProtected: false).map(\.name), ["child"])
+        let visible = try await DirectoryLoader.load(target, showHidden: false)
+        XCTAssertEqual(Set(visible.map(\.name)), Set(items.map(\.name)))
+        let includingHidden = try await DirectoryLoader.load(link, showHidden: true)
+        XCTAssertTrue(includingHidden.contains { $0.name == ".hidden" })
+        do {
+            _ = try await DirectoryLoader.load(target.appendingPathComponent("file.txt"), showHidden: false)
+            XCTFail("A regular file must not be reported as an empty directory")
+        } catch {}
+        try fm.removeItem(at: target.appendingPathComponent("child"))
+        try fm.removeItem(at: target.appendingPathComponent("file.txt"))
+        try fm.removeItem(at: target.appendingPathComponent(".hidden"))
+        try fm.removeItem(at: target)
+        do {
+            _ = try await DirectoryLoader.load(link, showHidden: false)
+            XCTFail("A broken link must not be reported as an empty directory")
+        } catch {}
+    }
+}
+
 final class NameGeneratorTests: XCTestCase {
     func testNewFolderNamesCountFromTwo() {
         var existing: Set<String> = []

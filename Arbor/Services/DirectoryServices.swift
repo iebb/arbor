@@ -4,10 +4,23 @@ import UniformTypeIdentifiers
 
 /// Reads folder contents off the main thread.
 enum DirectoryLoader {
+    private static func contents(at url: URL, includingPropertiesForKeys keys: [URLResourceKey], options: FileManager.DirectoryEnumerationOptions) throws -> [URL] {
+        do {
+            return try FileManager().contentsOfDirectory(at: url, includingPropertiesForKeys: keys, options: options)
+        } catch {
+            let failure = error as NSError
+            let underlying = failure.userInfo[NSUnderlyingErrorKey] as? NSError ?? failure
+            let resolved = url.resolvingSymlinksInPath()
+            guard underlying.domain == NSPOSIXErrorDomain, underlying.code == Int(ENOTDIR), resolved.path != url.path else { throw error }
+            return try FileManager().contentsOfDirectory(at: resolved, includingPropertiesForKeys: keys, options: options)
+                .map { url.appendingPathComponent($0.lastPathComponent, isDirectory: $0.hasDirectoryPath) }
+        }
+    }
+
     static func load(_ url: URL, showHidden: Bool) async throws -> [FileItem] {
         let hideProtected = Preferences.shared[.hideProtectedSystemFiles]
         return try await Task.detached(priority: .userInitiated) {
-            let urls = try FileManager().contentsOfDirectory(
+            let urls = try contents(
                 at: url,
                 includingPropertiesForKeys: FileItem.resourceKeys,
                 options: showHidden ? [] : [.skipsHiddenFiles]
@@ -55,7 +68,7 @@ enum DirectoryLoader {
     /// Synchronous form for callers already off the main thread or needing a quick, bounded list.
     static func subfoldersNow(of url: URL, showHidden: Bool, hideProtected: Bool, limit: Int = .max) -> [FileItem] {
         let keys: [URLResourceKey] = [.isDirectoryKey, .isPackageKey, .isSymbolicLinkKey, .isAliasFileKey]
-        let urls = (try? FileManager().contentsOfDirectory(at: url, includingPropertiesForKeys: keys, options: showHidden ? [] : [.skipsHiddenFiles])) ?? []
+        let urls = (try? contents(at: url, includingPropertiesForKeys: keys, options: showHidden ? [] : [.skipsHiddenFiles])) ?? []
         var folders: [FileItem] = []
         for child in urls {
             if showHidden && hideProtected && ProtectedFiles.isProtected(child) { continue }
